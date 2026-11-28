@@ -11,9 +11,9 @@ import Hudson.PiRotation
 # SO(3)-Invariance of `sphereNormIntegral` and `sphereMuIntegral`
 
 This helper establishes `SO(3)`-invariance of `sphereNormIntegral`, `sphereMuIntegral`, and
-`sphereMuIntegralC` under `rodriguesS2 a θ` by expressing `(4π / 3) * sphereNormIntegral F`
-as the 3D Lebesgue integral of `fun x ↦ F (x / ‖x‖)` over the open unit ball `Metric.ball 0 1`
-and applying `rodriguesLinearIsometryEquiv.measurePreserving`.
+`sphereMuIntegralC` under `rodriguesS2 a θ` by identifying `(4π / 3) * sphereNormIntegral F`
+with the 3D Lebesgue integral over the Euclidean open unit ball in `Fin 3 → ℝ` and applying
+the change-of-variables formula `integral_image_eq_integral_abs_det_fderiv_smul`.
 -/
 
 open scoped BigOperators
@@ -21,134 +21,183 @@ open MeasureTheory
 
 namespace Hudson
 
-/-- Rodrigues rotation `rodriguesVec a θ` as a linear isometry equivalence of `Vec3`. -/
-noncomputable def rodriguesLinearIsometryEquiv (a : Sphere2) (θ : ℝ) : Vec3 ≃ₗᵢ[ℝ] Vec3 where
-  toFun := rodriguesVec a θ
-  invFun := rodriguesVec a (-θ)
-  map_add' u v := by
-    ext i; fin_cases i <;>
-      simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val] <;> ring
-  map_smul' c u := by
-    ext i; fin_cases i <;>
-      simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        RingHom.id_apply, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val] <;> ring
-  left_inv u := by
-    have ha : a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 = 1 := by
-      have := norm_sq_vec3 a.1; rw [a.2, one_pow] at this; exact this.symm
-    have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
-    ext i; fin_cases i
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Real.cos_neg, Real.sin_neg, Fin.zero_eta, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
-      linear_combination
-        (u 0 * Real.sin θ ^ 2 +
-          (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 0 * (1 - Real.cos θ) ^ 2) * ha +
-        (u 0 - (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 0) * hsc
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Real.cos_neg, Real.sin_neg, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
-      linear_combination
-        (u 1 * Real.sin θ ^ 2 +
-          (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 1 * (1 - Real.cos θ) ^ 2) * ha +
-        (u 1 - (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 1) * hsc
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Real.cos_neg, Real.sin_neg, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
-      linear_combination
-        (u 2 * Real.sin θ ^ 2 +
-          (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 2 * (1 - Real.cos θ) ^ 2) * ha +
-        (u 2 - (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 2) * hsc
-  right_inv u := by
-    have ha : a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 = 1 := by
-      have := norm_sq_vec3 a.1; rw [a.2, one_pow] at this; exact this.symm
-    have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
-    ext i; fin_cases i
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Real.cos_neg, Real.sin_neg, Fin.zero_eta, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
-      linear_combination
-        (u 0 * Real.sin θ ^ 2 +
-          (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 0 * (1 - Real.cos θ) ^ 2) * ha +
-        (u 0 - (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 0) * hsc
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Real.cos_neg, Real.sin_neg, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
-      linear_combination
-        (u 1 * Real.sin θ ^ 2 +
-          (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 1 * (1 - Real.cos θ) ^ 2) * ha +
-        (u 1 - (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 1) * hsc
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Real.cos_neg, Real.sin_neg, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
-      linear_combination
-        (u 2 * Real.sin θ ^ 2 +
-          (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 2 * (1 - Real.cos θ) ^ 2) * ha +
-        (u 2 - (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * a.1 2) * hsc
-  norm_map' u := by
-    have h1 := rodriguesVec_dot3 a θ u u
-    have h2 : ‖rodriguesVec a θ u‖ ^ 2 = ‖u‖ ^ 2 := by
-      rw [norm_sq_vec3, norm_sq_vec3]; unfold dot3 at h1; linarith
-    nlinarith [norm_nonneg (rodriguesVec a θ u), norm_nonneg u]
+/-! ### 1. Continuity of `spherePtS2` and `rodriguesS2` -/
 
-/-- Spherical-coordinate map `(r, u, φ) ↦ (r √(1-u²) cos φ, r √(1-u²) sin φ, r u)` on `Vec3`. -/
-noncomputable def sphereBallMap (p : Vec3) : Vec3 :=
-  mkVec3 (p 0 * Real.sqrt (1 - p 1 ^ 2) * Real.cos (p 2))
-         (p 0 * Real.sqrt (1 - p 1 ^ 2) * Real.sin (p 2))
-         (p 0 * p 1)
+lemma continuous_spherePtS2 : Continuous (fun q : ℝ × ℝ ↦ spherePtS2 q.1 q.2) := by
+  refine Continuous.subtype_mk ?_ _
+  have hpi : Continuous (fun q : ℝ × ℝ ↦ fun i : Fin 3 ↦ (spherePtVec q.1 q.2) i) := by
+    refine continuous_pi fun i ↦ ?_
+    fin_cases i
+    · change Continuous (fun q : ℝ × ℝ ↦
+        Real.sqrt (1 - (max (-1) (min 1 q.1)) ^ 2) * Real.cos q.2)
+      exact (Real.continuous_sqrt.comp (continuous_const.sub
+        ((continuous_const.max (continuous_const.min continuous_fst)).pow 2))).mul
+        (Real.continuous_cos.comp continuous_snd)
+    · change Continuous (fun q : ℝ × ℝ ↦
+        Real.sqrt (1 - (max (-1) (min 1 q.1)) ^ 2) * Real.sin q.2)
+      exact (Real.continuous_sqrt.comp (continuous_const.sub
+        ((continuous_const.max (continuous_const.min continuous_fst)).pow 2))).mul
+        (Real.continuous_sin.comp continuous_snd)
+    · change Continuous (fun q : ℝ × ℝ ↦ max (-1) (min 1 q.1))
+      exact continuous_const.max (continuous_const.min continuous_fst)
+  exact (EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp hpi
 
-/-- Open parameter box `(0, 1) × (-1, 1) × (0, 2π)` in `Vec3`. -/
-def sphereBallBox : Set Vec3 :=
-  {p : Vec3 | p 0 ∈ Set.Ioo (0 : ℝ) 1 ∧ p 1 ∈ Set.Ioo (-1 : ℝ) 1 ∧
+/-- Rodrigues rotation `rodriguesVec a θ` as a linear equivalence on `Fin 3 → ℝ`. -/
+noncomputable def rodriguesPiCLM (a : Sphere2) (θ : ℝ) : (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun v ↦ (rodriguesVec a θ (WithLp.toLp 2 v)).ofLp
+      map_add' := fun u v ↦ by
+        ext i; fin_cases i <;>
+          simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
+            smul_eq_mul, Pi.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+            Matrix.cons_val] <;> ring
+      map_smul' := fun c u ↦ by
+        ext i; fin_cases i <;>
+          simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
+            smul_eq_mul, RingHom.id_apply, Pi.smul_apply, Matrix.cons_val_zero,
+            Matrix.cons_val_one, Matrix.cons_val] <;> ring }
+
+lemma rodriguesPiCLM_comp_neg (a : Sphere2) (θ : ℝ) (v : Fin 3 → ℝ) :
+    rodriguesPiCLM a (-θ) (rodriguesPiCLM a θ v) = v := by
+  have ha : a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 = 1 := by
+    have := norm_sq_vec3 a.1; rw [a.2, one_pow] at this; exact this.symm
+  have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
+  ext i; fin_cases i
+  · simp only [rodriguesPiCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
+      AddHom.coe_mk, rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
+      smul_eq_mul, Real.cos_neg, Real.sin_neg, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val]
+    linear_combination
+      (v 0 * Real.sin θ ^ 2 +
+        (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 0 * (1 - Real.cos θ) ^ 2) * ha +
+      (v 0 - (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 0) * hsc
+  · simp only [rodriguesPiCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
+      AddHom.coe_mk, rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
+      smul_eq_mul, Real.cos_neg, Real.sin_neg, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val]
+    linear_combination
+      (v 1 * Real.sin θ ^ 2 +
+        (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 1 * (1 - Real.cos θ) ^ 2) * ha +
+      (v 1 - (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 1) * hsc
+  · simp only [rodriguesPiCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
+      AddHom.coe_mk, rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
+      smul_eq_mul, Real.cos_neg, Real.sin_neg, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val]
+    linear_combination
+      (v 2 * Real.sin θ ^ 2 +
+        (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 2 * (1 - Real.cos θ) ^ 2) * ha +
+      (v 2 - (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 2) * hsc
+
+lemma rodriguesPiCLM_injective (a : Sphere2) (θ : ℝ) :
+    Function.Injective (rodriguesPiCLM a θ) :=
+  Function.LeftInverse.injective (rodriguesPiCLM_comp_neg a θ)
+
+lemma rodriguesPiCLM_euclidNormSq (a : Sphere2) (θ : ℝ) (v : Fin 3 → ℝ) :
+    (rodriguesPiCLM a θ v 0) ^ 2 + (rodriguesPiCLM a θ v 1) ^ 2 + (rodriguesPiCLM a θ v 2) ^ 2 =
+      (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 := by
+  have h1 := rodriguesVec_dot3 a θ (WithLp.toLp 2 v) (WithLp.toLp 2 v)
+  unfold dot3 at h1
+  change (rodriguesVec a θ (WithLp.toLp 2 v) 0) ^ 2 +
+      (rodriguesVec a θ (WithLp.toLp 2 v) 1) ^ 2 +
+      (rodriguesVec a θ (WithLp.toLp 2 v) 2) ^ 2 =
+    v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2
+  linarith
+
+lemma abs_det_rodriguesPiCLM (a : Sphere2) (θ : ℝ) :
+    |(rodriguesPiCLM a θ).toLinearMap.det| = 1 := by
+  let M : Matrix (Fin 3) (Fin 3) ℝ := LinearMap.toMatrix' (rodriguesPiCLM a θ).toLinearMap
+  have hM_orth : Mᵀ * M = 1 := by
+    have hdot : ∀ u v : Fin 3 → ℝ,
+        ∑ i : Fin 3, rodriguesPiCLM a θ u i * rodriguesPiCLM a θ v i = ∑ i : Fin 3, u i * v i := by
+      intro u v
+      have h := rodriguesVec_dot3 a θ (WithLp.toLp 2 u) (WithLp.toLp 2 v)
+      rw [Fin.sum_univ_three, Fin.sum_univ_three]
+      exact h
+    ext r c
+    have hrc := hdot (Pi.single r 1) (Pi.single c 1)
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, M,
+      LinearMap.toMatrix'_apply, ContinuousLinearMap.coe_coe] at hrc ⊢
+    rw [hrc]
+    simp [Pi.single_apply, eq_comm]
+  have hdet_sq : M.det ^ 2 = 1 := by
+    calc M.det ^ 2 = Mᵀ.det * M.det := by rw [Matrix.det_transpose, sq]
+      _ = (Mᵀ * M).det := (Matrix.det_mul Mᵀ M).symm
+      _ = 1 := by rw [hM_orth, Matrix.det_one]
+  have hdet_eq : (rodriguesPiCLM a θ).toLinearMap.det = M.det :=
+    (LinearMap.det_toMatrix' (rodriguesPiCLM a θ).toLinearMap).symm
+  rw [hdet_eq, ← sq_eq_one_iff.mp hdet_sq |> fun h ↦ by
+    rcases h with h1 | h1 <;> simp [h1]]
+
+lemma continuous_rodriguesS2 (a : Sphere2) (θ : ℝ) : Continuous (rodriguesS2 a θ) := by
+  refine Continuous.subtype_mk ?_ _
+  have h1 : Continuous (fun n : Sphere2 ↦ rodriguesPiCLM a θ n.1.ofLp) :=
+    (rodriguesPiCLM a θ).continuous.comp
+      ((EuclideanSpace.equiv (Fin 3) ℝ).continuous.comp continuous_subtype_val)
+  exact (EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp h1
+
+/-! ### 2. 3D Spherical-Coordinate Ball Map on `Fin 3 → ℝ` -/
+
+/-- Open Euclidean unit ball in `Fin 3 → ℝ`. -/
+def euclidUnitBall : Set (Fin 3 → ℝ) :=
+  {x : Fin 3 → ℝ | x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 < 1}
+
+lemma measurableSet_euclidUnitBall : MeasurableSet euclidUnitBall := by
+  have hcont : Continuous (fun x : Fin 3 → ℝ ↦ x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2) :=
+    (((continuous_apply 0).pow 2).add ((continuous_apply 1).pow 2)).add ((continuous_apply 2).pow 2)
+  exact (isOpen_lt hcont continuous_const).measurableSet
+
+/-- Spherical-coordinate map `(r, u, φ) ↦ (r √(1-u²) cos φ, r √(1-u²) sin φ, r u)` on `Fin 3 → ℝ`. -/
+noncomputable def sphereBallMap (p : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  ![p 0 * Real.sqrt (1 - p 1 ^ 2) * Real.cos (p 2),
+    p 0 * Real.sqrt (1 - p 1 ^ 2) * Real.sin (p 2),
+    p 0 * p 1]
+
+/-- Open parameter box `(0, 1) × (-1, 1) × (0, 2π)` in `Fin 3 → ℝ`. -/
+def sphereBallBox : Set (Fin 3 → ℝ) :=
+  {p : Fin 3 → ℝ | p 0 ∈ Set.Ioo (0 : ℝ) 1 ∧ p 1 ∈ Set.Ioo (-1 : ℝ) 1 ∧
     p 2 ∈ Set.Ioo (0 : ℝ) (2 * Real.pi)}
 
-lemma measurableSet_sphereBallBox : MeasurableSet sphereBallBox := by
-  have h0 : Continuous (fun p : Vec3 ↦ p 0) := (EuclideanSpace.proj 0).continuous
-  have h1 : Continuous (fun p : Vec3 ↦ p 1) := (EuclideanSpace.proj 1).continuous
-  have h2 : Continuous (fun p : Vec3 ↦ p 2) := (EuclideanSpace.proj 2).continuous
-  exact (isOpen_Ioo.preimage h0).measurableSet.inter
-    ((isOpen_Ioo.preimage h1).measurableSet.inter (isOpen_Ioo.preimage h2).measurableSet)
+lemma measurableSet_sphereBallBox : MeasurableSet sphereBallBox :=
+  (isOpen_Ioo.preimage (continuous_apply 0)).measurableSet.inter
+    ((isOpen_Ioo.preimage (continuous_apply 1)).measurableSet.inter
+      (isOpen_Ioo.preimage (continuous_apply 2)).measurableSet)
 
-lemma norm_sphereBallMap {p : Vec3} (hr : 0 ≤ p 0) (hu : p 1 ∈ Set.Icc (-1 : ℝ) 1) :
-    ‖sphereBallMap p‖ = p 0 := by
+lemma sphereBallMap_normSq {p : Fin 3 → ℝ} (hu : p 1 ∈ Set.Icc (-1 : ℝ) 1) :
+    sphereBallMap p 0 ^ 2 + sphereBallMap p 1 ^ 2 + sphereBallMap p 2 ^ 2 = p 0 ^ 2 := by
   have h1u : 0 ≤ 1 - p 1 ^ 2 := by nlinarith [hu.1, hu.2]
-  have hsq : ‖sphereBallMap p‖ ^ 2 = p 0 ^ 2 := by
-    rw [norm_sq_vec3]
-    simp only [sphereBallMap, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    have hsc := Real.cos_sq_add_sin_sq (p 2)
-    have hrt := Real.sq_sqrt h1u
-    linear_combination (p 0 ^ 2 * Real.sqrt (1 - p 1 ^ 2) ^ 2) * hsc + (p 0 ^ 2) * hrt
-  nlinarith [norm_nonneg (sphereBallMap p), hr]
+  simp only [sphereBallMap, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  have hsc := Real.cos_sq_add_sin_sq (p 2)
+  have hrt := Real.sq_sqrt h1u
+  linear_combination (p 0 ^ 2 * Real.sqrt (1 - p 1 ^ 2) ^ 2) * hsc + (p 0 ^ 2) * hrt
 
 lemma injOn_sphereBallMap : Set.InjOn sphereBallMap sphereBallBox := by
   intro p hp q hq heq
-  have hp_norm : ‖sphereBallMap p‖ = p 0 :=
-    norm_sphereBallMap hp.1.1.le ⟨hp.2.1.1.le, hp.2.1.2.le⟩
-  have hq_norm : ‖sphereBallMap q‖ = q 0 :=
-    norm_sphereBallMap hq.1.1.le ⟨hq.2.1.1.le, hq.2.1.2.le⟩
-  have h0 : p 0 = q 0 := by rw [← hp_norm, heq, hq_norm]
+  have hp_sq := sphereBallMap_normSq (p := p) ⟨hp.2.1.1.le, hp.2.1.2.le⟩
+  have hq_sq := sphereBallMap_normSq (p := q) ⟨hq.2.1.1.le, hq.2.1.2.le⟩
+  have h0_sq : p 0 ^ 2 = q 0 ^ 2 := by rw [← hp_sq, heq, hq_sq]
+  have h0 : p 0 = q 0 := by nlinarith [hp.1.1, hq.1.1]
   have h2_eq : p 0 * p 1 = q 0 * q 1 := by
-    have := congr_arg (fun v : Vec3 ↦ v 2) heq
-    simpa [sphereBallMap, mkVec3] using this
+    have := congr_fun heq 2
+    simpa [sphereBallMap] using this
   have h1 : p 1 = q 1 := mul_left_cancel₀ hp.1.1.ne' (by rw [h2_eq, h0])
   have hrad_pos : 0 < p 0 * Real.sqrt (1 - p 1 ^ 2) :=
     mul_pos hp.1.1 (Real.sqrt_pos.mpr (by nlinarith [hp.2.1.1, hp.2.1.2]))
   have hcos : Real.cos (p 2) = Real.cos (q 2) := by
-    have := congr_arg (fun v : Vec3 ↦ v 0) heq
-    simp only [sphereBallMap, mkVec3, Matrix.cons_val_zero] at this
+    have := congr_fun heq 0
+    simp only [sphereBallMap, Matrix.cons_val_zero] at this
     rw [h0, h1] at this
     exact mul_left_cancel₀ (by rw [← h0, ← h1]; exact hrad_pos.ne') this
   have hsin : Real.sin (p 2) = Real.sin (q 2) := by
-    have := congr_arg (fun v : Vec3 ↦ v 1) heq
-    simp only [sphereBallMap, mkVec3, Matrix.cons_val_one] at this
+    have := congr_fun heq 1
+    simp only [sphereBallMap, Matrix.cons_val_one] at this
     rw [h0, h1] at this
     exact mul_left_cancel₀ (by rw [← h0, ← h1]; exact hrad_pos.ne') this
   have hexp : Complex.exp (((p 2 - q 2 : ℝ) : ℂ) * Complex.I) = 1 := by
     rw [Complex.ofReal_sub, sub_mul, Complex.exp_sub, Complex.exp_mul_I, Complex.exp_mul_I,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       hcos, hsin, div_self]
-    rw [← Complex.exp_mul_I]; exact Complex.exp_ne_zero _
+    rw [Complex.ofReal_cos, Complex.ofReal_sin, ← Complex.exp_mul_I]
+    exact Complex.exp_ne_zero _
   rw [Complex.exp_eq_one_iff] at hexp
   obtain ⟨k, hk⟩ := hexp
   have hk_real : p 2 - q 2 = (k : ℝ) * (2 * Real.pi) := by
@@ -170,7 +219,7 @@ lemma injOn_sphereBallMap : Set.InjOn sphereBallMap sphereBallBox := by
   · exact h2
 
 /-- Jacobian matrix of `sphereBallMap` at `p = (r, u, φ)` with `s = √(1 - u²)`. -/
-noncomputable def sphereBallJacMat (p : Vec3) : Matrix (Fin 3) (Fin 3) ℝ :=
+noncomputable def sphereBallJacMat (p : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   let r := p 0
   let u := p 1
   let φ := p 2
@@ -179,133 +228,128 @@ noncomputable def sphereBallJacMat (p : Vec3) : Matrix (Fin 3) (Fin 3) ℝ :=
     ![s * Real.sin φ, -r * (u / s) * Real.sin φ,  r * s * Real.cos φ],
     ![u,               r,                          0]]
 
-lemma det_sphereBallJacMat {p : Vec3} (hu : p 1 ∈ Set.Ioo (-1 : ℝ) 1) :
+lemma det_sphereBallJacMat {p : Fin 3 → ℝ} (hu : p 1 ∈ Set.Ioo (-1 : ℝ) 1) :
     (sphereBallJacMat p).det = -(p 0) ^ 2 := by
   have h1u : 0 < 1 - p 1 ^ 2 := by nlinarith [hu.1, hu.2]
   have hs_pos : 0 < Real.sqrt (1 - p 1 ^ 2) := Real.sqrt_pos.mpr h1u
   have hs_ne : Real.sqrt (1 - p 1 ^ 2) ≠ 0 := hs_pos.ne'
   have hs_sq : Real.sqrt (1 - p 1 ^ 2) ^ 2 = 1 - p 1 ^ 2 := Real.sq_sqrt h1u.le
   have hsc : Real.cos (p 2) ^ 2 + Real.sin (p 2) ^ 2 = 1 := Real.cos_sq_add_sin_sq (p 2)
-  simp only [sphereBallJacMat, Matrix.det_fin_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val]
+  rw [Matrix.det_fin_three]
+  simp only [sphereBallJacMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val]
   field_simp [hs_ne]
   linear_combination (-(p 0 ^ 2 * Real.sqrt (1 - p 1 ^ 2) ^ 2) - p 0 ^ 2 * p 1 ^ 2) * hsc -
     p 0 ^ 2 * hs_sq
 
-/-- Jacobian as a continuous linear map `Vec3 →L[ℝ] Vec3`. -/
-noncomputable def sphereBallFDeriv (p : Vec3) : Vec3 →L[ℝ] Vec3 :=
-  (Matrix.toLin (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis
-    (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis (sphereBallJacMat p)).toContinuousLinearMap
+/-- Jacobian as a continuous linear map `(Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ)`. -/
+noncomputable def sphereBallFDeriv (p : Fin 3 → ℝ) : (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) :=
+  (Matrix.toLin' (sphereBallJacMat p)).toContinuousLinearMap
 
-lemma det_sphereBallFDeriv {p : Vec3} (hu : p 1 ∈ Set.Ioo (-1 : ℝ) 1) :
+lemma det_sphereBallFDeriv {p : Fin 3 → ℝ} (hu : p 1 ∈ Set.Ioo (-1 : ℝ) 1) :
     (sphereBallFDeriv p).toLinearMap.det = -(p 0) ^ 2 := by
-  unfold sphereBallFDeriv
-  rw [LinearMap.coe_toContinuousLinearMap', LinearMap.det_toLin]
+  change (Matrix.toLin' (sphereBallJacMat p)).det = -(p 0) ^ 2
+  rw [LinearMap.det_toLin']
   exact det_sphereBallJacMat hu
 
-lemma hasFDerivAt_sphereBallMap {p : Vec3} (hp : p ∈ sphereBallBox) :
+lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
     HasFDerivAt sphereBallMap (sphereBallFDeriv p) p := by
   have h1u : 0 < 1 - p 1 ^ 2 := by nlinarith [hp.2.1.1, hp.2.1.2]
   have hs_pos : 0 < Real.sqrt (1 - p 1 ^ 2) := Real.sqrt_pos.mpr h1u
-  have h0 : HasFDerivAt (fun q : Vec3 ↦ q 0) (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)) p :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).hasFDerivAt
-  have h1 : HasFDerivAt (fun q : Vec3 ↦ q 1) (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)) p :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)).hasFDerivAt
-  have h2 : HasFDerivAt (fun q : Vec3 ↦ q 2) (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)) p :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).hasFDerivAt
-  have hsqrt : HasFDerivAt (fun q : Vec3 ↦ Real.sqrt (1 - q 1 ^ 2))
-      ((-p 1 / Real.sqrt (1 - p 1 ^ 2)) • EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)) p := by
+  have h0 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 0) (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)) p :=
+    (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)).hasFDerivAt
+  have h1 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 1) (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)) p :=
+    (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).hasFDerivAt
+  have h2 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 2) (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p :=
+    (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).hasFDerivAt
+  have hsqrt : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.sqrt (1 - q 1 ^ 2))
+      ((-p 1 / Real.sqrt (1 - p 1 ^ 2)) • ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)) p := by
     have hd : HasDerivAt (fun u : ℝ ↦ Real.sqrt (1 - u ^ 2))
         (-p 1 / Real.sqrt (1 - p 1 ^ 2)) (p 1) := by
       have hsub : HasDerivAt (fun u : ℝ ↦ 1 - u ^ 2) (-2 * p 1) (p 1) := by
         have h := (hasDerivAt_const (p 1) (1 : ℝ)).sub ((hasDerivAt_id' (p 1)).pow 2)
         convert h using 1; ring
       have hrt := hsub.sqrt h1u.ne'
-      convert hrt using 1; field_simp [hs_pos.ne']; ring
-    exact hd.comp_hasFDerivAt p h1
-  have hcos : HasFDerivAt (fun q : Vec3 ↦ Real.cos (q 2))
-      ((-Real.sin (p 2)) • EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)) p :=
-    (Real.hasDerivAt_cos (p 2)).comp_hasFDerivAt p h2
-  have hsin : HasFDerivAt (fun q : Vec3 ↦ Real.sin (q 2))
-      ((Real.cos (p 2)) • EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)) p :=
-    (Real.hasDerivAt_sin (p 2)).comp_hasFDerivAt p h2
+      convert hrt using 1; field_simp [hs_pos.ne']
+    exact HasDerivAt.comp_hasFDerivAt (f := fun u : ℝ ↦ Real.sqrt (1 - u ^ 2)) p hd h1
+  have hcos : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.cos (q 2))
+      ((-Real.sin (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p :=
+    HasDerivAt.comp_hasFDerivAt (f := Real.cos) p (Real.hasDerivAt_cos (p 2)) h2
+  have hsin : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.sin (q 2))
+      ((Real.cos (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p :=
+    HasDerivAt.comp_hasFDerivAt (f := Real.sin) p (Real.hasDerivAt_sin (p 2)) h2
   have hc0 := (h0.mul hsqrt).mul hcos
   have hc1 := (h0.mul hsqrt).mul hsin
   have hc2 := h0.mul h1
-  have hpi : HasFDerivAt (fun q : Vec3 ↦ (WithLp.equiv 2 (Fin 3 → ℝ)) (sphereBallMap q))
-      ((EuclideanSpace.equiv (Fin 3) ℝ).toContinuousLinearEquiv.toContinuousLinearMap.comp
-        (sphereBallFDeriv p)) p := by
+  let f' : Fin 3 → (Fin 3 → ℝ) →L[ℝ] ℝ :=
+    fun i ↦ (ContinuousLinearMap.proj (R := ℝ) i).comp (sphereBallFDeriv p)
+  have hpi : HasFDerivAt sphereBallMap (ContinuousLinearMap.pi f') p := by
     rw [hasFDerivAt_pi]
     intro i; fin_cases i
     · convert hc0 using 1
       ext v
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply,
-        ContinuousLinearMap.smul_apply, smul_eq_mul, sphereBallFDeriv, sphereBallJacMat,
-        EuclideanSpace.proj_apply, LinearMap.coe_toContinuousLinearMap',
-        ContinuousLinearEquiv.coe_coe, EuclideanSpace.equiv_apply, Matrix.toLin_apply,
-        EuclideanSpace.basisFun_repr, Fin.sum_univ_three, Matrix.mulVec, dotProduct,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, PiLp.toLp_apply]
+      simp only [f', ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
+        sphereBallFDeriv, sphereBallJacMat, LinearMap.coe_toContinuousLinearMap',
+        Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       field_simp [hs_pos.ne']
       ring
     · convert hc1 using 1
       ext v
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply,
-        ContinuousLinearMap.smul_apply, smul_eq_mul, sphereBallFDeriv, sphereBallJacMat,
-        EuclideanSpace.proj_apply, LinearMap.coe_toContinuousLinearMap',
-        ContinuousLinearEquiv.coe_coe, EuclideanSpace.equiv_apply, Matrix.toLin_apply,
-        EuclideanSpace.basisFun_repr, Fin.sum_univ_three, Matrix.mulVec, dotProduct,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, PiLp.toLp_apply]
+      simp only [f', ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
+        sphereBallFDeriv, sphereBallJacMat, LinearMap.coe_toContinuousLinearMap',
+        Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       field_simp [hs_pos.ne']
       ring
     · convert hc2 using 1
       ext v
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply,
-        ContinuousLinearMap.smul_apply, smul_eq_mul, sphereBallFDeriv, sphereBallJacMat,
-        EuclideanSpace.proj_apply, LinearMap.coe_toContinuousLinearMap',
-        ContinuousLinearEquiv.coe_coe, EuclideanSpace.equiv_apply, Matrix.toLin_apply,
-        EuclideanSpace.basisFun_repr, Fin.sum_univ_three, Matrix.mulVec, dotProduct,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, PiLp.toLp_apply]
+      simp only [f', ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
+        sphereBallFDeriv, sphereBallJacMat, LinearMap.coe_toContinuousLinearMap',
+        Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       ring
-  have hback := (EuclideanSpace.equiv (Fin 3) ℝ).symm.toContinuousLinearEquiv.hasFDerivAt.comp p hpi
-  convert hback using 1
-  · funext q; simp
-  · ext v i; simp
+  convert hpi using 1
+  ext v i; simp [f']
 
 lemma sphereBallMap_image_ae_eq_ball :
-    sphereBallMap '' sphereBallBox =ᵐ[volume] Metric.ball (0 : Vec3) 1 := by
-  have hsub : sphereBallMap '' sphereBallBox ⊆ Metric.ball (0 : Vec3) 1 := by
+    sphereBallMap '' sphereBallBox =ᵐ[volume] euclidUnitBall := by
+  have hsub : sphereBallMap '' sphereBallBox ⊆ euclidUnitBall := by
     rintro _ ⟨p, hp, rfl⟩
-    rw [Metric.mem_ball, dist_zero_right, norm_sphereBallMap hp.1.1.le ⟨hp.2.1.1.le, hp.2.1.2.le⟩]
-    exact hp.1.2
-  have hnull : volume ({y : Vec3 | y 1 = 0} : Set Vec3) = 0 := by
-    let K : Submodule ℝ Vec3 := LinearMap.ker (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)).toLinearMap
+    change sphereBallMap p 0 ^ 2 + sphereBallMap p 1 ^ 2 + sphereBallMap p 2 ^ 2 < 1
+    rw [sphereBallMap_normSq ⟨hp.2.1.1.le, hp.2.1.2.le⟩]
+    nlinarith [hp.1.1, hp.1.2]
+  have hnull : volume ({y : Fin 3 → ℝ | y 1 = 0} : Set (Fin 3 → ℝ)) = 0 := by
+    let K : Submodule ℝ (Fin 3 → ℝ) := LinearMap.ker (LinearMap.proj (R := ℝ) (1 : Fin 3))
     have hK_ne : K ≠ ⊤ := by
       intro htop
-      have hmem : eyS2.1 ∈ K := by rw [htop]; trivial
-      have h0 : eyS2.1 1 = 0 := hmem
-      simp [eyS2, mkVec3] at h0
-    have hset : ({y : Vec3 | y 1 = 0} : Set Vec3) = (K : Set Vec3) := rfl
+      have hmem : (![0, 1, 0] : Fin 3 → ℝ) ∈ K := by rw [htop]; trivial
+      have h0 : (![0, 1, 0] : Fin 3 → ℝ) 1 = 0 := hmem
+      norm_num at h0
+    have hset : ({y : Fin 3 → ℝ | y 1 = 0} : Set (Fin 3 → ℝ)) = (K : Set (Fin 3 → ℝ)) := rfl
     rw [hset]
     exact Measure.addHaar_submodule volume K hK_ne
-  have hdiff : Metric.ball (0 : Vec3) 1 \ sphereBallMap '' sphereBallBox ⊆ {y : Vec3 | y 1 = 0} := by
+  have hdiff : euclidUnitBall \ sphereBallMap '' sphereBallBox ⊆ {y : Fin 3 → ℝ | y 1 = 0} := by
     intro y ⟨hyB, hyNot⟩
     by_contra hy1
     apply hyNot
-    rw [Metric.mem_ball, dist_zero_right] at hyB
-    have hr_pos : 0 < ‖y‖ := by
-      have hsq := norm_sq_vec3 y
-      have : 0 < y 1 ^ 2 := sq_pos_of_ne_zero hy1
-      nlinarith [sq_nonneg (y 0), sq_nonneg (y 2), norm_nonneg y]
-    set r : ℝ := ‖y‖
+    have hy_sq_lt : y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 < 1 := hyB
+    have hr_sq_pos : 0 < y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 := by
+      nlinarith [sq_pos_of_ne_zero hy1, sq_nonneg (y 0), sq_nonneg (y 2)]
+    set r : ℝ := Real.sqrt (y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2)
+    have hr_pos : 0 < r := Real.sqrt_pos.mpr hr_sq_pos
+    have hr_sq : r ^ 2 = y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 := Real.sq_sqrt hr_sq_pos.le
+    have hr_lt1 : r < 1 := by nlinarith [hr_sq, hy_sq_lt, hr_pos]
     set u : ℝ := y 2 / r
     have hu_lt : u ^ 2 < 1 := by
-      have hsq := norm_sq_vec3 y
       have hxy : 0 < y 0 ^ 2 + y 1 ^ 2 := by nlinarith [sq_pos_of_ne_zero hy1, sq_nonneg (y 0)]
-      have h1 : y 2 ^ 2 < r ^ 2 := by nlinarith
+      have h1 : y 2 ^ 2 < r ^ 2 := by linarith
       rw [show u ^ 2 = y 2 ^ 2 / r ^ 2 by dsimp [u]; ring]
       exact (div_lt_one (sq_pos_of_pos hr_pos)).mpr h1
-    have hu_mem : u ∈ Set.Ioo (-1 : ℝ) 1 := by
-      constructor <;> nlinarith
+    have hu_mem : u ∈ Set.Ioo (-1 : ℝ) 1 := by constructor <;> nlinarith
     have h1u_pos : 0 < 1 - u ^ 2 := by linarith
     set s : ℝ := Real.sqrt (1 - u ^ 2)
     have hs_pos : 0 < s := Real.sqrt_pos.mpr h1u_pos
@@ -315,12 +359,11 @@ lemma sphereBallMap_image_ae_eq_ball :
       have hsq : ‖z‖ ^ 2 = 1 := by
         rw [Complex.sq_norm, Complex.normSq_apply]
         dsimp [z]
-        have hnsq := norm_sq_vec3 y
         have hs_sq : s ^ 2 = 1 - u ^ 2 := Real.sq_sqrt h1u_pos.le
         have h1 : (r * s) ^ 2 = y 0 ^ 2 + y 1 ^ 2 := by
           have : r ^ 2 * (1 - u ^ 2) = r ^ 2 - y 2 ^ 2 := by
             dsimp [u]; field_simp [hr_pos.ne']
-          nlinarith [hs_sq]
+          nlinarith [hs_sq, hr_sq]
         field_simp [hrs_pos.ne']
         nlinarith [h1]
       nlinarith [norm_nonneg z]
@@ -329,12 +372,22 @@ lemma sphereBallMap_image_ae_eq_ball :
     have hφ_mem : φ ∈ Set.Ioo (0 : ℝ) (2 * Real.pi) := by
       dsimp [φ]
       split_ifs with hy1p
-      · have hzim : 0 < z.im := div_pos hy1p hrs_pos
-        exact ⟨Complex.arg_pos_iff.mpr (Or.inl hzim),
-          lt_of_le_of_lt (Complex.arg_le_pi z) (by linarith [Real.pi_pos])⟩
+      · have hsin_pos : 0 < Real.sin (Complex.arg z) := by
+          rw [Complex.sin_arg, hz_norm, div_one]; exact div_pos hy1p hrs_pos
+        have harg_pos : 0 < Complex.arg z := by
+          by_contra hle
+          have hnonpos : Real.sin (Complex.arg z) ≤ 0 :=
+            Real.sin_nonpos_of_nonpos_of_neg_pi_le (le_of_not_gt hle) (Complex.neg_pi_lt_arg z).le
+          linarith
+        exact ⟨harg_pos, lt_of_le_of_lt (Complex.arg_le_pi z) (by linarith [Real.pi_pos])⟩
       · have hy1n : y 1 < 0 := lt_of_le_of_ne (le_of_not_gt hy1p) hy1
-        have hzim : z.im < 0 := div_neg_of_neg_of_pos hy1n hrs_pos
-        have harg_neg : Complex.arg z < 0 := Complex.arg_neg_iff.mpr hzim
+        have hsin_neg : Real.sin (Complex.arg z) < 0 := by
+          rw [Complex.sin_arg, hz_norm, div_one]; exact div_neg_of_neg_of_pos hy1n hrs_pos
+        have harg_neg : Complex.arg z < 0 := by
+          by_contra hge
+          have hnonneg : 0 ≤ Real.sin (Complex.arg z) :=
+            Real.sin_nonneg_of_nonneg_of_le_pi (le_of_not_gt hge) (Complex.arg_le_pi z)
+          linarith
         have harg_gt : -Real.pi < Complex.arg z := Complex.neg_pi_lt_arg z
         exact ⟨by linarith [Real.pi_pos], by linarith⟩
     have hcos : Real.cos φ = y 0 / (r * s) := by
@@ -347,101 +400,89 @@ lemma sphereBallMap_image_ae_eq_ball :
       split_ifs
       · simpa [hz_norm, z] using Complex.sin_arg z
       · rw [Real.sin_add_two_pi]; simpa [hz_norm, z] using Complex.sin_arg z
-    refine ⟨mkVec3 r u φ, ⟨⟨hr_pos, hyB⟩, hu_mem, hφ_mem⟩, ?_⟩
+    refine ⟨![r, u, φ], ⟨⟨hr_pos, hr_lt1⟩, hu_mem, hφ_mem⟩, ?_⟩
     ext i; fin_cases i
-    · simp only [sphereBallMap, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    · simp only [sphereBallMap, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       change r * s * Real.cos φ = y 0
       rw [hcos, mul_div_cancel₀ _ hrs_pos.ne']
-    · simp only [sphereBallMap, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    · simp only [sphereBallMap, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       change r * s * Real.sin φ = y 1
       rw [hsin, mul_div_cancel₀ _ hrs_pos.ne']
-    · simp only [sphereBallMap, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    · simp only [sphereBallMap, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       change r * u = y 2
       dsimp [u]; exact mul_div_cancel₀ _ hr_pos.ne'
-  rw [Filter.EventuallyEq, ae_iff]
-  refine measure_mono_null ?_ hnull
-  intro y hy
-  simp only [Set.mem_setOf_eq, eq_iff_iff, not_iff] at hy
-  by_cases hyB : y ∈ Metric.ball (0 : Vec3) 1
-  · exact hdiff ⟨hyB, fun hmem ↦ hy (iff_of_true hmem hyB)⟩
-  · exact absurd (fun hmem ↦ hyB (hsub hmem)) (by tauto)
+  rw [MeasureTheory.ae_eq_set]
+  exact ⟨by rw [Set.diff_eq_empty.mpr hsub, measure_empty], measure_mono_null hdiff hnull⟩
 
-/-- Measure-preserving equivalence `Vec3 ≃ᵐ ℝ × (ℝ × ℝ)` sending `v ↦ (v 0, (v 1, v 2))`. -/
-noncomputable def vec3MeasEquivProd : Vec3 ≃ᵐ ℝ × (ℝ × ℝ) :=
-  (EuclideanSpace.measurableEquiv (Fin 3)).trans
-    ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0).trans
-      ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.finTwoArrow)))
+/-! ### 3. Ball Integral Identity and SO(3)-Invariance -/
 
-lemma measurePreserving_vec3MeasEquivProd :
-    MeasurePreserving vec3MeasEquivProd volume volume := by
-  refine (EuclideanSpace.volume_preserving_measurableEquiv (Fin 3)).trans ?_
-  refine (volume_preserving_piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0).trans ?_
-  exact (MeasurePreserving.id volume).prod (volume_preserving_finTwoArrow ℝ)
+/-- Measure-preserving equivalence `(Fin 3 → ℝ) ≃ᵐ ℝ × (ℝ × ℝ)` sending `v ↦ (v 0, (v 1, v 2))`. -/
+noncomputable def fin3MeasEquivProd : (Fin 3 → ℝ) ≃ᵐ ℝ × (ℝ × ℝ) :=
+  (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0).trans
+    ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.finTwoArrow))
 
-lemma vec3MeasEquivProd_apply (v : Vec3) :
-    vec3MeasEquivProd v = (v 0, (v 1, v 2)) := rfl
+lemma measurePreserving_fin3MeasEquivProd :
+    MeasurePreserving fin3MeasEquivProd volume volume :=
+  (volume_preserving_piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0).trans
+    ((MeasurePreserving.id volume).prod (volume_preserving_finTwoArrow ℝ))
 
-/-- The 3D unit-ball integral of the radial extension of `F : Sphere2 → ℝ` equals
-`(4π / 3) * sphereNormIntegral F`. -/
+/-- Radial extension of `F : Sphere2 → ℝ` to `Fin 3 → ℝ` (set to `0` at the origin). -/
+noncomputable def radialExt (F : Sphere2 → ℝ) (x : Fin 3 → ℝ) : ℝ :=
+  if h : WithLp.toLp 2 x = 0 then 0
+  else F ⟨‖WithLp.toLp 2 x‖⁻¹ • WithLp.toLp 2 x, by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩
+
+/-- The 3D Euclidean unit-ball integral of `radialExt F` equals `(4π / 3) * sphereNormIntegral F`. -/
 lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous F) :
-    ∫ x in Metric.ball (0 : Vec3) 1,
-      (if h : x = 0 then (0 : ℝ) else F ⟨‖x‖⁻¹ • x, by
-        rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩) =
-      (4 * Real.pi / 3) * sphereNormIntegral F := by
-  let g : Vec3 → ℝ := fun x ↦
-    if h : x = 0 then 0 else F ⟨‖x‖⁻¹ • x, by
-      rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩
-  change ∫ x in Metric.ball (0 : Vec3) 1, g x = (4 * Real.pi / 3) * sphereNormIntegral F
+    ∫ x in euclidUnitBall, radialExt F x = (4 * Real.pi / 3) * sphereNormIntegral F := by
   rw [← setIntegral_congr_set sphereBallMap_image_ae_eq_ball]
   rw [integral_image_eq_integral_abs_det_fderiv_smul volume measurableSet_sphereBallBox
-    (fun p hp ↦ (hasFDerivAt_sphereBallMap hp).hasFDerivWithinAt) injOn_sphereBallMap g]
-  have hcongr : ∫ p in sphereBallBox, |(sphereBallFDeriv p).toLinearMap.det| • g (sphereBallMap p) =
+    (fun p hp ↦ (hasFDerivAt_sphereBallMap hp).hasFDerivWithinAt) injOn_sphereBallMap (radialExt F)]
+  have hcongr : ∫ p in sphereBallBox,
+      |(sphereBallFDeriv p).toLinearMap.det| • radialExt F (sphereBallMap p) =
       ∫ p in sphereBallBox, (p 0) ^ 2 * F (spherePtS2 (p 1) (p 2)) := by
     refine setIntegral_congr_fun measurableSet_sphereBallBox fun p hp ↦ ?_
     rw [det_sphereBallFDeriv hp.2.1, abs_neg, abs_of_nonneg (sq_nonneg (p 0)), smul_eq_mul]
-    have hnorm : ‖sphereBallMap p‖ = p 0 :=
-      norm_sphereBallMap hp.1.1.le ⟨hp.2.1.1.le, hp.2.1.2.le⟩
-    have hne : sphereBallMap p ≠ 0 := by
+    have hnorm : ‖WithLp.toLp 2 (sphereBallMap p)‖ = p 0 := by
+      have hsq : ‖WithLp.toLp 2 (sphereBallMap p)‖ ^ 2 = p 0 ^ 2 := by
+        rw [norm_sq_vec3]; exact sphereBallMap_normSq ⟨hp.2.1.1.le, hp.2.1.2.le⟩
+      nlinarith [norm_nonneg (WithLp.toLp 2 (sphereBallMap p)), hp.1.1]
+    have hne : WithLp.toLp 2 (sphereBallMap p) ≠ 0 := by
       intro h0; rw [h0, norm_zero] at hnorm; linarith [hp.1.1]
-    have hpt : (⟨‖sphereBallMap p‖⁻¹ • sphereBallMap p, by
+    have hpt : (⟨‖WithLp.toLp 2 (sphereBallMap p)‖⁻¹ • WithLp.toLp 2 (sphereBallMap p), by
         rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hne)]⟩ : Sphere2) =
         spherePtS2 (p 1) (p 2) := by
       ext i
+      change ‖WithLp.toLp 2 (sphereBallMap p)‖⁻¹ * sphereBallMap p i = (spherePtS2 (p 1) (p 2)).1 i
       rw [hnorm]
       have hclamp : max (-1 : ℝ) (min 1 (p 1)) = p 1 := by
         rw [min_eq_right hp.2.1.2.le, max_eq_right hp.2.1.1.le]
       fin_cases i <;>
-        simp only [sphereBallMap, spherePtS2, spherePtVec, mkVec3, PiLp.smul_apply, smul_eq_mul,
-          hclamp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        simp only [sphereBallMap, spherePtS2, spherePtVec, mkVec3, hclamp,
+          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       · field_simp [hp.1.1.ne']
       · field_simp [hp.1.1.ne']
       · field_simp [hp.1.1.ne']
-    dsimp [g]
+    unfold radialExt
     rw [dif_neg hne, hpt]
   rw [hcongr]
   let sProd : Set (ℝ × (ℝ × ℝ)) :=
     Set.Ioo (0 : ℝ) 1 ×ˢ (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi))
-  have hpre : vec3MeasEquivProd ⁻¹' sProd = sphereBallBox := by
-    ext p; simp [sProd, sphereBallBox, vec3MeasEquivProd_apply]
-  have hpush := measurePreserving_vec3MeasEquivProd.setIntegral_preimage_emb
-    vec3MeasEquivProd.measurableEmbedding
+  have hpre : fin3MeasEquivProd ⁻¹' sProd = sphereBallBox := by
+    ext p; simp [sProd, sphereBallBox, fin3MeasEquivProd, MeasurableEquiv.piFinSuccAbove,
+      MeasurableEquiv.finTwoArrow]
+  have hpush := measurePreserving_fin3MeasEquivProd.setIntegral_preimage_emb
+    fin3MeasEquivProd.measurableEmbedding
     (fun q : ℝ × (ℝ × ℝ) ↦ q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2)) sProd
   rw [hpre] at hpush
-  have hpush' : ∫ p in sphereBallBox, p 0 ^ 2 * F (spherePtS2 (p 1) (p 2)) =
-      ∫ q in sProd, q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2) := hpush
-  rw [hpush']
-  have hF_pt_cont : Continuous (fun q : ℝ × ℝ ↦ F (spherePtS2 q.1 q.2)) := by
-    refine hF.comp (Continuous.subtype_mk ?_ _)
-    unfold spherePtVec mkVec3
-    refine (WithLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-    fin_cases i
-    · exact (Real.continuous_sqrt.comp (continuous_const.sub
-        ((continuous_const.max (continuous_const.min continuous_fst)).pow 2))).mul
-        (Real.continuous_cos.comp continuous_snd)
-    · exact (Real.continuous_sqrt.comp (continuous_const.sub
-        ((continuous_const.max (continuous_const.min continuous_fst)).pow 2))).mul
-        (Real.continuous_sin.comp continuous_snd)
-    · exact continuous_const.max (continuous_const.min continuous_fst)
+  have hpush_lhs : ∫ p in sphereBallBox, p 0 ^ 2 * F (spherePtS2 (p 1) (p 2)) =
+      ∫ q in sProd, q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2) := by
+    rw [← hpush]
+    refine setIntegral_congr_fun measurableSet_sphereBallBox fun p _ ↦ ?_
+    simp [fin3MeasEquivProd, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.finTwoArrow]
+  rw [hpush_lhs]
+  have hF_pt_cont : Continuous (fun q : ℝ × ℝ ↦ F (spherePtS2 q.1 q.2)) :=
+    hF.comp continuous_spherePtS2
   have hint_prod : IntegrableOn (fun q : ℝ × (ℝ × ℝ) ↦ q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2))
       sProd volume := by
     have hcont : Continuous (fun q : ℝ × (ℝ × ℝ) ↦ q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2)) :=
@@ -449,15 +490,17 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
     have hsub : sProd ⊆ Set.Icc (0 : ℝ) 1 ×ˢ (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
       Set.prod_mono Set.Ioo_subset_Icc_self
         (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
-    exact (hcont.integrableOn_compact
+    exact (hcont.continuousOn.integrableOn_compact
       (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc))).mono_set hsub
-  rw [MeasureTheory.setIntegral_prod _ hint_prod]
+  have hvol_prod : (volume : Measure (ℝ × (ℝ × ℝ))) = volume.prod volume := rfl
+  dsimp only [sProd]
+  rw [MeasureTheory.setIntegral_prod (μ := volume) (ν := volume) _ hint_prod]
   have hinner_int : IntegrableOn (fun q : ℝ × ℝ ↦ F (spherePtS2 q.1 q.2))
       (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi)) volume :=
-    (hF_pt_cont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+    (hF_pt_cont.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
       (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
   simp_rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_mul_const]
-  rw [MeasureTheory.setIntegral_prod _ hinner_int]
+  rw [MeasureTheory.setIntegral_prod (μ := volume) (ν := volume) _ hinner_int]
   rw [← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
   simp_rw [← intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
   rw [← intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1)]
@@ -471,36 +514,52 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
 theorem sphereNormIntegral_rodriguesS2 (a : Sphere2) (θ : ℝ)
     {F : Sphere2 → ℝ} (hF : Continuous F) :
     sphereNormIntegral (fun n ↦ F (rodriguesS2 a θ n)) = sphereNormIntegral F := by
-  have hF_rot : Continuous (fun n : Sphere2 ↦ F (rodriguesS2 a θ n)) := by
-    refine hF.comp (Continuous.subtype_mk ?_ _)
-    exact (rodriguesLinearIsometryEquiv a θ).continuous.comp continuous_subtype_val
+  have hF_rot : Continuous (fun n : Sphere2 ↦ F (rodriguesS2 a θ n)) :=
+    hF.comp (continuous_rodriguesS2 a θ)
   have h1 := ball_integral_eq_sphereNormIntegral hF_rot
   have h2 := ball_integral_eq_sphereNormIntegral hF
-  let R := rodriguesLinearIsometryEquiv a θ
-  let g : Vec3 → ℝ := fun x ↦
-    if h : x = 0 then 0 else F ⟨‖x‖⁻¹ • x, by
-      rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩
-  have hpreB : R ⁻¹' Metric.ball (0 : Vec3) 1 = Metric.ball (0 : Vec3) 1 := by
-    ext x; simp [Metric.mem_ball, dist_zero_right, R.norm_map]
-  have hpres := R.measurePreserving.setIntegral_preimage_emb R.toHomeomorph.measurableEmbedding
-    g (Metric.ball (0 : Vec3) 1)
-  rw [hpreB] at hpres
-  have heq : ∫ x in Metric.ball (0 : Vec3) 1,
-      (if h : x = 0 then (0 : ℝ) else F (rodriguesS2 a θ ⟨‖x‖⁻¹ • x, by
-        rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩)) =
-      ∫ x in Metric.ball (0 : Vec3) 1, g (R x) := by
-    refine setIntegral_congr_fun measurableSet_ball fun x _ ↦ ?_
-    by_cases hx : x = 0
-    · subst hx; simp [g, R]
-    · have hRx : R x ≠ 0 := by intro h0; exact hx (R.injective (by simpa using h0))
-      dsimp [g]
+  have himgB : rodriguesPiCLM a θ '' euclidUnitBall = euclidUnitBall := by
+    ext y; constructor
+    · rintro ⟨x, hx, rfl⟩
+      change (rodriguesPiCLM a θ x 0) ^ 2 + (rodriguesPiCLM a θ x 1) ^ 2 +
+        (rodriguesPiCLM a θ x 2) ^ 2 < 1
+      rw [rodriguesPiCLM_euclidNormSq]; exact hx
+    · intro hy
+      refine ⟨rodriguesPiCLM a (-θ) y, ?_, ?_⟩
+      · change (rodriguesPiCLM a (-θ) y 0) ^ 2 + (rodriguesPiCLM a (-θ) y 1) ^ 2 +
+          (rodriguesPiCLM a (-θ) y 2) ^ 2 < 1
+        rw [rodriguesPiCLM_euclidNormSq]; exact hy
+      · simpa using rodriguesPiCLM_comp_neg a (-θ) y
+  have hcov : ∫ x in euclidUnitBall, radialExt F x =
+      ∫ x in euclidUnitBall, radialExt F (rodriguesPiCLM a θ x) := by
+    conv_lhs => rw [← himgB]
+    rw [integral_image_eq_integral_abs_det_fderiv_smul volume measurableSet_euclidUnitBall
+      (fun x _ ↦ (rodriguesPiCLM a θ).hasFDerivAt.hasFDerivWithinAt)
+      (rodriguesPiCLM_injective a θ).injOn (radialExt F)]
+    simp [abs_det_rodriguesPiCLM]
+  have heq : ∫ x in euclidUnitBall, radialExt (fun n ↦ F (rodriguesS2 a θ n)) x =
+      ∫ x in euclidUnitBall, radialExt F (rodriguesPiCLM a θ x) := by
+    refine setIntegral_congr_fun measurableSet_euclidUnitBall fun x _ ↦ ?_
+    unfold radialExt
+    have hnorm_eq : ‖WithLp.toLp 2 (rodriguesPiCLM a θ x)‖ = ‖WithLp.toLp 2 x‖ := by
+      have hsq : ‖WithLp.toLp 2 (rodriguesPiCLM a θ x)‖ ^ 2 = ‖WithLp.toLp 2 x‖ ^ 2 := by
+        rw [norm_sq_vec3, norm_sq_vec3]
+        exact rodriguesPiCLM_euclidNormSq a θ x
+      nlinarith [norm_nonneg (WithLp.toLp 2 (rodriguesPiCLM a θ x)), norm_nonneg (WithLp.toLp 2 x)]
+    by_cases hx : WithLp.toLp 2 x = 0
+    · have hRx : WithLp.toLp 2 (rodriguesPiCLM a θ x) = 0 := by
+        rw [← norm_eq_zero, hnorm_eq, hx, norm_zero]
+      rw [dif_pos hx, dif_pos hRx]
+    · have hRx : WithLp.toLp 2 (rodriguesPiCLM a θ x) ≠ 0 := by
+        intro h0; exact hx (norm_eq_zero.mp (by rw [← hnorm_eq, h0, norm_zero]))
       rw [dif_neg hx, dif_neg hRx]
       congr 1; ext i
-      have hsmul : ‖R x‖⁻¹ • R x = R (‖x‖⁻¹ • x) := by rw [R.norm_map, R.map_smul]
-      exact congr_fun (congr_arg WithLp.ofLp hsmul.symm) i
+      change (rodriguesPiCLM a θ (‖WithLp.toLp 2 x‖⁻¹ • x)) i =
+        ‖WithLp.toLp 2 (rodriguesPiCLM a θ x)‖⁻¹ * rodriguesPiCLM a θ x i
+      rw [map_smul, hnorm_eq]; rfl
   have hmul : (4 * Real.pi / 3) * sphereNormIntegral (fun n ↦ F (rodriguesS2 a θ n)) =
       (4 * Real.pi / 3) * sphereNormIntegral F := by
-    rw [← h1, heq, hpres, h2]
+    rw [← h1, heq, ← hcov, h2]
   exact mul_left_cancel₀ (by positivity : (4 * Real.pi / 3 : ℝ) ≠ 0) hmul
 
 /-- `SO(3)`-invariance of `sphereMuIntegral`. -/
@@ -514,25 +573,15 @@ theorem sphereMuIntegral_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
 theorem sphereMuIntegralC_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
     {F : Sphere2 → ℂ} (hF : Continuous F) :
     sphereMuIntegralC twoJ (fun n ↦ F (rodriguesS2 a θ n)) = sphereMuIntegralC twoJ F := by
-  have hre := sphereNormIntegral_rodriguesS2 a θ (Complex.continuous_re.comp hF)
-  have him := sphereNormIntegral_rodriguesS2 a θ (Complex.continuous_im.comp hF)
+  have hre := sphereNormIntegral_rodriguesS2 a θ (F := fun n ↦ (F n).re) (Complex.continuous_re.comp hF)
+  have him := sphereNormIntegral_rodriguesS2 a θ (F := fun n ↦ (F n).im) (Complex.continuous_im.comp hF)
   have hsplit : ∀ G : Sphere2 → ℂ, Continuous G →
       sphereMuIntegralC twoJ G =
         ((twoJ : ℂ) + 1) * ((sphereNormIntegral (fun n ↦ (G n).re) : ℂ) +
           Complex.I * (sphereNormIntegral (fun n ↦ (G n).im) : ℂ)) := by
     intro G hG
-    have hpt_cont : Continuous (fun q : ℝ × ℝ ↦ G (spherePtS2 q.1 q.2)) := by
-      refine hG.comp (Continuous.subtype_mk ?_ _)
-      unfold spherePtVec mkVec3
-      refine (WithLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-      fin_cases i
-      · exact (Real.continuous_sqrt.comp (continuous_const.sub
-          ((continuous_const.max (continuous_const.min continuous_fst)).pow 2))).mul
-          (Real.continuous_cos.comp continuous_snd)
-      · exact (Real.continuous_sqrt.comp (continuous_const.sub
-          ((continuous_const.max (continuous_const.min continuous_fst)).pow 2))).mul
-          (Real.continuous_sin.comp continuous_snd)
-      · exact continuous_const.max (continuous_const.min continuous_fst)
+    have hpt_cont : Continuous (fun q : ℝ × ℝ ↦ G (spherePtS2 q.1 q.2)) :=
+      hG.comp continuous_spherePtS2
     have hinner : ∀ u : ℝ,
         ∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ) =
           ((∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).re : ℝ) : ℂ) +
@@ -547,24 +596,26 @@ theorem sphereMuIntegralC_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
       · simp [Complex.imCLM_apply] at him_eq ⊢; exact him_eq.symm
     have houter_re : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).re) :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (Complex.continuous_re.comp hpt_cont) 0 (2 * Real.pi)
+        (f := fun u φ ↦ (G (spherePtS2 u φ)).re) (Complex.continuous_re.comp hpt_cont) 0 (2 * Real.pi)
     have houter_im : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).im) :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (Complex.continuous_im.comp hpt_cont) 0 (2 * Real.pi)
+        (f := fun u φ ↦ (G (spherePtS2 u φ)).im) (Complex.continuous_im.comp hpt_cont) 0 (2 * Real.pi)
     unfold sphereMuIntegralC sphereNormIntegral
     simp_rw [hinner]
-    rw [intervalIntegral.integral_add
-      ((Complex.continuous_ofReal.comp houter_re).intervalIntegrable _ _)
-      ((continuous_const.mul (Complex.continuous_ofReal.comp houter_im)).intervalIntegrable _ _)]
-    rw [intervalIntegral.integral_const_mul]
+    have hi1 : IntervalIntegrable
+        (fun u : ℝ ↦ ((∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).re : ℝ) : ℂ))
+        volume (-1) 1 := (Complex.continuous_ofReal.comp houter_re).intervalIntegrable _ _
+    have hi2 : IntervalIntegrable
+        (fun u : ℝ ↦ Complex.I * ((∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).im : ℝ) : ℂ))
+        volume (-1) 1 := (continuous_const.mul (Complex.continuous_ofReal.comp houter_im)).intervalIntegrable _ _
+    rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul]
     have h1 := Complex.ofRealCLM.intervalIntegral_comp_comm (houter_re.intervalIntegrable (-1) 1)
     have h2 := Complex.ofRealCLM.intervalIntegral_comp_comm (houter_im.intervalIntegrable (-1) 1)
     simp only [Complex.ofRealCLM_apply] at h1 h2
     rw [h1, h2]
     push_cast; ring
   have hF_rot : Continuous (fun n : Sphere2 ↦ F (rodriguesS2 a θ n)) :=
-    hF.comp (Continuous.subtype_mk ((rodriguesLinearIsometryEquiv a θ).continuous.comp
-      continuous_subtype_val) _)
+    hF.comp (continuous_rodriguesS2 a θ)
   rw [hsplit _ hF_rot, hsplit _ hF, hre, him]
 
 end Hudson

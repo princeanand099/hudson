@@ -142,7 +142,8 @@ theorem lemma_7_1_casimir_eigenfunction
   · rw [map_one, π.map_one', expectVal_one_of_norm_one hψ]
   · intro h
     rw [S.laplacian_matrix_coeff ψ h]
-    change expectVal (π.toFun (S.p h) * C) ψ + (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0
+    change expectVal (π.toFun (S.p h) * (∑ k : Fin S.dimLie, S.gen k * S.gen k)) ψ +
+      (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0
     rw [hμ, hμ_eq, mul_smul_comm, Matrix.mul_one, expectVal_smul]
     ring
 
@@ -183,11 +184,15 @@ lemma nonempty_interior_of_union_eq_univ_of_isClosed
       exact this.resolve_left hx
     have hsub_int : Aᶜ ⊆ interior B := interior_maximal hsub hAc_open
     obtain ⟨x, hx⟩ := hAc
-    exact Set.not_nonempty_empty (hB0 ▸ ⟨x, hsub_int hx⟩)
+    have hxB : x ∈ interior B := hsub_int hx
+    rw [hB0] at hxB
+    exact hxB
   · rw [Set.not_nonempty_iff_eq_empty, Set.compl_empty_iff] at hAc
-    have : interior A = Set.univ := by rw [hAc, interior_univ]
+    have hAuniv : interior A = Set.univ := by rw [hAc, interior_univ]
     obtain ⟨x⟩ := ‹Nonempty M›
-    exact Set.not_nonempty_empty (hA0 ▸ ⟨x, by rw [this]; trivial⟩)
+    have hxA : x ∈ interior A := by rw [hAuniv]; trivial
+    rw [hA0] at hxA
+    exact hxA
 
 /-- **Theorem 1.4(b) (Universal Compact-Phase-Space Hudson Theorem)** (Section 7.2, p. 26). -/
 theorem theorem_1_4_universal_compact_hudson_b
@@ -239,6 +244,9 @@ theorem theorem_1_4_universal_compact_hudson_b
     exact (continuous_const.mul (K.continuous_Δ r c)).mul continuous_const
   have hWre_cont : Continuous (fun x : M ↦ (expectVal (K.Δ x) ψ).re) :=
     Complex.continuous_re.comp hW_cont
+  have hprod_cont : Continuous (fun x : M ↦
+      (expectVal (K.Δ x) ψ).re * (expectVal (K.Δ (g⁻¹ • x)) ψ).re) :=
+    hWre_cont.mul (hWre_cont.comp (K.contAction g⁻¹))
   have hprod_re : ∀ x : M,
       expectVal (K.Δ x) ψ * expectVal (K.Δ (g⁻¹ • x)) ψ =
         (((expectVal (K.Δ x) ψ).re * (expectVal (K.Δ (g⁻¹ • x)) ψ).re : ℝ) : ℂ) := by
@@ -248,12 +256,14 @@ theorem theorem_1_4_universal_compact_hudson_b
     push_cast
     rfl
   simp_rw [hprod_re] at htr
-  rw [integral_ofReal] at htr
-  have htr_re : ∫ x, (expectVal (K.Δ x) ψ).re * (expectVal (K.Δ (g⁻¹ • x)) ψ).re ∂K.mu = 0 :=
-    Complex.ofReal_eq_zero.mp htr
-  have hprod_cont : Continuous (fun x : M ↦
-      (expectVal (K.Δ x) ψ).re * (expectVal (K.Δ (g⁻¹ • x)) ψ).re) :=
-    hWre_cont.mul (hWre_cont.comp (K.contAction g⁻¹))
+  have htr_re : ∫ x, (expectVal (K.Δ x) ψ).re * (expectVal (K.Δ (g⁻¹ • x)) ψ).re ∂K.mu = 0 := by
+    have hintC : Integrable (fun x : M ↦
+        (((expectVal (K.Δ x) ψ).re * (expectVal (K.Δ (g⁻¹ • x)) ψ).re : ℝ) : ℂ)) K.mu :=
+      (Complex.continuous_ofReal.comp hprod_cont).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    have hre := Complex.reCLM.integral_comp_comm hintC
+    simp only [Complex.reCLM_apply, Complex.ofReal_re] at hre
+    rw [hre, htr, Complex.zero_re]
   have hprod_nonneg : ∀ x : M,
       0 ≤ (expectVal (K.Δ x) ψ).re * (expectVal (K.Δ (g⁻¹ • x)) ψ).re :=
     fun x ↦ mul_nonneg (hnonneg x) (hnonneg (g⁻¹ • x))

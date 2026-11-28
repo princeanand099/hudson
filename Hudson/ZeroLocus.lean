@@ -11,7 +11,7 @@ import ChallengeDefs
 This module proves Lemma 3.1 of *Hudson's Theorem on Compact Phase Spaces*:
 1. `lemma_3_1_zero_locus_riemannian`: on a closed, connected, simply connected, locally
    path-connected Riemannian manifold `(M, g)` (modeled via `ClosedRiemannianLaplacian M`),
-   every non-identically-zero smooth complex eigenfunction `f : M → ℂ` with `-Δ_g f = λ f`
+   every non-identically-zero smooth complex eigenfunction `f : M → ℂ` with `Δ_g f + λ f = 0`
    (`λ > 0`) vanishes at some point `p₀ ∈ M`.
 2. `lemma_3_1_zero_locus_sphere`: specialization to non-zero homogeneous harmonic
    polynomials `P ∈ ℂ[x, y, z]` of degree `j ≥ 1` on `S²`.
@@ -457,10 +457,11 @@ lemma exists_continuous_phase_lift
 theorem lemma_3_1_zero_locus_riemannian
     {M : Type*} [TopologicalSpace M] [MeasurableSpace M]
     (L : ClosedRiemannianLaplacian M)
-    (f : M → ℂ) (hf_smooth : L.isSmoothC f)
-    (lam : ℝ) (hlam : 0 < lam)
-    (heig : ∀ p, -L.laplacian f p = (lam : ℂ) * f p)
-    (hnz : ∃ p, f p ≠ 0) :
+    (f : M → ℂ) (lam : ℝ)
+    (hf_smooth : L.isSmoothC f)
+    (hf_nz : ∃ p, f p ≠ 0)
+    (hlam : 0 < lam)
+    (heig : ∀ p, L.laplacian f p + (lam : ℂ) * f p = 0) :
     ∃ p0 : M, f p0 = 0 := by
   haveI := L.compact
   haveI := L.connected
@@ -470,17 +471,15 @@ theorem lemma_3_1_zero_locus_riemannian
   haveI := L.borel
   haveI := L.vol_pos
   haveI := L.vol_finite
-  obtain ⟨p_init, _⟩ := hnz
+  obtain ⟨p_init, _⟩ := hf_nz
   haveI : Nonempty M := ⟨p_init⟩
   by_contra hno
   push Not at hno
   have hf_cont : Continuous f := L.smoothC_continuous hf_smooth
   obtain ⟨α, hα_cont, hpolar⟩ := exists_continuous_phase_lift hf_cont hno
   obtain ⟨_, hα_smooth⟩ := L.smooth_polar hf_smooth hno hα_cont hpolar
-  have heig' : ∀ p, L.laplacian f p + (lam : ℂ) * f p = 0 := fun p ↦ by
-    have := heig p; linear_combination -this
   have hpolar_zero : ∫ p, ‖f p‖ ^ 2 * L.gradNormSq α p ∂L.vol = 0 :=
-    L.polar_energy_zero hf_smooth hno hα_smooth hpolar heig'
+    L.polar_energy_zero hf_smooth hno hα_smooth hpolar heig
   have hg_cont : Continuous (fun p ↦ ‖f p‖ ^ 2 * L.gradNormSq α p) :=
     (hf_cont.norm.pow 2).mul (L.gradNormSq_continuous hα_smooth)
   have hg_nonneg : ∀ p, 0 ≤ ‖f p‖ ^ 2 * L.gradNormSq α p :=
@@ -493,7 +492,7 @@ theorem lemma_3_1_zero_locus_riemannian
   have hlap_eq : L.laplacian f = fun p ↦ (-(lam : ℂ)) * f p := by
     funext p
     have := heig p
-    linear_combination -this
+    linear_combination this
   have hlap_int0 : ∫ p, L.laplacian f p ∂L.vol = 0 := L.integral_laplacian_eq_zero hf_smooth
   rw [hlap_eq, integral_const_mul] at hlap_int0
   have hlam_ne : (-(lam : ℂ)) ≠ 0 := neg_ne_zero.mpr (Complex.ofReal_ne_zero.mpr hlam.ne')
