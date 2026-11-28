@@ -120,6 +120,7 @@ lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1)
           ((Complex.continuous_ofReal.comp (continuous_const.mul Real.continuous_cos)).intervalIntegrable 0 Real.pi)
         rw [hftc]; simp [Real.sin_pi, Real.sin_zero]
       have hadd := intervalIntegral.integral_add
+        (μ := MeasureTheory.volume)
         (f := fun _ : ℝ ↦ (u : ℂ))
         (g := fun t : ℝ ↦ Complex.I * ((s * Real.cos t : ℝ) : ℂ))
         (continuous_const.intervalIntegrable 0 Real.pi)
@@ -162,10 +163,9 @@ lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1)
         simp only [Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_natCast,
           Complex.ofReal_ofNat, Complex.ofReal_one, Nat.cast_add, Nat.cast_one]
         linear_combination
-          (W * ((k + 1 : ℂ) * (s : ℂ) ^ 2 * (Real.sin t : ℂ) ^ 2 -
-            ((k + 2 : ℂ) * (s : ℂ) ^ 2 * (Real.cos t : ℂ) ^ 2))) * hI2 +
-          (W * (k + 1 : ℂ) * (s : ℂ) ^ 2) * hsc +
-          (W * (k + 1 : ℂ)) * hs2C
+          (W * ((k : ℂ) + 1) * (s : ℂ) ^ 2 * ((Real.cos t : ℂ) ^ 2 + (Real.sin t : ℂ) ^ 2)) * hI2 -
+          (W * ((k : ℂ) + 1) * (s : ℂ) ^ 2) * hsc -
+          (W * ((k : ℂ) + 1)) * hs2C
       have hint_ibp : IntervalIntegrable
           (fun t ↦ (((k + 2 : ℝ) : ℂ) * w t ^ (k + 2) -
             ((2 * (k + 1 : ℝ) + 1 : ℝ) : ℂ) * (u : ℂ) * w t ^ (k + 1) +
@@ -448,7 +448,8 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
       rw [hc, eval_finset_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [eval_mul, eval_C, eval_map, show (u : ℂ) = (algebraMap ℝ ℂ) u by rfl,
-        ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def, Polynomial.eval₂_id]
+        ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
+        Algebra.id.map_eq_id, Polynomial.eval₂_id]
       change c k * (((legendrePoly k.val).eval u : ℝ) : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) = _
       push_cast; ring
     simp_rw [heval]
@@ -497,8 +498,8 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
     rw [hc, eval_finset_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [eval_mul, eval_C, eval_map, show (1 : ℂ) = (algebraMap ℝ ℂ) 1 by simp,
-      ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def, Polynomial.eval₂_id,
-      legendrePoly_eval_one, map_one, mul_one]
+      ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
+      Algebra.id.map_eq_id, Polynomial.eval₂_id, legendrePoly_eval_one, map_one, mul_one]
   have hsum_odd_all : ∀ N : ℕ, ∑ l : Fin (N + 1), (2 * (l.val : ℝ) + 1) = ((N : ℝ) + 1) ^ 2 := by
     intro N
     induction N with
