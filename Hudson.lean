@@ -4,13 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
 import ChallengeDefs
-import Challenge
 
 /-!
 # Hudson — Root Module
 
-Temporarily imports `Challenge` to verify via CI that `ChallengeDefs.lean` and
-`Challenge.lean` compile cleanly on Lean v4.35.0 / Mathlib v4.35.0.
-Once verified, `import Challenge` will be removed from `Hudson.lean` so the main
-library remains sorry-free while `comparator/Challenge.lean` stays locked.
+Root aggregator for the Lean 4 formalization of *Hudson's Theorem on Compact Phase Spaces*.
+Locked challenge definitions live in `comparator/ChallengeDefs.lean`, and all 17 locked
+theorem statements live in `comparator/Challenge.lean` (enforced by `comparator.json`).
 -/
