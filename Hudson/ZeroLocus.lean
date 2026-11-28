@@ -400,22 +400,23 @@ lemma exists_continuous_phase_lift
             have h2tm1 : clampUnitI (2 * t.1 - 1) = 0 := by
               ext; dsimp [clampUnitI]; rw [show 2 * t.1 - 1 = 0 by linarith]; norm_num
             rw [h2t1, h2tm1, γV.source, div_self, Complex.arg_one, add_zero]
-            · rfl
-            · intro h0; have := hu_norm p; rw [h0, norm_zero] at this; norm_num at this⟩
+            intro h0; have := hu_norm p; rw [h0, norm_zero] at this; norm_num at this⟩
       have hβ2_0 : β2 0 = α0 := by
         dsimp [β2]; rw [if_pos (by norm_num)]
         have h0 : clampUnitI (2 * (0 : ℝ)) = 0 := by ext; simp [clampUnitI]
-        simpa [h0] using hβp0 p
+        rw [show (2 : ℝ) * ((0 : I) : ℝ) = 2 * (0 : ℝ) by rfl, h0]
+        exact hβp0 p
       have hβ2_lift : ∀ t : I, Complex.exp ((β2 t : ℂ) * Complex.I) = u (γtot t) := by
         intro t
         dsimp [β2, γtot, Path.trans]
         split_ifs with h
         · have hmem : 2 * t.1 ∈ I := ⟨by linarith [t.2.1], by linarith⟩
-          rw [clampUnitI_of_mem hmem, Path.extend_extends _ hmem]
+          rw [clampUnitI_of_mem hmem]
+          simp only [Path.extend, Set.projIcc_of_mem zero_le_one hmem]
           exact hβp_lift p ⟨2 * t.1, hmem⟩
         · have hmem : 2 * t.1 - 1 ∈ I := ⟨by linarith, by linarith [t.2.2]⟩
-          rw [clampUnitI_of_mem hmem, Path.extend_extends _ hmem,
-            Complex.ofReal_add, add_mul, Complex.exp_add, hα_exp p]
+          rw [clampUnitI_of_mem hmem, Complex.ofReal_add, add_mul, Complex.exp_add, hα_exp p]
+          simp only [Path.extend, Set.projIcc_of_mem zero_le_one hmem]
           have hnorm1 : ‖u (γV ⟨2 * t.1 - 1, hmem⟩) / u p‖ = 1 := by
             rw [norm_div, hu_norm, hu_norm, div_one]
           have harg := Complex.norm_mul_exp_arg_mul_I (u (γV ⟨2 * t.1 - 1, hmem⟩) / u p)
@@ -424,13 +425,16 @@ lemma exists_continuous_phase_lift
           have hne : u p ≠ 0 := by
             intro h0; have := hu_norm p; rw [h0, norm_zero] at this; norm_num at this
           exact mul_div_cancel₀ _ hne
+      have hhom : (hjoined q).somePath.Homotopic γtot :=
+        Quotient.exact (@Subsingleton.elim _ (hhom_all p0 q)
+          (Quotient.mk _ (hjoined q).somePath) (Quotient.mk _ γtot))
       have heq := path_phase_lift_homotopic_eq hu_cont hu_norm
-        (hhom_all p0 q (hjoined q).somePath γtot) α0 hα0 (βp q) β2 (hβp0 q) (hβp_lift q)
-        hβ2_0 hβ2_lift
+        hhom α0 hα0 (βp q) β2 (hβp0 q) (hβp_lift q) hβ2_0 hβ2_lift
       have hβ2_1 : β2 1 = α p + Complex.arg (u q / u p) := by
         dsimp [β2]; rw [if_neg (by norm_num)]
-        have h1 : clampUnitI (2 * (1 : ℝ) - 1) = 1 := by ext; simp [clampUnitI]
-        rw [h1, γV.target]
+        have h1 : clampUnitI (2 * (1 : ℝ) - 1) = 1 := by
+          ext; dsimp [clampUnitI]; norm_num
+        rw [show (2 : ℝ) * ((1 : I) : ℝ) - 1 = 2 * (1 : ℝ) - 1 by rfl, h1, γV.target]
       exact heq.trans hβ2_1
     have hcont_rhs : ContinuousAt (fun q ↦ α p + Complex.arg (u q / u p)) p := by
       have hslit : u p / u p ∈ Complex.slitPlane :=
@@ -473,8 +477,10 @@ theorem lemma_3_1_zero_locus_riemannian
   have hf_cont : Continuous f := L.smoothC_continuous hf_smooth
   obtain ⟨α, hα_cont, hpolar⟩ := exists_continuous_phase_lift hf_cont hno
   obtain ⟨_, hα_smooth⟩ := L.smooth_polar hf_smooth hno hα_cont hpolar
+  have heig' : ∀ p, L.laplacian f p + (lam : ℂ) * f p = 0 := fun p ↦ by
+    have := heig p; linear_combination -this
   have hpolar_zero : ∫ p, ‖f p‖ ^ 2 * L.gradNormSq α p ∂L.vol = 0 :=
-    L.polar_energy_zero hf_smooth hno hα_smooth hpolar hlam heig
+    L.polar_energy_zero hf_smooth hno hα_smooth hpolar heig'
   have hg_cont : Continuous (fun p ↦ ‖f p‖ ^ 2 * L.gradNormSq α p) :=
     (hf_cont.norm.pow 2).mul (L.gradNormSq_continuous hα_smooth)
   have hg_nonneg : ∀ p, 0 ≤ ‖f p‖ ^ 2 * L.gradNormSq α p :=
