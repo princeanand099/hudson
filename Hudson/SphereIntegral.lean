@@ -16,7 +16,7 @@ with the 3D Lebesgue integral over the Euclidean open unit ball in `Fin 3 → �
 the change-of-variables formula `integral_image_eq_integral_abs_det_fderiv_smul`.
 -/
 
-open scoped BigOperators
+open scoped BigOperators Matrix
 open MeasureTheory
 
 namespace Hudson
@@ -42,20 +42,20 @@ lemma continuous_spherePtS2 : Continuous (fun q : ℝ × ℝ ↦ spherePtS2 q.1 
       exact continuous_const.max (continuous_const.min continuous_fst)
   exact (EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp hpi
 
-/-- Rodrigues rotation `rodriguesVec a θ` as a linear equivalence on `Fin 3 → ℝ`. -/
+/-- Rodrigues rotation `rodriguesVec a θ` as a continuous linear map on `Fin 3 → ℝ`. -/
 noncomputable def rodriguesPiCLM (a : Sphere2) (θ : ℝ) : (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun v ↦ (rodriguesVec a θ (WithLp.toLp 2 v)).ofLp
       map_add' := fun u v ↦ by
         ext i; fin_cases i <;>
           simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
-            smul_eq_mul, Pi.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.cons_val] <;> ring
+            smul_eq_mul, Pi.add_apply, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;> ring
       map_smul' := fun c u ↦ by
         ext i; fin_cases i <;>
           simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
-            smul_eq_mul, RingHom.id_apply, Pi.smul_apply, Matrix.cons_val_zero,
-            Matrix.cons_val_one, Matrix.cons_val] <;> ring }
+            smul_eq_mul, RingHom.id_apply, Pi.smul_apply, Fin.zero_eta, Fin.mk_one,
+            Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;> ring }
 
 lemma rodriguesPiCLM_comp_neg (a : Sphere2) (θ : ℝ) (v : Fin 3 → ℝ) :
     rodriguesPiCLM a (-θ) (rodriguesPiCLM a θ v) = v := by
@@ -65,24 +65,24 @@ lemma rodriguesPiCLM_comp_neg (a : Sphere2) (θ : ℝ) (v : Fin 3 → ℝ) :
   ext i; fin_cases i
   · simp only [rodriguesPiCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
       AddHom.coe_mk, rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
-      smul_eq_mul, Real.cos_neg, Real.sin_neg, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val]
+      smul_eq_mul, Real.cos_neg, Real.sin_neg, Fin.zero_eta, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val]
     linear_combination
       (v 0 * Real.sin θ ^ 2 +
         (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 0 * (1 - Real.cos θ) ^ 2) * ha +
       (v 0 - (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 0) * hsc
   · simp only [rodriguesPiCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
       AddHom.coe_mk, rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
-      smul_eq_mul, Real.cos_neg, Real.sin_neg, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val]
+      smul_eq_mul, Real.cos_neg, Real.sin_neg, Fin.mk_one, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val]
     linear_combination
       (v 1 * Real.sin θ ^ 2 +
         (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 1 * (1 - Real.cos θ) ^ 2) * ha +
       (v 1 - (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 1) * hsc
   · simp only [rodriguesPiCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
       AddHom.coe_mk, rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply,
-      smul_eq_mul, Real.cos_neg, Real.sin_neg, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val]
+      smul_eq_mul, Real.cos_neg, Real.sin_neg, Fin.reduceFinMk, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val]
     linear_combination
       (v 2 * Real.sin θ ^ 2 +
         (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 2 * (1 - Real.cos θ) ^ 2) * ha +
@@ -125,8 +125,8 @@ lemma abs_det_rodriguesPiCLM (a : Sphere2) (θ : ℝ) :
       _ = 1 := by rw [hM_orth, Matrix.det_one]
   have hdet_eq : (rodriguesPiCLM a θ).toLinearMap.det = M.det :=
     (LinearMap.det_toMatrix' (rodriguesPiCLM a θ).toLinearMap).symm
-  rw [hdet_eq, ← sq_eq_one_iff.mp hdet_sq |> fun h ↦ by
-    rcases h with h1 | h1 <;> simp [h1]]
+  rw [hdet_eq]
+  rcases sq_eq_one_iff.mp hdet_sq with h1 | h1 <;> simp [h1]
 
 lemma continuous_rodriguesS2 (a : Sphere2) (θ : ℝ) : Continuous (rodriguesS2 a θ) := by
   refine Continuous.subtype_mk ?_ _
@@ -256,12 +256,12 @@ lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
     HasFDerivAt sphereBallMap (sphereBallFDeriv p) p := by
   have h1u : 0 < 1 - p 1 ^ 2 := by nlinarith [hp.2.1.1, hp.2.1.2]
   have hs_pos : 0 < Real.sqrt (1 - p 1 ^ 2) := Real.sqrt_pos.mpr h1u
-  have h0 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 0) (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)) p :=
-    (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)).hasFDerivAt
-  have h1 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 1) (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)) p :=
-    (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).hasFDerivAt
-  have h2 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 2) (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p :=
-    (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).hasFDerivAt
+  have h0 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 0)
+      (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)) p := hasFDerivAt_apply (0 : Fin 3) p
+  have h1 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 1)
+      (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)) p := hasFDerivAt_apply (1 : Fin 3) p
+  have h2 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 2)
+      (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p := hasFDerivAt_apply (2 : Fin 3) p
   have hsqrt : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.sqrt (1 - q 1 ^ 2))
       ((-p 1 / Real.sqrt (1 - p 1 ^ 2)) • ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)) p := by
     have hd : HasDerivAt (fun u : ℝ ↦ Real.sqrt (1 - u ^ 2))
@@ -421,6 +421,9 @@ noncomputable def fin3MeasEquivProd : (Fin 3 → ℝ) ≃ᵐ ℝ × (ℝ × ℝ)
   (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0).trans
     ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.finTwoArrow))
 
+lemma fin3MeasEquivProd_apply (v : Fin 3 → ℝ) :
+    fin3MeasEquivProd v = (v 0, (v 1, v 2)) := rfl
+
 lemma measurePreserving_fin3MeasEquivProd :
     MeasurePreserving fin3MeasEquivProd volume volume :=
   (volume_preserving_piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0).trans
@@ -452,13 +455,14 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
     have hpt : (⟨‖WithLp.toLp 2 (sphereBallMap p)‖⁻¹ • WithLp.toLp 2 (sphereBallMap p), by
         rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hne)]⟩ : Sphere2) =
         spherePtS2 (p 1) (p 2) := by
-      ext i
+      apply Subtype.ext; ext i
       change ‖WithLp.toLp 2 (sphereBallMap p)‖⁻¹ * sphereBallMap p i = (spherePtS2 (p 1) (p 2)).1 i
       rw [hnorm]
       have hclamp : max (-1 : ℝ) (min 1 (p 1)) = p 1 := by
         rw [min_eq_right hp.2.1.2.le, max_eq_right hp.2.1.1.le]
       fin_cases i <;>
         simp only [sphereBallMap, spherePtS2, spherePtVec, mkVec3, hclamp,
+          Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       · field_simp [hp.1.1.ne']
       · field_simp [hp.1.1.ne']
@@ -469,8 +473,7 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
   let sProd : Set (ℝ × (ℝ × ℝ)) :=
     Set.Ioo (0 : ℝ) 1 ×ˢ (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi))
   have hpre : fin3MeasEquivProd ⁻¹' sProd = sphereBallBox := by
-    ext p; simp [sProd, sphereBallBox, fin3MeasEquivProd, MeasurableEquiv.piFinSuccAbove,
-      MeasurableEquiv.finTwoArrow]
+    ext p; simp [sProd, sphereBallBox, fin3MeasEquivProd_apply]
   have hpush := measurePreserving_fin3MeasEquivProd.setIntegral_preimage_emb
     fin3MeasEquivProd.measurableEmbedding
     (fun q : ℝ × (ℝ × ℝ) ↦ q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2)) sProd
@@ -479,12 +482,12 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
       ∫ q in sProd, q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2) := by
     rw [← hpush]
     refine setIntegral_congr_fun measurableSet_sphereBallBox fun p _ ↦ ?_
-    simp [fin3MeasEquivProd, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.finTwoArrow]
+    simp [fin3MeasEquivProd_apply]
   rw [hpush_lhs]
   have hF_pt_cont : Continuous (fun q : ℝ × ℝ ↦ F (spherePtS2 q.1 q.2)) :=
     hF.comp continuous_spherePtS2
   have hint_prod : IntegrableOn (fun q : ℝ × (ℝ × ℝ) ↦ q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2))
-      sProd volume := by
+      sProd (volume.prod volume) := by
     have hcont : Continuous (fun q : ℝ × (ℝ × ℝ) ↦ q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2)) :=
       (continuous_fst.pow 2).mul (hF_pt_cont.comp continuous_snd)
     have hsub : sProd ⊆ Set.Icc (0 : ℝ) 1 ×ˢ (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
@@ -492,15 +495,24 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
         (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
     exact (hcont.continuousOn.integrableOn_compact
       (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc))).mono_set hsub
-  have hvol_prod : (volume : Measure (ℝ × (ℝ × ℝ))) = volume.prod volume := rfl
-  dsimp only [sProd]
-  rw [MeasureTheory.setIntegral_prod (μ := volume) (ν := volume) _ hint_prod]
+  change ∫ q in Set.Ioo (0 : ℝ) 1 ×ˢ (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi)),
+    q.1 ^ 2 * F (spherePtS2 q.2.1 q.2.2) ∂(volume.prod volume) =
+    (4 * Real.pi / 3) * sphereNormIntegral F
+  rw [MeasureTheory.setIntegral_prod _ hint_prod]
   have hinner_int : IntegrableOn (fun q : ℝ × ℝ ↦ F (spherePtS2 q.1 q.2))
-      (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi)) volume :=
+      (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi)) (volume.prod volume) :=
     (hF_pt_cont.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
       (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
   simp_rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_mul_const]
-  rw [MeasureTheory.setIntegral_prod (μ := volume) (ν := volume) _ hinner_int]
+  have hinner_eq : ∫ q in Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi),
+      F (spherePtS2 q.1 q.2) ∂(volume.prod volume) =
+      ∫ u in Set.Ioo (-1 : ℝ) 1, ∫ φ in Set.Ioo (0 : ℝ) (2 * Real.pi), F (spherePtS2 u φ) :=
+    MeasureTheory.setIntegral_prod _ hinner_int
+  change (∫ r in Set.Ioo (0 : ℝ) 1, r ^ 2) *
+      (∫ q in Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi),
+        F (spherePtS2 q.1 q.2) ∂(volume.prod volume)) =
+    (4 * Real.pi / 3) * sphereNormIntegral F
+  rw [hinner_eq]
   rw [← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
   simp_rw [← intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
   rw [← intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1)]
@@ -553,7 +565,7 @@ theorem sphereNormIntegral_rodriguesS2 (a : Sphere2) (θ : ℝ)
     · have hRx : WithLp.toLp 2 (rodriguesPiCLM a θ x) ≠ 0 := by
         intro h0; exact hx (norm_eq_zero.mp (by rw [← hnorm_eq, h0, norm_zero]))
       rw [dif_neg hx, dif_neg hRx]
-      congr 1; ext i
+      congr 1; apply Subtype.ext; ext i
       change (rodriguesPiCLM a θ (‖WithLp.toLp 2 x‖⁻¹ • x)) i =
         ‖WithLp.toLp 2 (rodriguesPiCLM a θ x)‖⁻¹ * rodriguesPiCLM a θ x i
       rw [map_smul, hnorm_eq]; rfl
@@ -596,10 +608,12 @@ theorem sphereMuIntegralC_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
       · simp [Complex.imCLM_apply] at him_eq ⊢; exact him_eq.symm
     have houter_re : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).re) :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun u φ ↦ (G (spherePtS2 u φ)).re) (Complex.continuous_re.comp hpt_cont) 0 (2 * Real.pi)
+        (μ := volume) (f := fun u φ ↦ (G (spherePtS2 u φ)).re)
+        (Complex.continuous_re.comp hpt_cont) 0 (2 * Real.pi)
     have houter_im : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).im) :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun u φ ↦ (G (spherePtS2 u φ)).im) (Complex.continuous_im.comp hpt_cont) 0 (2 * Real.pi)
+        (μ := volume) (f := fun u φ ↦ (G (spherePtS2 u φ)).im)
+        (Complex.continuous_im.comp hpt_cont) 0 (2 * Real.pi)
     unfold sphereMuIntegralC sphereNormIntegral
     simp_rw [hinner]
     have hi1 : IntervalIntegrable
