@@ -135,7 +135,6 @@ lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1)
       have hrec := congr_arg (fun p : ℝ[X] ↦ ((p.eval u : ℝ) : ℂ)) (legendrePoly_recurrence k)
       simp only [eval_sub, eval_mul, eval_C, eval_X, Complex.ofReal_sub, Complex.ofReal_mul] at hrec
       rw [ih (k + 1) (by omega), ih k (by omega)] at hrec
-      -- IBP: `∫_0^π ((k+2) w^{k+2} - (2k+3) u w^{k+1} + (k+1) w^k) = 0`.
       have hderiv_ibp : ∀ t : ℝ,
           HasDerivAt (fun r ↦ Complex.I * (s : ℂ) * ((Real.sin r : ℂ) * w r ^ (k + 1)))
             (((k + 2 : ℝ) : ℂ) * w t ^ (k + 2) -
@@ -320,7 +319,6 @@ lemma legendrePoly_norm_sq (n : ℕ) :
   | zero =>
     simp [legendrePoly]; norm_num
   | succ k ih =>
-    -- Use `X * P_k = ((k+1)/(2k+1)) P_{k+1} + (k/(2k+1)) P_{k-1}` and orthogonality.
     have h2k1 : (2 * (k : ℝ) + 1) ≠ 0 := by positivity
     have h2k3 : (2 * (k : ℝ) + 3) ≠ 0 := by positivity
     have hk1 : ((k : ℝ) + 1) ≠ 0 := by positivity
@@ -437,7 +435,6 @@ lemma exists_legendre_expansion (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) 
 theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
     ‖q.eval 1‖ ≤ ((M : ℝ) + 1) ^ 2 * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖) := by
   obtain ⟨c, hc⟩ := exists_legendre_expansion M q hq
-  -- Extract `c l` via orthogonality: `c l = ((2l+1)/2) * ∫_{-1}^1 q(u) P_l(u) du`.
   have hc_formula : ∀ l : Fin (M + 1),
       c l = (((2 * (l.val : ℝ) + 1) / 2 : ℝ) : ℂ) *
         ∫ u in (-1 : ℝ)..1, q.eval (u : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) := by
@@ -447,10 +444,11 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
       intro u
       rw [hc, eval_finset_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [eval_mul, eval_C, eval_map, show (u : ℂ) = (algebraMap ℝ ℂ) u by rfl,
-        ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
-        Algebra.id.map_eq_id, Polynomial.eval₂_id]
-      change c k * (((legendrePoly k.val).eval u : ℝ) : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) = _
+      rw [eval_mul, eval_C, eval_map]
+      have hmap : (legendrePoly k.val).eval₂ (algebraMap ℝ ℂ) (u : ℂ) = (((legendrePoly k.val).eval u : ℝ) : ℂ) := by
+        simpa [Polynomial.eval_eq_eval₂] using
+          (Polynomial.hom_eval₂ (legendrePoly k.val) (RingHom.id ℝ) (algebraMap ℝ ℂ) u).symm
+      rw [hmap]
       push_cast; ring
     simp_rw [heval]
     rw [intervalIntegral.integral_finset_sum (fun k _ ↦
@@ -497,9 +495,11 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
   have hq1 : q.eval 1 = ∑ l : Fin (M + 1), c l := by
     rw [hc, eval_finset_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [eval_mul, eval_C, eval_map, show (1 : ℂ) = (algebraMap ℝ ℂ) 1 by simp,
-      ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
-      Algebra.id.map_eq_id, Polynomial.eval₂_id, legendrePoly_eval_one, map_one, mul_one]
+    rw [eval_mul, eval_C, eval_map]
+    have hmap : (legendrePoly l.val).eval₂ (algebraMap ℝ ℂ) 1 = (((legendrePoly l.val).eval 1 : ℝ) : ℂ) := by
+      simpa [Polynomial.eval_eq_eval₂] using
+        (Polynomial.hom_eval₂ (legendrePoly l.val) (RingHom.id ℝ) (algebraMap ℝ ℂ) 1).symm
+    rw [hmap, legendrePoly_eval_one, Complex.ofReal_one, mul_one]
   have hsum_odd_all : ∀ N : ℕ, ∑ l : Fin (N + 1), (2 * (l.val : ℝ) + 1) = ((N : ℝ) + 1) ^ 2 := by
     intro N
     induction N with

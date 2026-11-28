@@ -5,6 +5,7 @@ Authors: Prince Anand
 -/
 import ChallengeDefs
 import Hudson.Basic
+import Hudson.SphereIntegral
 
 /-!
 # Spherical Harmonic Laplacian & Vanishing Integral on `S²`
@@ -40,7 +41,7 @@ lemma pderiv_X_pow_ne {i k : Fin 3} (hik : k ≠ i) (n : ℕ) :
   induction n with
   | zero => simp
   | succ m ih =>
-    rw [pow_succ, Derivation.leibniz, pderiv_X_of_ne i k hik, ih, smul_zero, smul_zero, add_zero]
+    rw [pow_succ, Derivation.leibniz, pderiv_X_of_ne hik, ih, smul_zero, smul_zero, add_zero]
 
 lemma X_mul_pderiv_X_pow_self (i : Fin 3) (k : ℕ) :
     (X i : MvPolynomial (Fin 3) ℂ) * pderiv i ((X i : MvPolynomial (Fin 3) ℂ) ^ k) =
@@ -211,7 +212,7 @@ lemma hasDerivAt_eval_mvPoly (Q : MvPolynomial (Fin 3) ℂ) (γ : ℝ → Fin 3 
       rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, eval_X]
       by_cases hki : k = i
       · subst hki; simp [pderiv_X_self]; ring
-      · simp [pderiv_X_of_ne i k hki, hki]; ring
+      · simp [pderiv_X_of_ne hki, hki]; ring
 
 /-! ### 2. Spherical Coordinates and Exact Spherical Laplacian Identity -/
 
@@ -274,27 +275,34 @@ lemma hasDerivAt_eval_spherePtC_u {d : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
     intro i; fin_cases i
     · have h := (hsqrt_deriv.mul_const (Real.cos φ)).ofReal_comp
       convert h using 1
-      funext s; simp [spherePtC]
+      · funext s; simp [spherePtC]
+      · rfl
     · have h := (hsqrt_deriv.mul_const (Real.sin φ)).ofReal_comp
       convert h using 1
-      funext s; simp [spherePtC]
+      · funext s; simp [spherePtC]
+      · rfl
     · simpa [spherePtC] using (hasDerivAt_id' u).ofReal_comp
   have h := hasDerivAt_eval_mvPoly Q (fun s ↦ spherePtC s φ) _ u hγ
   convert h using 1
   rw [Fin.sum_univ_three]
-  have heul := congr_arg (MvPolynomial.eval (spherePtC u φ)) (euler_homogeneous hQ)
-  simp only [map_add, map_mul, eval_X, eval_C] at heul
-  simp only [polyMu, map_sub, map_mul, eval_X, eval_C, spherePtC, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val] at heul ⊢
+  set v := spherePtC u φ
+  have hv0 : v 0 = ((Real.sqrt (1 - u ^ 2) : ℝ) : ℂ) * (Real.cos φ : ℂ) := by
+    simp [v, spherePtC, Complex.ofReal_mul]
+  have hv1 : v 1 = ((Real.sqrt (1 - u ^ 2) : ℝ) : ℂ) * (Real.sin φ : ℂ) := by
+    simp [v, spherePtC, Complex.ofReal_mul]
+  have hv2 : v 2 = (u : ℂ) := rfl
+  have heul := congr_arg (MvPolynomial.eval v) (euler_homogeneous hQ)
+  simp only [map_add, map_mul, eval_X, eval_C, hv0, hv1, hv2] at heul
+  simp only [polyMu, map_sub, map_mul, eval_X, eval_C, hv2, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val, mul_one]
   have h1u_ne : ((1 - u ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr h1u_pos.ne'
   have hsq_ne : ((Real.sqrt (1 - u ^ 2) : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hsqrt_pos.ne'
   have hsq_sq : ((Real.sqrt (1 - u ^ 2) : ℝ) : ℂ) ^ 2 = ((1 - u ^ 2 : ℝ) : ℂ) := by
     exact_mod_cast Real.sq_sqrt h1u_pos.le
+  simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_neg]
   field_simp [h1u_ne, hsq_ne]
-  push_cast at heul ⊢
   linear_combination -(u : ℂ) * heul +
-    (MvPolynomial.eval (spherePtC u φ) (pderiv 2 Q) - (d : ℂ) * (u : ℂ) * MvPolynomial.eval (spherePtC u φ) Q) *
-      (by exact_mod_cast (Real.sq_sqrt h1u_pos.le).symm : ((1 - u ^ 2 : ℝ) : ℂ) = ((Real.sqrt (1 - u ^ 2) : ℝ) : ℂ) ^ 2)
+    (MvPolynomial.eval v (pderiv 2 Q) - (d : ℂ) * (u : ℂ) * MvPolynomial.eval v Q) * hsq_sq.symm
 
 /-! ### 3. Spherical Laplacian Identity & Vanishing Integral for Homogeneous Harmonic Polynomials -/
 
@@ -309,10 +317,10 @@ lemma pderiv_comm_fin3 (P : MvPolynomial (Fin 3) ℂ) (i k : Fin 3) :
     · subst hmk
       by_cases hmi : m = i
       · subst hmi; simp [pderiv_X_self, pderiv_C]
-      · simp [pderiv_X_self, pderiv_X_of_ne i m hmi, pderiv_C]
+      · simp [pderiv_X_self, pderiv_X_of_ne hmi, pderiv_C]
     · by_cases hmi : m = i
-      · subst hmi; simp [pderiv_X_self, pderiv_X_of_ne k m hmk, pderiv_C]
-      · simp [pderiv_X_of_ne k m hmk, pderiv_X_of_ne i m hmi]
+      · subst hmi; simp [pderiv_X_self, pderiv_X_of_ne hmk, pderiv_C]
+      · simp [pderiv_X_of_ne hmk, pderiv_X_of_ne hmi]
 
 lemma eval_spherePtC_norm_sq (u φ : ℝ) (hu : u ∈ Set.Icc (-1 : ℝ) 1) :
     spherePtC u φ 0 ^ 2 + spherePtC u φ 1 ^ 2 + spherePtC u φ 2 ^ 2 = 1 := by
@@ -336,7 +344,7 @@ lemma eval_polyMu_at_poles {j : ℕ} {P : MvPolynomial (Fin 3) ℂ}
       Matrix.cons_val_one, Matrix.cons_val]
     have h0 : Real.sqrt (1 - (1 : ℝ) ^ 2) = 0 := by norm_num
     rw [h0] at h1 ⊢
-    simp only [zero_mul, Complex.ofReal_zero, one_mul] at h1 ⊢
+    simp only [zero_mul, Complex.ofReal_zero, Complex.ofReal_one, one_mul] at h1 ⊢
     linear_combination h1
   · have h1 := congr_arg (MvPolynomial.eval (spherePtC (-1) φ)) heul
     simp only [map_add, map_mul, eval_X, eval_C, spherePtC, Matrix.cons_val_zero,
@@ -345,7 +353,7 @@ lemma eval_polyMu_at_poles {j : ℕ} {P : MvPolynomial (Fin 3) ℂ}
       Matrix.cons_val_one, Matrix.cons_val]
     have h0 : Real.sqrt (1 - (-1 : ℝ) ^ 2) = 0 := by norm_num
     rw [h0] at h1 ⊢
-    simp only [zero_mul, Complex.ofReal_zero] at h1 ⊢
+    simp only [zero_mul, Complex.ofReal_zero, Complex.ofReal_neg, Complex.ofReal_one] at h1 ⊢
     linear_combination -h1
 
 /-- Exact spherical Laplacian identity on `(-1, 1) × ℝ`:
@@ -392,7 +400,8 @@ lemma hasDerivAt_polyMu_add_polyLPhi {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial 
         X 0 ^ 2 * pderiv 1 (pderiv 1 P) := by
       unfold polyLPhi
       simp only [map_add, map_neg, Derivation.leibniz, pderiv_X_self,
-        pderiv_X_of_ne 0 1 (by decide), pderiv_X_of_ne 1 0 (by decide),
+        pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
+        pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
         smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, mul_one,
         pderiv_comm_fin3 P 1 0]
       ring
@@ -409,13 +418,10 @@ lemma hasDerivAt_polyMu_add_polyLPhi {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial 
     push_cast
     linear_combination
       -(v 0 ^ 2 + v 1 ^ 2) * hlap
-      - (1 - (u : ℂ) ^ 2) * MvPolynomial.eval v (pderiv 2 (pderiv 2 P)) * (by ring : (0 : ℂ) = 0)
-      + v 0 * heul0 + v 1 * heul1 + (u : ℂ) * heul2
-      - ((j : ℂ) - 1 + 1) * heulP
-      - (2 * (u : ℂ)) * (v 0 * h02 + v 1 * h12)
-      - (2 * v 0 * v 1) * h10
-      + (MvPolynomial.eval v (pderiv 0 (pderiv 0 P)) + MvPolynomial.eval v (pderiv 1 (pderiv 1 P))) *
-          (hnorm.symm)
+      + v 0 * heul0 + v 1 * heul1 - (u : ℂ) * heul2
+      + (j : ℂ) * heulP
+      + (u : ℂ) * v 0 * h02 + (u : ℂ) * v 1 * h12 - v 0 * v 1 * h10
+      + MvPolynomial.eval v (pderiv 2 (pderiv 2 P)) * hnorm
 
 /-! ### 4. Pole Decay Bound and Vanishing Integral -/
 
@@ -437,9 +443,10 @@ lemma continuous_eval_spherePtC (Q : MvPolynomial (Fin 3) ℂ) :
     Continuous (fun p : ℝ × ℝ ↦ MvPolynomial.eval (spherePtC p.1 p.2) Q) := by
   induction Q using MvPolynomial.induction_on with
   | C a => simpa using continuous_const
-  | add p q ihp ihq => simpa using ihp.add ihq
+  | add p q ihp ihq =>
+    simp only [map_add]; exact ihp.add ihq
   | mul_X p k ihp =>
-    simpa using ihp.mul ((continuous_apply k).comp continuous_spherePtC)
+    simp only [map_mul, eval_X]; exact ihp.mul ((continuous_apply k).comp continuous_spherePtC)
 
 lemma spherePtC_add_two_pi (u φ : ℝ) : spherePtC u (φ + 2 * Real.pi) = spherePtC u φ := by
   ext i; fin_cases i <;> simp [spherePtC, Real.cos_add_two_pi, Real.sin_add_two_pi]
@@ -451,12 +458,13 @@ lemma norm_eval_polyMu_le {j : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hhom : P.IsH
   set Q := polyMu j P
   let sZ := Q.support.filter (fun d ↦ d 0 = 0 ∧ d 1 = 0)
   let sXY := Q.support.filter (fun d ↦ ¬(d 0 = 0 ∧ d 1 = 0))
-  let Qz : MvPolynomial (Fin 3) ℂ := ∑ d ∈ sZ, MvPolynomial.monomial d (MvPolynomial.coeff d Q)
-  let Qxy : MvPolynomial (Fin 3) ℂ := ∑ d ∈ sXY, MvPolynomial.monomial d (MvPolynomial.coeff d Q)
+  let Qz : MvPolynomial (Fin 3) ℂ := ∑ d ∈ sZ, MvPolynomial.monomial d (Q.coeff d)
+  let Qxy : MvPolynomial (Fin 3) ℂ := ∑ d ∈ sXY, MvPolynomial.monomial d (Q.coeff d)
   have hQ_split : Q = Qz + Qxy := by
     conv_lhs => rw [Q.as_sum]
-    exact (Finset.sum_filter_add_sum_filter_not Q.support (fun d ↦ d 0 = 0 ∧ d 1 = 0) _).symm
-  let Cxy : ℝ := ∑ d ∈ sXY, ‖MvPolynomial.coeff d Q‖
+    exact (Finset.sum_filter_add_sum_filter_not Q.support (fun d ↦ d 0 = 0 ∧ d 1 = 0)
+      (fun d ↦ MvPolynomial.monomial d (Q.coeff d))).symm
+  let Cxy : ℝ := ∑ d ∈ sXY, ‖Q.coeff d‖
   have hCxy_nonneg : 0 ≤ Cxy := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hQxy_bound : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ,
       ‖MvPolynomial.eval (spherePtC u φ) Qxy‖ ≤ Cxy * Real.sqrt (1 - u ^ 2) := by
@@ -482,10 +490,10 @@ lemma norm_eval_polyMu_le {j : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hhom : P.IsH
     have hpow_le1 : ∀ (z : ℂ) (k : ℕ), ‖z‖ ≤ 1 → ‖z‖ ^ k ≤ 1 := fun z k hz ↦
       pow_le_one₀ (norm_nonneg z) hz
     rw [map_sum]
-    calc ‖∑ d ∈ sXY, MvPolynomial.eval (spherePtC u φ) (MvPolynomial.monomial d (MvPolynomial.coeff d Q))‖
-        ≤ ∑ d ∈ sXY, ‖MvPolynomial.eval (spherePtC u φ) (MvPolynomial.monomial d (MvPolynomial.coeff d Q))‖ :=
+    calc ‖∑ d ∈ sXY, MvPolynomial.eval (spherePtC u φ) (MvPolynomial.monomial d (Q.coeff d))‖
+        ≤ ∑ d ∈ sXY, ‖MvPolynomial.eval (spherePtC u φ) (MvPolynomial.monomial d (Q.coeff d))‖ :=
           norm_sum_le _ _
-      _ ≤ ∑ d ∈ sXY, ‖MvPolynomial.coeff d Q‖ * Real.sqrt (1 - u ^ 2) := by
+      _ ≤ ∑ d ∈ sXY, ‖Q.coeff d‖ * Real.sqrt (1 - u ^ 2) := by
           refine Finset.sum_le_sum fun d hd ↦ ?_
           rw [Finset.mem_filter] at hd
           rw [MvPolynomial.eval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
@@ -524,14 +532,14 @@ lemma norm_eval_polyMu_le {j : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hhom : P.IsH
                     mul_le_mul h0p h12 (mul_nonneg (pow_nonneg (norm_nonneg _) _) (pow_nonneg (norm_nonneg _) _))
                       (Real.sqrt_nonneg _)
                 _ = Real.sqrt (1 - u ^ 2) := mul_one _
-          have hassoc : ‖MvPolynomial.coeff d Q‖ *
+          have hassoc : ‖Q.coeff d‖ *
               (‖spherePtC u φ 0‖ ^ d 0 * (‖spherePtC u φ 1‖ ^ d 1 * ‖spherePtC u φ 2‖ ^ d 2)) ≤
-              ‖MvPolynomial.coeff d Q‖ * Real.sqrt (1 - u ^ 2) := by
+              ‖Q.coeff d‖ * Real.sqrt (1 - u ^ 2) := by
             refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
             linarith [hprod]
           linarith
       _ = Cxy * Real.sqrt (1 - u ^ 2) := by rw [Finset.sum_mul]
-  let q : Polynomial ℂ := ∑ d ∈ sZ, Polynomial.C (MvPolynomial.coeff d Q) * Polynomial.X ^ (d 2)
+  let q : Polynomial ℂ := ∑ d ∈ sZ, Polynomial.C (Q.coeff d) * Polynomial.X ^ (d 2)
   have hQz_eq : ∀ u φ : ℝ, MvPolynomial.eval (spherePtC u φ) Qz = q.eval (u : ℂ) := by
     intro u φ
     simp only [Qz, q, map_sum, Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C,
@@ -602,6 +610,7 @@ lemma norm_eval_polyMu_le {j : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hhom : P.IsH
     _ = (Cxy + Cz) * Real.sqrt (1 - u ^ 2) := by ring
 
 /-- Every homogeneous harmonic polynomial `P` of degree `j ≥ 1` has zero integral on `S²`. -/
+set_option maxHeartbeats 400000 in
 lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fin 3) ℂ}
     (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0) :
     ∫ u in (-1 : ℝ)..1, ∫ φ in (0 : ℝ)..(2 * Real.pi),
@@ -610,34 +619,7 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
   let g : ℝ → ℝ → ℂ := fun u φ ↦ MvPolynomial.eval (spherePtC u φ) P
   let I : ℝ → ℂ := fun u ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ
   have hg_cont : Continuous (Function.uncurry g) := continuous_eval_spherePtC P
-  have hI_cont : Continuous I := by
-    rw [Metric.continuous_iff]
-    intro u0 ε hε
-    have huc : UniformContinuousOn (Function.uncurry g)
-        (Set.Icc (u0 - 1) (u0 + 1) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
-      (isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hg_cont.continuousOn
-    rw [Metric.uniformContinuousOn_iff] at huc
-    obtain ⟨δ, hδ_pos, hδ⟩ := huc (ε / (2 * Real.pi + 1)) (by positivity)
-    refine ⟨min δ 1, lt_min hδ_pos zero_lt_one, fun u hu ↦ ?_⟩
-    rw [Real.dist_eq] at hu
-    have hu_mem : u ∈ Set.Icc (u0 - 1) (u0 + 1) := by
-      have := abs_lt.mp (lt_of_lt_of_le hu (min_le_right _ _)); constructor <;> linarith
-    rw [dist_eq_norm, show I u - I u0 = ∫ φ in (0 : ℝ)..(2 * Real.pi), (g u φ - g u0 φ) from
-      (intervalIntegral.integral_sub
-        ((hg_cont.comp (continuous_const.prodMk continuous_id)).intervalIntegrable 0 (2 * Real.pi))
-        ((hg_cont.comp (continuous_const.prodMk continuous_id)).intervalIntegrable 0 (2 * Real.pi))).symm]
-    have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 2 * Real.pi)
-      (C := ε / (2 * Real.pi + 1)) (f := fun φ ↦ g u φ - g u0 φ) fun φ hφ ↦ ?_
-    · rw [sub_zero, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hle
-      have : ε / (2 * Real.pi + 1) * (2 * Real.pi) < ε := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]; nlinarith [Real.pi_pos]
-      linarith
-    · rw [Set.uIoc_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)] at hφ
-      have hd : dist (u, φ) (u0, φ) < δ := by
-        rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]
-        exact lt_of_lt_of_le hu (min_le_left _ _)
-      simpa [Function.uncurry, dist_eq_norm] using
-        (hδ (u, φ) ⟨hu_mem, ⟨hφ.1.le, hφ.2⟩⟩ (u0, φ) ⟨⟨by linarith, by linarith⟩, ⟨hφ.1.le, hφ.2⟩⟩ hd).le
+  have hI_cont : Continuous I := continuous_intervalIntegral_of_continuous hg_cont 0 (2 * Real.pi)
   have htrunc : ∀ ε : ℝ, 0 < ε → ε < 1 / 2 →
       ‖-((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u‖ ≤
         4 * Real.pi * C * Real.sqrt (2 * ε) := by
@@ -684,6 +666,8 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
       rw [intervalIntegral.integral_of_le hle, intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
       simp_rw [intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi),
         intervalIntegral.integral_of_le hle]
+      change ∫ x in Set.Ioc (-1 + ε) (1 - ε), ∫ y in Set.Ioc 0 (2 * Real.pi), Function.uncurry H (x, y) =
+        ∫ y in Set.Ioc 0 (2 * Real.pi), ∫ x in Set.Ioc (-1 + ε) (1 - ε), Function.uncurry H (x, y)
       rw [← MeasureTheory.setIntegral_prod _ hint, ← MeasureTheory.setIntegral_prod_symm _ hint]
     have hlhs : ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), H u φ =
         -((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u := by
