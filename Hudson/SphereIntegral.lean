@@ -694,7 +694,7 @@ theorem sphereMuIntegralC_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
       intro u
       have hu_cont : Continuous (fun φ : ℝ ↦ G (spherePtS2 u φ)) :=
         hpt_cont.comp (continuous_const.prodMk continuous_id)
-      have hint := hu_cont.intervalIntegrable 0 (2 * Real.pi)
+      have hint := hu_cont.intervalIntegrable (μ := volume) 0 (2 * Real.pi)
       have hre_eq := Complex.reCLM.intervalIntegral_comp_comm hint
       have him_eq := Complex.imCLM.intervalIntegral_comp_comm hint
       apply Complex.ext
