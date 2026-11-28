@@ -18,3 +18,6 @@ import Hudson.SphericalNikolskii
 import Hudson.SphereHarmonicLaplacian
 import Hudson.ZeroLocusSphere
 import Hudson.Spin1NormalForm
+import Hudson.PiRotationOrthog
+import Hudson.SphericalHudson
+import Hudson.Quantitative
