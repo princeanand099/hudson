@@ -36,11 +36,11 @@ lemma qubitBloch_norm_sq {ψ : SpinHilbert 1} (hψ : ‖ψ‖ = 1) :
     exact h.symm
   have hx : (expectVal (spinJx 1) ψ).re = (ψ 0).re * (ψ 1).re + (ψ 0).im * (ψ 1).im := by
     unfold expectVal spinJx spinJp spinJm
-    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, Complex.mul_re, Complex.mul_im]
+    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, Matrix.of_apply, Complex.mul_re, Complex.mul_im]
     ring
-  have hy : (expectVal (spinJy 1) ψ).re = (ψ 0).re * (ψ 1).im - (ψ 0).im * (ψ 1).re := by
+  have hy : (expectVal (spinJy 1) ψ).re = (ψ 0).im * (ψ 1).re - (ψ 0).re * (ψ 1).im := by
     unfold expectVal spinJy spinJp spinJm
-    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, Complex.mul_re, Complex.mul_im]
+    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, Matrix.of_apply, Complex.mul_re, Complex.mul_im]
     ring
   have hz : (expectVal (spinJz 1) ψ).re = ((‖ψ 1‖ ^ 2 - ‖ψ 0‖ ^ 2) / 2) := by
     unfold expectVal spinJz spinM
@@ -112,8 +112,11 @@ theorem example_4_1_qubit_wigner_negativity
       have h1 : s * dot3 (rodriguesVec b θ n.1) r.1 = dot3 (rodriguesVec b θ n.1) r'.1 := by
         unfold dot3 r'; simp only [PiLp.smul_apply, smul_eq_mul]; ring
       rw [h1, ← hbr, rodriguesVec_dot3]
-      unfold dot3 ezS2 mkVec3; ring
-    congr 1; linarith [hdot]
+      unfold dot3 ezS2 mkVec3; simp
+    congr 1
+    change -((1 + s * Real.sqrt 3 * dot3 (rodriguesVec b θ n.1) (qubitBloch ψ)) / 2) =
+      -(1 + Real.sqrt 3 * n.1 2) / 2
+    linear_combination -(Real.sqrt 3 / 2) * hdot
   simp_rw [hval]
   unfold sphereMuIntegral sphereNormIntegral
   have hinner : ∀ u ∈ Set.Icc (-1 : ℝ) 1,

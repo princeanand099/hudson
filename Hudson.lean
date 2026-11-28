@@ -13,3 +13,4 @@ import Hudson.Spin1Minimality
 import Hudson.SphereIntegral
 import Hudson.Kernels
 import Hudson.Legendre
+import Hudson.SphericalNikolskii
