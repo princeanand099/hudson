@@ -431,7 +431,12 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
         change HasDerivAt (fun b ↦ x * Real.arccos (x / b)) _ B at hmul
         convert hmul using 1
         have hsq_eq : Real.sqrt (1 - (x / B) ^ 2) = Real.sqrt (B ^ 2 - x ^ 2) / B := by
-          rw [← Real.sqrt_sq hBpos.le, ← Real.sqrt_div hB2mx2.le]
+          rw [eq_div_iff hBpos.ne']
+          have h1 : 0 ≤ 1 - (x / B) ^ 2 := by
+            have : (x / B) ^ 2 < 1 := by nlinarith [div_nonneg hx0 hBpos.le, hlt1]
+            linarith
+          conv_lhs => arg 2; rw [← Real.sqrt_sq hBpos.le]
+          rw [← Real.sqrt_mul h1]
           congr 1; field_simp [hBpos.ne']
         rw [hsq_eq]
         field_simp [hBpos.ne', (Real.sqrt_pos.mpr hB2mx2).ne']

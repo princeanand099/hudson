@@ -188,16 +188,6 @@ lemma exists_spinRot_onb (twoJ : ℕ) {e1 e2 : Vec3} {n0 : Sphere2}
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
         unfold dot3 at hf1 hf12 <;> nlinarith
     rw [← hf_onb.2.2.2.2.2.2, h1]
-  have hcf2 : cross3 n0.1 f2 = -f1 := by
-    have h1 : cross3 (cross3 f1 f2) f2 = -f1 := by
-      have hf2 : dot3 f2 f2 = 1 := by
-        have := norm_sq_vec3 f2; rw [hf_onb.2.1, one_pow] at this; unfold dot3; linarith
-      have hf12 := hf_onb.2.2.2.1
-      ext i; fin_cases i <;>
-        simp only [cross3, mkVec3, PiLp.neg_apply, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
-        unfold dot3 at hf2 hf12 <;> nlinarith
-    rw [← hf_onb.2.2.2.2.2.2, h1]
   have hce1 : cross3 n0.1 e1 = e2 := by
     have h1 : cross3 (cross3 e1 e2) e1 = e2 := by
       have he1 : dot3 e1 e1 = 1 := by
@@ -208,6 +198,14 @@ lemma exists_spinRot_onb (twoJ : ℕ) {e1 e2 : Vec3} {n0 : Sphere2}
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
         unfold dot3 at he1 he12 <;> nlinarith
     rw [← honb.2.2.2.2.2.2, h1]
+  have hcn0 : cross3 n0.1 n0.1 = 0 := by
+    ext i; fin_cases i <;> simp [cross3, mkVec3] <;> ring
+  have hrot_n0 : rodriguesVec n0 γ n0.1 = n0.1 := by
+    unfold rodriguesVec
+    have hdn : dot3 n0.1 n0.1 = 1 := by
+      have := norm_sq_vec3 n0.1; rw [n0.2, one_pow] at this; unfold dot3; linarith
+    rw [hcn0, smul_zero, add_zero, hdn, mul_one, ← add_smul]
+    simp
   have hrot_f1 : rodriguesVec n0 γ f1 = e1 := by
     unfold rodriguesVec
     have hdot : dot3 n0.1 f1 = 0 := by
@@ -215,24 +213,8 @@ lemma exists_spinRot_onb (twoJ : ℕ) {e1 e2 : Vec3} {n0 : Sphere2}
     rw [hdot, mul_zero, zero_smul, add_zero, hcf1, hcosγ, hsinγ, ← he1_exp]
   have hrot_f2 : rodriguesVec n0 γ f2 = e2 := by
     have h1 : rodriguesVec n0 γ f2 = cross3 n0.1 e1 := by
-      rw [← hrot_f1, ← hcf1, ← rodriguesVec_cross3]
-      congr 1
-      unfold rodriguesVec
-      have hdn : dot3 n0.1 n0.1 = 1 := by
-        have := norm_sq_vec3 n0.1; rw [n0.2, one_pow] at this; unfold dot3; linarith
-      have hcn : cross3 n0.1 n0.1 = 0 := by
-        ext i; fin_cases i <;> simp [cross3, mkVec3]
-      rw [hcn, smul_zero, add_zero, hdn, mul_one, ← add_smul]
-      simp
+      rw [← hrot_f1, ← hcf1, ← rodriguesVec_cross3, hrot_n0]
     rw [h1, hce1]
-  have hrot_n0 : rodriguesVec n0 γ n0.1 = n0.1 := by
-    unfold rodriguesVec
-    have hdn : dot3 n0.1 n0.1 = 1 := by
-      have := norm_sq_vec3 n0.1; rw [n0.2, one_pow] at this; unfold dot3; linarith
-    have hcn : cross3 n0.1 n0.1 = 0 := by
-      ext i; fin_cases i <;> simp [cross3, mkVec3]
-    rw [hcn, smul_zero, add_zero, hdn, mul_one, ← add_smul]
-    simp
   let U1 := spinRot twoJ n0.1 γ
   let U2 := spinRot twoJ b.1 θ
   refine ⟨U1 * U2, ?_, ?_, ?_, ?_, ?_⟩
@@ -240,15 +222,21 @@ lemma exists_spinRot_onb (twoJ : ℕ) {e1 e2 : Vec3} {n0 : Sphere2}
       spinRot_mul_conjTranspose, Matrix.one_mul, spinRot_mul_conjTranspose]
   · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U1ᴴ,
       spinRot_conjTranspose_mul, Matrix.one_mul, spinRot_conjTranspose_mul]
-  · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U2,
-      ← Matrix.mul_assoc (U2 * _), spinRot_conj_spinDotJ, ← Matrix.mul_assoc,
-      spinRot_conj_spinDotJ, hrot_f1]
-  · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U2,
-      ← Matrix.mul_assoc (U2 * _), spinRot_conj_spinDotJ, ← Matrix.mul_assoc,
-      spinRot_conj_spinDotJ, hrot_f2]
-  · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U2,
-      ← Matrix.mul_assoc (U2 * _), spinRot_conj_spinDotJ, hbz, ← Matrix.mul_assoc,
-      spinRot_conj_spinDotJ, hrot_n0]
+  · calc U1 * U2 * spinDotJ twoJ exS2.1 * (U1 * U2)ᴴ
+        = U1 * (U2 * spinDotJ twoJ exS2.1 * U2ᴴ) * U1ᴴ := by
+          rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
+      _ = U1 * spinDotJ twoJ f1 * U1ᴴ := by rw [spinRot_conj_spinDotJ]
+      _ = spinDotJ twoJ e1 := by rw [spinRot_conj_spinDotJ, hrot_f1]
+  · calc U1 * U2 * spinDotJ twoJ eyS2.1 * (U1 * U2)ᴴ
+        = U1 * (U2 * spinDotJ twoJ eyS2.1 * U2ᴴ) * U1ᴴ := by
+          rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
+      _ = U1 * spinDotJ twoJ f2 * U1ᴴ := by rw [spinRot_conj_spinDotJ]
+      _ = spinDotJ twoJ e2 := by rw [spinRot_conj_spinDotJ, hrot_f2]
+  · calc U1 * U2 * spinDotJ twoJ ezS2.1 * (U1 * U2)ᴴ
+        = U1 * (U2 * spinDotJ twoJ ezS2.1 * U2ᴴ) * U1ᴴ := by
+          rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
+      _ = U1 * spinDotJ twoJ n0.1 * U1ᴴ := by rw [spinRot_conj_spinDotJ, hbz]
+      _ = spinDotJ twoJ n0.1 := by rw [spinRot_conj_spinDotJ, hrot_n0]
 
 /-! ### 2. Uniqueness of `IsDickeZeroProj` and Diagonal Trace Trick for `R_x(π)` -/
 
@@ -271,8 +259,10 @@ lemma isDickeZeroProj_ez_unique (j : ℕ) (Q : SpinOp (2 * j)) (hQ : IsDickeZero
     simp only [spinJz, Matrix.diagonal_mul, Matrix.zero_apply, spinM] at hrc
     have hm : (((r.val : ℝ) - ((2 * j : ℕ) : ℝ) / 2 : ℝ) : ℂ) ≠ 0 := by
       rw [Complex.ofReal_ne_zero]
-      have : (r.val : ℝ) ≠ (j : ℝ) := by exact_mod_cast hr
-      push_cast; linarith
+      have hne : (r.val : ℝ) ≠ (j : ℝ) := by exact_mod_cast hr
+      push_cast
+      have hdiv : (2 * (j : ℝ)) / 2 = (j : ℝ) := by ring
+      linarith
     exact (mul_eq_zero.mp hrc).resolve_left hm
   have hcol0 : ∀ r c : Fin (2 * j + 1), c.val ≠ j → Q r c = 0 := by
     intro r c hc
@@ -325,13 +315,15 @@ lemma spinPiRot_ex_diag (j : ℕ) (r : Fin (2 * j + 1)) :
     rw [hrod, spinDotJ_ez_eq] at hconj
     have hneg : spinDotJ (2 * j) (-ezS2.1) = -spinJz (2 * j) := by
       rw [← spinDotJ_ez_eq]
-      unfold spinDotJ; ext a b; simp [Matrix.add_apply, Matrix.smul_apply]
+      unfold spinDotJ; ext a b; simp [Matrix.add_apply, Matrix.smul_apply]; ring
     rw [hneg] at hconj
+    have hconj' : spinPiRot (2 * j) exS2 * spinJz (2 * j) * (spinPiRot (2 * j) exS2)ᴴ =
+        -spinJz (2 * j) := hconj
     calc spinJz (2 * j) * spinPiRot (2 * j) exS2
         = (-(spinPiRot (2 * j) exS2 * spinJz (2 * j) * (spinPiRot (2 * j) exS2)ᴴ)) *
             spinPiRot (2 * j) exS2 := by
           have : spinJz (2 * j) = -(spinPiRot (2 * j) exS2 * spinJz (2 * j) *
-              (spinPiRot (2 * j) exS2)ᴴ) := by rw [hconj, neg_neg]
+              (spinPiRot (2 * j) exS2)ᴴ) := by rw [hconj', neg_neg]
           conv_lhs => rw [this]
       _ = -(spinPiRot (2 * j) exS2 * spinJz (2 * j) *
             ((spinPiRot (2 * j) exS2)ᴴ * spinPiRot (2 * j) exS2)) := by
@@ -345,8 +337,10 @@ lemma spinPiRot_ex_diag (j : ℕ) (r : Fin (2 * j + 1)) :
     have h2m : (2 : ℂ) * (((k.val : ℝ) - ((2 * j : ℕ) : ℝ) / 2 : ℝ) : ℂ) ≠ 0 := by
       refine mul_ne_zero two_ne_zero ?_
       rw [Complex.ofReal_ne_zero]
-      have : (k.val : ℝ) ≠ (j : ℝ) := by exact_mod_cast hk
-      push_cast; linarith
+      have hne : (k.val : ℝ) ≠ (j : ℝ) := by exact_mod_cast hk
+      push_cast
+      have hdiv : (2 * (j : ℝ)) / 2 = (j : ℝ) := by ring
+      linarith
     have hmul0 : (2 : ℂ) * (((k.val : ℝ) - ((2 * j : ℕ) : ℝ) / 2 : ℝ) : ℂ) *
         spinPiRot (2 * j) exS2 k k = 0 := by linear_combination hkk
     exact (mul_eq_zero.mp hmul0).resolve_left h2m
@@ -360,16 +354,17 @@ lemma spinPiRot_ex_diag (j : ℕ) (r : Fin (2 * j + 1)) :
       · intro k _ hk; exact hoff k (fun h ↦ hk (Fin.ext h))
       · intro h; exact absurd (Finset.mem_univ jIdx) h
     rw [← htr_eq]
-    -- Conjugate `R_x(π)` to `R_z(π)` to equate traces.
     obtain ⟨b, θ, hbx⟩ := exists_rodrigues_ez_eq exS2
     have hconj : spinRot (2 * j) b.1 θ * spinPiRot (2 * j) ezS2 * (spinRot (2 * j) b.1 θ)ᴴ =
         spinPiRot (2 * j) exS2 := by
+      have h := exp_conj_of_unitary (spinRot_mul_conjTranspose (2 * j) b.1 θ)
+        (spinRot_conjTranspose_mul (2 * j) b.1 θ)
+        ((-Complex.I * (Real.pi : ℂ)) • spinDotJ (2 * j) ezS2.1)
+      rw [← h]
       unfold spinPiRot spinRot
-      rw [← exp_conj_of_unitary (spinRot_mul_conjTranspose _ _ _) (spinRot_conjTranspose_mul _ _ _)]
       congr 1
       rw [mul_smul_comm, smul_mul_assoc, spinRot_conj_spinDotJ, hbx]
     rw [← hconj, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul, Matrix.one_mul]
-    -- Compute `Tr(R_z(π)) = ∑_{k=0}^{2j} exp(-iπ(k-j)) = (-1)^j`.
     have hdiag : spinPiRot (2 * j) ezS2 =
         Matrix.diagonal (fun k : Fin (2 * j + 1) ↦
           Complex.exp ((-Complex.I * (Real.pi : ℂ)) * (spinM (2 * j) k : ℂ))) := by
@@ -443,20 +438,22 @@ theorem lemma_3_2_equatorial_pi_rotation_average
           spinRot (2 * j) (Real.cos φ • e1 + Real.sin φ • e2) Real.pi r c =
       ((-1 : ℂ) ^ j) * P r c := by
   obtain ⟨U, hU1, hU2, hUe1, hUe2, hUn0⟩ := exists_spinRot_onb (2 * j) honb
-  -- `Q = Uᴴ P U` satisfies `IsDickeZeroProj j ezS2 Q`, hence `Q = dickeZeroProjEz j`.
   let Q : SpinOp (2 * j) := Uᴴ * P * U
   have hQ_proj : IsDickeZeroProj j ezS2 Q := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-        Matrix.conjTranspose_conjTranspose, hP.1, Matrix.mul_assoc]
+        Matrix.conjTranspose_conjTranspose, hP.1, ← Matrix.mul_assoc]
     · calc Uᴴ * P * U * (Uᴴ * P * U)
           = Uᴴ * P * (U * Uᴴ) * P * U := by simp only [Matrix.mul_assoc]
         _ = Uᴴ * (P * P) * U := by rw [hU1, Matrix.mul_one]; simp only [Matrix.mul_assoc]
         _ = Uᴴ * P * U := by rw [hP.2.1]
     · rw [Matrix.trace_mul_cycle, hU1, Matrix.one_mul, hP.2.2.1]
     · have hJz : spinDotJ (2 * j) ezS2.1 = Uᴴ * spinDotJ (2 * j) n0.1 * U := by
-        rw [← hUn0]; simp only [Matrix.mul_assoc]
-        rw [← Matrix.mul_assoc Uᴴ U, hU2, Matrix.one_mul, hU2, Matrix.mul_one]
+        calc spinDotJ (2 * j) ezS2.1
+            = (Uᴴ * U) * spinDotJ (2 * j) ezS2.1 * (Uᴴ * U) := by
+              rw [hU2, Matrix.one_mul, Matrix.mul_one]
+          _ = Uᴴ * (U * spinDotJ (2 * j) ezS2.1 * Uᴴ) * U := by simp only [Matrix.mul_assoc]
+          _ = Uᴴ * spinDotJ (2 * j) n0.1 * U := by rw [hUn0]
       rw [hJz]
       calc Uᴴ * spinDotJ (2 * j) n0.1 * U * (Uᴴ * P * U)
           = Uᴴ * spinDotJ (2 * j) n0.1 * (U * Uᴴ) * P * U := by simp only [Matrix.mul_assoc]
@@ -468,8 +465,6 @@ theorem lemma_3_2_equatorial_pi_rotation_average
     rw [← hQ_eq]
     calc P = (U * Uᴴ) * P * (U * Uᴴ) := by rw [hU1, Matrix.one_mul, Matrix.mul_one]
       _ = U * (Uᴴ * P * U) * Uᴴ := by simp only [Matrix.mul_assoc]
-  -- Reduce the integrand to the `ezS2` frame:
-  -- `spinRot (cos φ e₁ + sin φ e₂) π = U * (spinRot ez φ * R_x(π) * spinRot ez (-φ)) * Uᴴ`.
   have hrot_eq : ∀ φ : ℝ,
       spinRot (2 * j) (Real.cos φ • e1 + Real.sin φ • e2) Real.pi =
         U * (spinRot (2 * j) ezS2.1 φ * spinPiRot (2 * j) exS2 *
@@ -480,13 +475,18 @@ theorem lemma_3_2_equatorial_pi_rotation_average
     have hinner : spinRot (2 * j) ezS2.1 φ * spinPiRot (2 * j) exS2 *
         (spinRot (2 * j) ezS2.1 φ)ᴴ =
         spinRot (2 * j) (Real.cos φ • exS2.1 + Real.sin φ • eyS2.1) Real.pi := by
+      have h := exp_conj_of_unitary (spinRot_mul_conjTranspose (2 * j) ezS2.1 φ)
+        (spinRot_conjTranspose_mul (2 * j) ezS2.1 φ)
+        ((-Complex.I * (Real.pi : ℂ)) • spinDotJ (2 * j) exS2.1)
+      rw [← h]
       unfold spinPiRot spinRot
-      rw [← exp_conj_of_unitary (spinRot_mul_conjTranspose _ _ _) (spinRot_conjTranspose_mul _ _ _)]
       congr 1
       rw [mul_smul_comm, smul_mul_assoc, spinRot_conj_spinDotJ, hrod_ex]
     rw [hinner]
+    have h := exp_conj_of_unitary hU1 hU2
+      ((-Complex.I * (Real.pi : ℂ)) • spinDotJ (2 * j) (Real.cos φ • exS2.1 + Real.sin φ • eyS2.1))
+    rw [← h]
     unfold spinRot
-    rw [← exp_conj_of_unitary hU1 hU2]
     congr 1
     rw [mul_smul_comm, smul_mul_assoc]
     congr 1
@@ -498,7 +498,6 @@ theorem lemma_3_2_equatorial_pi_rotation_average
       push_cast; ring
     rw [hlin exS2.1 eyS2.1, hlin e1 e2, Matrix.mul_add, Matrix.add_mul,
       mul_smul_comm, smul_mul_assoc, mul_smul_comm, smul_mul_assoc, hUe1, hUe2]
-  -- Entrywise formula for `spinRot ez φ * R_x(π) * spinRot ez (-φ)`.
   have hdiag_ez : ∀ φ : ℝ, spinRot (2 * j) ezS2.1 φ =
       Matrix.diagonal (fun k : Fin (2 * j + 1) ↦
         Complex.exp (-Complex.I * (φ : ℂ) * (spinM (2 * j) k : ℂ))) := by
@@ -533,7 +532,6 @@ theorem lemma_3_2_equatorial_pi_rotation_average
       _ = spinPiRot (2 * j) exS2 a b *
             Complex.exp (-Complex.I * (((a.val : ℤ) - (b.val : ℤ) : ℤ) : ℂ) * (φ : ℂ)) := by
           rw [hexp]
-  -- Evaluate the entrywise average!
   intro r c
   simp_rw [hrot_eq]
   have hmat_entry : ∀ φ : ℝ,
@@ -543,10 +541,16 @@ theorem lemma_3_2_equatorial_pi_rotation_average
           (U r a * spinPiRot (2 * j) exS2 a b * Uᴴ b c) *
             Complex.exp (-Complex.I * (((a.val : ℤ) - (b.val : ℤ) : ℤ) : ℂ) * (φ : ℂ)) := by
     intro φ
+    let M : SpinOp (2 * j) :=
+      spinRot (2 * j) ezS2.1 φ * spinPiRot (2 * j) exS2 * (spinRot (2 * j) ezS2.1 φ)ᴴ
+    change (U * M * Uᴴ) r c = _
     simp only [Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [hentry_inner φ a b]; ring
+    have hMab : M a b = spinPiRot (2 * j) exS2 a b *
+        Complex.exp (-Complex.I * (((a.val : ℤ) - (b.val : ℤ) : ℤ) : ℂ) * (φ : ℂ)) :=
+      hentry_inner φ a b
+    rw [hMab]; ring
   simp_rw [hmat_entry]
   have hcont_term : ∀ a b : Fin (2 * j + 1),
       Continuous (fun φ : ℝ ↦
@@ -560,8 +564,21 @@ theorem lemma_3_2_equatorial_pi_rotation_average
   simp_rw [intervalIntegral.integral_finset_sum fun b _ ↦ (hcont_term _ b).intervalIntegrable _ _,
     intervalIntegral.integral_const_mul]
   rw [Finset.mul_sum]
-  simp_rw [Finset.mul_sum, ← mul_assoc, mul_comm (1 / (2 * (Real.pi : ℂ))), mul_assoc,
-    avg_exp_neg_int_mul_I]
+  have hterm_avg : ∀ a : Fin (2 * j + 1),
+      (1 / (2 * (Real.pi : ℂ))) *
+        ∑ b : Fin (2 * j + 1),
+          (U r a * spinPiRot (2 * j) exS2 a b * Uᴴ b c) *
+            ∫ φ in (0 : ℝ)..(2 * Real.pi),
+              Complex.exp (-Complex.I * (((a.val : ℤ) - (b.val : ℤ) : ℤ) : ℂ) * (φ : ℂ)) =
+      ∑ b : Fin (2 * j + 1),
+        (U r a * spinPiRot (2 * j) exS2 a b * Uᴴ b c) *
+          (if (a.val : ℤ) - (b.val : ℤ) = 0 then (1 : ℂ) else 0) := by
+    intro a
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [← avg_exp_neg_int_mul_I ((a.val : ℤ) - (b.val : ℤ))]
+    ring
+  simp_rw [hterm_avg]
   rw [hP_eq]
   simp only [Matrix.mul_apply, dickeZeroProjEz, Matrix.of_apply, Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]

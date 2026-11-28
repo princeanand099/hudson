@@ -86,6 +86,7 @@ lemma exists_continuous_phase_lift
       ∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ)) := by
   let u : M → Circle := fun p ↦
     ⟨f p / (‖f p‖ : ℂ), by
+      change f p / (‖f p‖ : ℂ) ∈ Metric.sphere (0 : ℂ) 1
       rw [mem_sphere_zero_iff_norm, norm_div, Complex.norm_real,
         Real.norm_of_nonneg (norm_nonneg _), div_self (norm_ne_zero_iff.mpr (hf_ne p))]⟩
   have hu_cont : Continuous u := by
