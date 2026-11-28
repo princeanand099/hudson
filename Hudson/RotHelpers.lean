@@ -64,10 +64,10 @@ lemma rodriguesVec_cross3 (a : Sphere2) (θ : ℝ) (u v : Vec3) :
   fin_cases i <;>
   · simp [rodriguesVec, cross3, dot3, mkVec3]
     ring_nf
-    rw [h0]
+    simp only [h0]
     ring_nf
-    rw [show a.1 0 ^ 4 = (a.1 0 ^ 2) ^ 2 by ring,
-        show a.1 0 ^ 3 = a.1 0 ^ 2 * a.1 0 by ring, ha0]
+    simp only [show a.1 0 ^ 4 = (a.1 0 ^ 2) ^ 2 by ring,
+      show a.1 0 ^ 3 = a.1 0 ^ 2 * a.1 0 by ring, ha0]
     ring
 
 lemma spinRot_neg_eq_conjTranspose (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
