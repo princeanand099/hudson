@@ -276,7 +276,7 @@ theorem proposition_2_2_sw_kernel_exists :
     IsSphericalSWKernel 2 canonicalSpin1Kernel :=
   ⟨fun twoJ _ ↦ ⟨generalSWKernel twoJ, generalSWKernel_injective twoJ, isSphericalSWKernel_general twoJ⟩,
    spinHalfKernel_isSWKernel 1 (Or.inl rfl),
-   spinHalfKernel_isSWKernel 1 (Or.inr rfl),
+   spinHalfKernel_isSWKernel (-1) (Or.inr rfl),
    canonicalSpin1Kernel_isSWKernel⟩
 
 end Hudson
