@@ -55,7 +55,7 @@ lemma sum_star_mul_self_eq_norm_sq {d : ℕ} (ψ : EuclideanSpace ℂ (Fin d)) :
   rw [EuclideanSpace.norm_sq_eq]
   push_cast
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
 
 lemma expectVal_one {d : ℕ} (ψ : EuclideanSpace ℂ (Fin d)) :
     expectVal (1 : Matrix (Fin d) (Fin d) ℂ) ψ = ((‖ψ‖ ^ 2 : ℝ) : ℂ) := by
@@ -101,16 +101,18 @@ lemma expectVal_conjTranspose_mul_self {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ
     unfold expectVal
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k _ ↦ by ring
   have hR : (∑ k : Fin d, star (matMulVec A ψ k) * matMulVec A ψ k) =
       ∑ k : Fin d, ∑ r : Fin d, ∑ c : Fin d, star (ψ r) * star (A k r) * A k c * ψ c := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [matMulVec_apply, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
   rw [hL, hR]
+  conv_lhs =>
+    arg 2; ext r
+    rw [Finset.sum_comm]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [Finset.sum_comm]
-  conv_rhs => rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Finset.sum_comm]
 
@@ -123,6 +125,7 @@ lemma expectVal_matMulVec {d : ℕ} (A U : Matrix (Fin d) (Fin d) ℂ)
     unfold expectVal
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
     simp only [matMulVec_apply, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
   have hR : expectVal (Uᴴ * A * U) ψ =
       ∑ i : Fin d, ∑ k : Fin d, ∑ r : Fin d, ∑ c : Fin d,
@@ -133,16 +136,19 @@ lemma expectVal_matMulVec {d : ℕ} (A U : Matrix (Fin d) (Fin d) ℂ)
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
   rw [hL, hR]
+  -- Swap `(r, c, i, k) ↦ (i, k, r, c)`.
   conv_lhs =>
-    rw [Finset.sum_comm]
-    arg 2; ext c
-    rw [Finset.sum_comm]
-    arg 2; ext i
+    arg 2; ext r
     rw [Finset.sum_comm]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  conv_lhs =>
+    arg 2; ext r
+    arg 2; ext c
+    rw [Finset.sum_comm]
+  conv_lhs =>
+    arg 2; ext r
+    rw [Finset.sum_comm]
   rw [Finset.sum_comm]
 
 lemma expectVal_isReal_of_isHermitian {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ}
@@ -257,8 +263,9 @@ lemma comm_spinJz_spinJp (twoJ : ℕ) :
 lemma comm_spinJz_spinJm (twoJ : ℕ) :
     spinJz twoJ * spinJm twoJ - spinJm twoJ * spinJz twoJ = -spinJm twoJ := by
   have h := congr_arg Matrix.conjTranspose (comm_spinJz_spinJp twoJ)
-  simp only [Matrix.conjTranspose_sub, Matrix.conjTranspose_mul,
-    spinJz_isHermitian twoJ] at h
+  have hJz : (spinJz twoJ)ᴴ = spinJz twoJ := spinJz_isHermitian twoJ
+  simp only [Matrix.conjTranspose_sub, Matrix.conjTranspose_mul] at h
+  rw [hJz] at h
   have h' : spinJm twoJ * spinJz twoJ - spinJz twoJ * spinJm twoJ = spinJm twoJ := by
     simpa [spinJm] using h
   rw [← neg_sub, h']
@@ -325,8 +332,9 @@ lemma spinJm_mul_spinJp (twoJ : ℕ) :
       let k0 : Fin (twoJ + 1) := ⟨r.val + 1, hklt⟩
       rw [Finset.sum_eq_single k0]
       · have h1 : k0.val = r.val + 1 := rfl
+        have hpos : (0 : ℝ) ≤ (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) := Nat.cast_nonneg _
         simp only [h1, ↓reduceIte, Complex.star_def, Complex.conj_ofReal]
-        rw [← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) _)]
+        rw [← Complex.ofReal_mul, Real.mul_self_sqrt hpos]
         norm_cast
       · intro k _ hk
         have hne : k.val ≠ r.val + 1 := by
@@ -338,7 +346,7 @@ lemma spinJm_mul_spinJp (twoJ : ℕ) :
     have hval : r.val ≠ c.val := fun h ↦ hrc (Fin.ext h)
     by_cases h1 : k.val = r.val + 1
     · have h2 : k.val ≠ c.val + 1 := by omega
-      simp [h1, h2]
+      simp [h1, h2, hval]
     · simp [h1]
 
 /-- Ladder commutation `[J_+, J_-] = 2 J_z`. -/
@@ -511,45 +519,40 @@ lemma spin_casimir (twoJ : ℕ) :
     ring
   · ring
 
-/-! ### 3. Rotation Group `spinRot`, Unitarity, and Rodrigues Covariance -/
+/-! ### 3. Matrix Exponential Helpers and Rotation Group `spinRot` -/
+
+lemma exp_commute_of_commute {twoJ : ℕ} {A B : SpinOp twoJ} (h : A * B = B * A) :
+    A * NormedSpace.exp B = NormedSpace.exp B * A := by
+  rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
+  have hsum : Summable (fun n : ℕ ↦ ((Nat.factorial n : ℂ)⁻¹) • B ^ n) :=
+    NormedSpace.expSeries_div_summable (𝕂 := ℂ) B
+  rw [← tsum_mul_left, ← tsum_mul_right]
+  refine tsum_congr fun n ↦ ?_
+  rw [mul_smul_comm, smul_mul_assoc]
+  congr 1
+  exact (Commute.pow_right h n).eq
+
+lemma exp_conj_of_unitary {twoJ : ℕ} {U A : SpinOp twoJ}
+    (hU1 : U * Uᴴ = 1) (hU2 : Uᴴ * U = 1) :
+    U * NormedSpace.exp A * Uᴴ = NormedSpace.exp (U * A * Uᴴ) := by
+  rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ), NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
+  rw [← tsum_mul_left, ← tsum_mul_right]
+  refine tsum_congr fun n ↦ ?_
+  rw [mul_smul_comm, smul_mul_assoc]
+  congr 1
+  induction n with
+  | zero => simp [hU1]
+  | succ k ih =>
+    rw [pow_succ, pow_succ, ← ih]
+    calc U * (A ^ k * A) * Uᴴ
+        = (U * A ^ k * Uᴴ) * (U * A * Uᴴ) := by
+          simp only [Matrix.mul_assoc]
+          have : Uᴴ * (U * (A * Uᴴ)) = A * Uᴴ := by
+            rw [← Matrix.mul_assoc, hU2, Matrix.one_mul]
+          rw [this]
 
 lemma spinRot_zero (twoJ : ℕ) (a : Vec3) : spinRot twoJ a 0 = 1 := by
   simp [spinRot]
-
-lemma spinRot_add (twoJ : ℕ) (a : Vec3) (θ₁ θ₂ : ℝ) :
-    spinRot twoJ a (θ₁ + θ₂) = spinRot twoJ a θ₁ * spinRot twoJ a θ₂ := by
-  unfold spinRot
-  have hsmul : (-Complex.I * ((θ₁ + θ₂ : ℝ) : ℂ)) • spinDotJ twoJ a =
-      (-Complex.I * (θ₁ : ℂ)) • spinDotJ twoJ a + (-Complex.I * (θ₂ : ℂ)) • spinDotJ twoJ a := by
-    rw [← add_smul]
-    congr 1
-    push_cast
-    ring
-  rw [hsmul]
-  apply NormedSpace.exp_add_of_commute (𝕜 := ℂ)
-  simp [Commute, SemiconjBy, smul_mul_assoc, mul_smul_comm]
-
-lemma spinRot_conjTranspose (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
-    (spinRot twoJ a θ)ᴴ = spinRot twoJ a (-θ) := by
-  unfold spinRot
-  have hstar : star ((-Complex.I * (θ : ℂ)) • spinDotJ twoJ a) =
-      (-Complex.I * ((-θ : ℝ) : ℂ)) • spinDotJ twoJ a := by
-    rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, spinDotJ_isHermitian twoJ]
-    congr 1
-    simp [Complex.star_def]
-  rw [← Matrix.star_eq_conjTranspose, ← hstar]
-  rw [NormedSpace.exp_eq_tsum (𝕜 := ℂ), NormedSpace.exp_eq_tsum (𝕜 := ℂ)]
-  rw [star_tsum]
-  refine tsum_congr fun n ↦ ?_
-  simp [star_smul, star_pow]
-
-lemma spinRot_mul_conjTranspose (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
-    spinRot twoJ a θ * (spinRot twoJ a θ)ᴴ = 1 := by
-  rw [spinRot_conjTranspose, ← spinRot_add, add_neg_cancel, spinRot_zero]
-
-lemma spinRot_conjTranspose_mul (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
-    (spinRot twoJ a θ)ᴴ * spinRot twoJ a θ = 1 := by
-  rw [spinRot_conjTranspose, ← spinRot_add, neg_add_cancel, spinRot_zero]
 
 lemma hasDerivAt_spinRot (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
     HasDerivAt (fun t : ℝ ↦ spinRot twoJ a t)
@@ -564,30 +567,122 @@ lemma hasDerivAt_spinRot (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
     ring
   simp_rw [h1]
   have h2 := hasDerivAt_exp_smul_const ((-Complex.I) • spinDotJ twoJ a) θ
-  have hcomm : NormedSpace.exp (θ • (-Complex.I • spinDotJ twoJ a)) *
-      (-Complex.I • spinDotJ twoJ a) =
-      (-Complex.I • spinDotJ twoJ a) * NormedSpace.exp (θ • (-Complex.I • spinDotJ twoJ a)) := by
-    symm
-    exact (NormedSpace.exp_commute (𝕜 := ℂ) (Commute.refl _)).eq
-  simpa [hcomm] using h2
+  have hcomm : (-Complex.I • spinDotJ twoJ a) *
+      NormedSpace.exp (θ • (-Complex.I • spinDotJ twoJ a)) =
+      NormedSpace.exp (θ • (-Complex.I • spinDotJ twoJ a)) *
+      (-Complex.I • spinDotJ twoJ a) := by
+    apply exp_commute_of_commute
+    simp [smul_mul_assoc, mul_smul_comm]
+  rw [hcomm]
+  exact h2
 
 lemma hasDerivAt_spinRot_neg (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
     HasDerivAt (fun t : ℝ ↦ spinRot twoJ a (-t))
       (spinRot twoJ a (-θ) * (Complex.I • spinDotJ twoJ a)) θ := by
-  have h1 := HasDerivAt.comp θ (hasDerivAt_spinRot twoJ a (-θ)) (hasDerivAt_neg θ)
+  have h1 := HasDerivAt.scomp θ (hasDerivAt_spinRot twoJ a (-θ)) (hasDerivAt_neg θ)
   have hcomm : (-1 : ℝ) • ((-Complex.I • spinDotJ twoJ a) * spinRot twoJ a (-θ)) =
       spinRot twoJ a (-θ) * (Complex.I • spinDotJ twoJ a) := by
-    have hcomm0 : Commute (-Complex.I • spinDotJ twoJ a) (spinRot twoJ a (-θ)) := by
+    have hcomm0 : (-Complex.I • spinDotJ twoJ a) * spinRot twoJ a (-θ) =
+        spinRot twoJ a (-θ) * (-Complex.I • spinDotJ twoJ a) := by
       unfold spinRot
-      apply NormedSpace.exp_commute (𝕜 := ℂ)
-      simp [Commute, SemiconjBy, smul_mul_assoc, mul_smul_comm]
-    rw [hcomm0.eq]
+      apply exp_commute_of_commute
+      simp [smul_mul_assoc, mul_smul_comm]
+    rw [hcomm0]
     ext r c
     simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Complex.real_smul,
       Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     ring
   simpa [Function.comp_def, hcomm] using h1
+
+lemma spinRot_mul_neg (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
+    spinRot twoJ a θ * spinRot twoJ a (-θ) = 1 := by
+  let f : ℝ → SpinOp twoJ := fun t ↦ spinRot twoJ a t * spinRot twoJ a (-t)
+  have hf : ∀ t : ℝ, HasDerivAt f 0 t := by
+    intro t
+    have h := (hasDerivAt_spinRot twoJ a t).mul (hasDerivAt_spinRot_neg twoJ a t)
+    convert h using 1
+    have hcomm : (-Complex.I • spinDotJ twoJ a) * spinRot twoJ a t =
+        spinRot twoJ a t * (-Complex.I • spinDotJ twoJ a) := by
+      unfold spinRot
+      apply exp_commute_of_commute
+      simp [smul_mul_assoc, mul_smul_comm]
+    rw [hcomm]
+    ext r c
+    simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.smul_apply, Matrix.zero_apply,
+      smul_eq_mul, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_eq_zero fun j _ ↦ by ring
+  have hconst := is_const_of_deriv_eq_zero (fun t ↦ (hf t).differentiableAt)
+    (fun t ↦ (hf t).deriv) θ 0
+  simpa [f, spinRot_zero] using hconst
+
+lemma spinRot_add (twoJ : ℕ) (a : Vec3) (θ₁ θ₂ : ℝ) :
+    spinRot twoJ a (θ₁ + θ₂) = spinRot twoJ a θ₁ * spinRot twoJ a θ₂ := by
+  let g : ℝ → SpinOp twoJ := fun t ↦ spinRot twoJ a (t + θ₂) * spinRot twoJ a (-t)
+  have hg : ∀ t : ℝ, HasDerivAt g 0 t := by
+    intro t
+    have h1 : HasDerivAt (fun s : ℝ ↦ spinRot twoJ a (s + θ₂))
+        ((-Complex.I • spinDotJ twoJ a) * spinRot twoJ a (t + θ₂)) t := by
+      have hcomp := HasDerivAt.scomp t (hasDerivAt_spinRot twoJ a (t + θ₂))
+        ((hasDerivAt_id t).add_const θ₂)
+      simpa [Function.comp_def] using hcomp
+    have h := h1.mul (hasDerivAt_spinRot_neg twoJ a t)
+    convert h using 1
+    have hcomm : (-Complex.I • spinDotJ twoJ a) * spinRot twoJ a (t + θ₂) =
+        spinRot twoJ a (t + θ₂) * (-Complex.I • spinDotJ twoJ a) := by
+      unfold spinRot
+      apply exp_commute_of_commute
+      simp [smul_mul_assoc, mul_smul_comm]
+    rw [hcomm]
+    ext r c
+    simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.smul_apply, Matrix.zero_apply,
+      smul_eq_mul, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_eq_zero fun j _ ↦ by ring
+  have hconst : g θ₁ = g 0 := is_const_of_deriv_eq_zero (fun t ↦ (hg t).differentiableAt)
+    (fun t ↦ (hg t).deriv) θ₁ 0
+  have hg0 : g 0 = spinRot twoJ a θ₂ := by simp [g, spinRot_zero]
+  rw [hg0] at hconst
+  calc spinRot twoJ a (θ₁ + θ₂)
+      = spinRot twoJ a (θ₁ + θ₂) * (spinRot twoJ a (-θ₁) * spinRot twoJ a θ₁) := by
+        have h := spinRot_mul_neg twoJ a (-θ₁)
+        rw [neg_neg] at h
+        rw [h, Matrix.mul_one]
+    _ = g θ₁ * spinRot twoJ a θ₁ := by simp only [g, Matrix.mul_assoc]
+    _ = spinRot twoJ a θ₂ * spinRot twoJ a θ₁ := by rw [hconst]
+    _ = spinRot twoJ a θ₁ * spinRot twoJ a θ₂ := by
+        unfold spinRot
+        apply exp_commute_of_commute
+        symm
+        apply exp_commute_of_commute
+        simp [smul_mul_assoc, mul_smul_comm]
+
+lemma spinRot_conjTranspose (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
+    (spinRot twoJ a θ)ᴴ = spinRot twoJ a (-θ) := by
+  unfold spinRot
+  have hstar : star ((-Complex.I * (θ : ℂ)) • spinDotJ twoJ a) =
+      (-Complex.I * ((-θ : ℝ) : ℂ)) • spinDotJ twoJ a := by
+    rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, spinDotJ_isHermitian twoJ]
+    congr 1
+    simp [Complex.star_def]
+  rw [← Matrix.star_eq_conjTranspose, ← hstar]
+  rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ), NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
+  rw [star_tsum]
+  refine tsum_congr fun n ↦ ?_
+  simp [star_smul, star_pow]
+
+lemma spinRot_mul_conjTranspose (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
+    spinRot twoJ a θ * (spinRot twoJ a θ)ᴴ = 1 := by
+  rw [spinRot_conjTranspose, spinRot_mul_neg]
+
+lemma spinRot_conjTranspose_mul (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
+    (spinRot twoJ a θ)ᴴ * spinRot twoJ a θ = 1 := by
+  rw [spinRot_conjTranspose]
+  have h := spinRot_mul_neg twoJ a (-θ)
+  simpa using h
 
 lemma cross3_rodriguesVec (a : Sphere2) (θ : ℝ) (n : Vec3) :
     cross3 a.1 (rodriguesVec a θ n) =
@@ -598,8 +693,12 @@ lemma cross3_rodriguesVec (a : Sphere2) (θ : ℝ) (n : Vec3) :
     exact this.symm
   ext i
   fin_cases i
-  · simp only [cross3, rodriguesVec, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-      Fin.zero_eta, Matrix.cons_val_zero]
+  · change a.1 1 * (Real.cos θ * n 2 + Real.sin θ * (a.1 0 * n 1 - a.1 1 * n 0) +
+          (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 2) -
+        a.1 2 * (Real.cos θ * n 1 + Real.sin θ * (a.1 2 * n 0 - a.1 0 * n 2) +
+          (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 1) =
+        -Real.sin θ * n 0 + Real.cos θ * (a.1 1 * n 2 - a.1 2 * n 1) +
+          Real.sin θ * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 0
     have hring :
         a.1 1 * (Real.cos θ * n 2 + Real.sin θ * (a.1 0 * n 1 - a.1 1 * n 0) +
           (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 2) -
@@ -608,10 +707,13 @@ lemma cross3_rodriguesVec (a : Sphere2) (θ : ℝ) (n : Vec3) :
         (-Real.sin θ * n 0 + Real.cos θ * (a.1 1 * n 2 - a.1 2 * n 1) +
           Real.sin θ * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 0) -
         (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 - 1) * (Real.sin θ * n 0) := by ring
-    change a.1 1 * _ - a.1 2 * _ = _
     rw [hring, ha]; ring
-  · simp only [cross3, rodriguesVec, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-      Fin.mk_one, Matrix.cons_val_one]
+  · change a.1 2 * (Real.cos θ * n 0 + Real.sin θ * (a.1 1 * n 2 - a.1 2 * n 1) +
+          (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 0) -
+        a.1 0 * (Real.cos θ * n 2 + Real.sin θ * (a.1 0 * n 1 - a.1 1 * n 0) +
+          (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 2) =
+        -Real.sin θ * n 1 + Real.cos θ * (a.1 2 * n 0 - a.1 0 * n 2) +
+          Real.sin θ * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 1
     have hring :
         a.1 2 * (Real.cos θ * n 0 + Real.sin θ * (a.1 1 * n 2 - a.1 2 * n 1) +
           (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 0) -
@@ -620,10 +722,13 @@ lemma cross3_rodriguesVec (a : Sphere2) (θ : ℝ) (n : Vec3) :
         (-Real.sin θ * n 1 + Real.cos θ * (a.1 2 * n 0 - a.1 0 * n 2) +
           Real.sin θ * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 1) -
         (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 - 1) * (Real.sin θ * n 1) := by ring
-    change a.1 2 * _ - a.1 0 * _ = _
     rw [hring, ha]; ring
-  · simp only [cross3, rodriguesVec, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-      Fin.reduceFinMk, Matrix.cons_val]
+  · change a.1 0 * (Real.cos θ * n 1 + Real.sin θ * (a.1 2 * n 0 - a.1 0 * n 2) +
+          (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 1) -
+        a.1 1 * (Real.cos θ * n 0 + Real.sin θ * (a.1 1 * n 2 - a.1 2 * n 1) +
+          (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 0) =
+        -Real.sin θ * n 2 + Real.cos θ * (a.1 0 * n 1 - a.1 1 * n 0) +
+          Real.sin θ * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 2
     have hring :
         a.1 0 * (Real.cos θ * n 1 + Real.sin θ * (a.1 2 * n 0 - a.1 0 * n 2) +
           (1 - Real.cos θ) * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 1) -
@@ -632,7 +737,6 @@ lemma cross3_rodriguesVec (a : Sphere2) (θ : ℝ) (n : Vec3) :
         (-Real.sin θ * n 2 + Real.cos θ * (a.1 0 * n 1 - a.1 1 * n 0) +
           Real.sin θ * (a.1 0 * n 0 + a.1 1 * n 1 + a.1 2 * n 2) * a.1 2) -
         (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 - 1) * (Real.sin θ * n 2) := by ring
-    change a.1 0 * _ - a.1 1 * _ = _
     rw [hring, ha]; ring
 
 /-- Rodrigues covariance of directional spin operators:
@@ -722,13 +826,41 @@ lemma spinRot_conj_spinDotJ (twoJ : ℕ) (a : Sphere2) (θ : ℝ) (n : Vec3) :
           (spinRot twoJ a.1 θ * spinRot twoJ a.1 (-θ)) := by
           simp only [H, Matrix.mul_assoc]
     _ = G θ := by
-      rw [← spinRot_add, add_neg_cancel, spinRot_zero, Matrix.one_mul, Matrix.mul_one]
+      rw [spinRot_mul_neg, Matrix.one_mul, Matrix.mul_one]
 
 /-- Standard basis unit vector `e_z` on `S²`. -/
 noncomputable def ezS2 : Sphere2 :=
   ⟨mkVec3 0 0 1, by
     have hsq : ‖mkVec3 0 0 1‖ ^ 2 = 1 := by rw [norm_sq_vec3]; norm_num [mkVec3]
     nlinarith [norm_nonneg (mkVec3 0 0 1)]⟩
+
+/-- Exponential of a complex diagonal matrix. -/
+lemma exp_diagonal_complex {n : ℕ} (d : Fin n → ℂ) :
+    NormedSpace.exp (Matrix.diagonal d) = Matrix.diagonal (fun k ↦ Complex.exp (d k)) := by
+  rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
+  ext r c
+  have hterm : ∀ m : ℕ, ((Nat.factorial m : ℂ)⁻¹ • (Matrix.diagonal d) ^ m) r c =
+      if r = c then (Nat.factorial m : ℂ)⁻¹ * (d r) ^ m else 0 := by
+    intro m
+    rw [Matrix.diagonal_pow, Matrix.smul_apply, Matrix.diagonal_apply, smul_eq_mul]
+    split_ifs <;> simp
+  have hsum : Summable (fun m : ℕ ↦ ((Nat.factorial m : ℂ)⁻¹) • (Matrix.diagonal d) ^ m) :=
+    NormedSpace.expSeries_div_summable (𝕂 := ℂ) (Matrix.diagonal d)
+  have heval : (∑' m : ℕ, ((Nat.factorial m : ℂ)⁻¹) • (Matrix.diagonal d) ^ m) r c =
+      ∑' m : ℕ, (((Nat.factorial m : ℂ)⁻¹) • (Matrix.diagonal d) ^ m) r c := by
+    let ev : Matrix (Fin n) (Fin n) ℂ →L[ℂ] ℂ :=
+      { toFun := fun M ↦ M r c
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl
+        cont := continuous_apply_apply r c }
+    exact ev.map_tsum hsum
+  rw [heval]
+  simp_rw [hterm]
+  simp only [Matrix.diagonal_apply]
+  split_ifs with h
+  · rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
+    simp [smul_eq_mul]
+  · simp
 
 /-- `2π`-rotation about the `z`-axis equals `(-1)^{2j} I`. -/
 lemma spinRot_ez_two_pi (twoJ : ℕ) :
@@ -741,12 +873,12 @@ lemma spinRot_ez_two_pi (twoJ : ℕ) :
     simp only [spinDotJ, ezS2, mkVec3, Matrix.smul_apply, Matrix.add_apply, spinJz,
       Matrix.diagonal_apply, smul_eq_mul]
     split_ifs <;> simp
-  rw [hdiag, Matrix.exp_diagonal]
+  rw [hdiag, exp_diagonal_complex]
   ext r c
   simp only [Matrix.diagonal_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   split_ifs with h
   · subst h
-    simp only [mul_one, Pi.exp_apply, Complex.exp_eq_exp_ℂ, spinM]
+    simp only [mul_one, spinM]
     have hexp : (-Complex.I * ((2 * Real.pi : ℝ) : ℂ)) * (((r.val : ℝ) - (twoJ : ℝ) / 2 : ℝ) : ℂ) =
         ((twoJ : ℂ) * Real.pi * Complex.I) - (2 * (r.val : ℂ) * Real.pi * Complex.I) := by
       push_cast; ring
@@ -837,27 +969,15 @@ lemma spinRot_two_pi (twoJ : ℕ) (a : Sphere2) :
   have hconj : spinRot twoJ b.1 θ * spinDotJ twoJ ezS2.1 * (spinRot twoJ b.1 θ)ᴴ =
       spinDotJ twoJ a.1 := by
     rw [spinRot_conj_spinDotJ, hba]
-  have hu : IsUnit (spinRot twoJ b.1 θ) := by
-    refine ⟨⟨spinRot twoJ b.1 θ, (spinRot twoJ b.1 θ)ᴴ,
-      spinRot_mul_conjTranspose twoJ b.1 θ, spinRot_conjTranspose_mul twoJ b.1 θ⟩, rfl⟩
   have hconj_exp :
       spinRot twoJ b.1 θ * spinRot twoJ ezS2.1 (2 * Real.pi) * (spinRot twoJ b.1 θ)ᴴ =
         spinRot twoJ a.1 (2 * Real.pi) := by
-    have h1 := NormedSpace.exp_units_conj (𝕜 := ℂ) hu.unit
-      ((-Complex.I * ((2 * Real.pi : ℝ) : ℂ)) • spinDotJ twoJ ezS2.1)
-    have hinv : (↑hu.unit⁻¹ : SpinOp twoJ) = (spinRot twoJ b.1 θ)ᴴ := by
-      have hmul : (spinRot twoJ b.1 θ) * (↑hu.unit⁻¹ : SpinOp twoJ) = 1 := hu.unit.mul_inv
-      calc (↑hu.unit⁻¹ : SpinOp twoJ)
-          = (spinRot twoJ b.1 θ)ᴴ * (spinRot twoJ b.1 θ * ↑hu.unit⁻¹) := by
-            rw [← Matrix.mul_assoc, spinRot_conjTranspose_mul, Matrix.one_mul]
-        _ = (spinRot twoJ b.1 θ)ᴴ := by rw [hmul, Matrix.mul_one]
-    have hval : (↑hu.unit : SpinOp twoJ) = spinRot twoJ b.1 θ := rfl
-    rw [hval, hinv] at h1
     change spinRot twoJ b.1 θ *
         NormedSpace.exp ((-Complex.I * ((2 * Real.pi : ℝ) : ℂ)) • spinDotJ twoJ ezS2.1) *
         (spinRot twoJ b.1 θ)ᴴ =
       NormedSpace.exp ((-Complex.I * ((2 * Real.pi : ℝ) : ℂ)) • spinDotJ twoJ a.1)
-    rw [← h1]
+    rw [exp_conj_of_unitary (spinRot_mul_conjTranspose twoJ b.1 θ)
+      (spinRot_conjTranspose_mul twoJ b.1 θ)]
     congr 1
     rw [mul_smul_comm, smul_mul_assoc, hconj]
   rw [← hconj_exp, spinRot_ez_two_pi, mul_smul_comm, Matrix.mul_one, smul_mul_assoc,
@@ -878,8 +998,8 @@ lemma spinPiRot_conjTranspose (twoJ : ℕ) (a : Sphere2) :
   have hunit : (spinPiRot twoJ a)ᴴ * spinPiRot twoJ a = 1 :=
     spinRot_conjTranspose_mul twoJ a.1 Real.pi
   rw [← Matrix.mul_assoc, hunit, Matrix.one_mul, mul_smul_comm, Matrix.mul_one] at h1
-  have h2 : ((-1 : ℂ) ^ twoJ) • spinPiRot twoJ a =
-      ((-1 : ℂ) ^ twoJ) • (((-1 : ℂ) ^ twoJ) • (spinPiRot twoJ a)ᴴ) := by rw [h1]
+  have h2 := congr_arg (((-1 : ℂ) ^ twoJ) • ·) h1
+  dsimp only at h2
   rw [smul_smul, ← mul_pow] at h2
   norm_num at h2
   exact h2.symm
