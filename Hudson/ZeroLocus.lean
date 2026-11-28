@@ -404,7 +404,7 @@ lemma exists_continuous_phase_lift
       have hβ2_0 : β2 0 = α0 := by
         dsimp [β2]; rw [if_pos (by norm_num)]
         have h0 : clampUnitI (2 * (0 : ℝ)) = 0 := by ext; simp [clampUnitI]
-        rw [show (2 : ℝ) * ((0 : I) : ℝ) = 2 * (0 : ℝ) by rfl, h0]
+        rw [h0]
         exact hβp0 p
       have hβ2_lift : ∀ t : I, Complex.exp ((β2 t : ℂ) * Complex.I) = u (γtot t) := by
         intro t
@@ -412,11 +412,11 @@ lemma exists_continuous_phase_lift
         split_ifs with h
         · have hmem : 2 * t.1 ∈ I := ⟨by linarith [t.2.1], by linarith⟩
           rw [clampUnitI_of_mem hmem]
-          simp only [Path.extend, Set.projIcc_of_mem zero_le_one hmem]
+          simp only [Path.extend, ContinuousMap.coe_mk, Set.IccExtend_of_mem _ _ hmem]
           exact hβp_lift p ⟨2 * t.1, hmem⟩
         · have hmem : 2 * t.1 - 1 ∈ I := ⟨by linarith, by linarith [t.2.2]⟩
           rw [clampUnitI_of_mem hmem, Complex.ofReal_add, add_mul, Complex.exp_add, hα_exp p]
-          simp only [Path.extend, Set.projIcc_of_mem zero_le_one hmem]
+          simp only [Path.extend, ContinuousMap.coe_mk, Set.IccExtend_of_mem _ _ hmem]
           have hnorm1 : ‖u (γV ⟨2 * t.1 - 1, hmem⟩) / u p‖ = 1 := by
             rw [norm_div, hu_norm, hu_norm, div_one]
           have harg := Complex.norm_mul_exp_arg_mul_I (u (γV ⟨2 * t.1 - 1, hmem⟩) / u p)
@@ -434,7 +434,7 @@ lemma exists_continuous_phase_lift
         dsimp [β2]; rw [if_neg (by norm_num)]
         have h1 : clampUnitI (2 * (1 : ℝ) - 1) = 1 := by
           ext; dsimp [clampUnitI]; norm_num
-        rw [show (2 : ℝ) * ((1 : I) : ℝ) - 1 = 2 * (1 : ℝ) - 1 by rfl, h1, γV.target]
+        rw [h1, γV.target]
       exact heq.trans hβ2_1
     have hcont_rhs : ContinuousAt (fun q ↦ α p + Complex.arg (u q / u p)) p := by
       have hslit : u p / u p ∈ Complex.slitPlane :=

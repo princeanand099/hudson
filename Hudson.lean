@@ -8,6 +8,7 @@ import Hudson.Basic
 import Hudson.CompactLie
 import Hudson.HarmonicBounds
 import Hudson.PiRotation
+import Hudson.SphereIntegral
 import Hudson.Spin1Minimality
 import Hudson.ZeroLocus
 
