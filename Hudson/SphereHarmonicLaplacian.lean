@@ -8,10 +8,11 @@ import Hudson.Basic
 import Hudson.SphereIntegral
 
 /-!
-# Sphere Specialization of Lemma 3.1 (Draft for `Hudson/ZeroLocus.lean`)
+# Sphere Specialization of Lemma 3.1 — Spherical Laplacian & Vanishing Integral
 
-Proves `lemma_3_1_zero_locus_sphere`: every non-zero homogeneous harmonic polynomial
-`P ∈ ℂ[x, y, z]` of degree `j ≥ 1` vanishes at some point `n₀ ∈ S²`.
+Establishes Euler's homogeneous function theorem, the spherical coordinate Laplacian identity,
+pole decay bounds, and the vanishing surface integral `∫_{S²} P dΩ = 0` for every homogeneous
+harmonic polynomial `P ∈ ℂ[x, y, z]` of degree `j ≥ 1`.
 -/
 
 open scoped BigOperators
@@ -67,27 +68,35 @@ lemma monomial_fin3_eq (d : Fin 3 →₀ ℕ) (c : ℂ) :
   unfold Finsupp.prod; rw [hprod, Fin.prod_univ_three]
   ring
 
+lemma pderiv0_monomial_fin3 (d : Fin 3 →₀ ℕ) (c : ℂ) :
+    pderiv (0 : Fin 3) (monomial d c) =
+      C c * (pderiv (0 : Fin 3) (X (0 : Fin 3) ^ d 0) * (X (1 : Fin 3) ^ d 1 * X (2 : Fin 3) ^ d 2)) := by
+  rw [monomial_fin3_eq]
+  simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add,
+    pderiv_X_pow_ne (by decide : (1 : Fin 3) ≠ 0), pderiv_X_pow_ne (by decide : (2 : Fin 3) ≠ 0)]
+  ring
+
+lemma pderiv1_monomial_fin3 (d : Fin 3 →₀ ℕ) (c : ℂ) :
+    pderiv (1 : Fin 3) (monomial d c) =
+      C c * (X (0 : Fin 3) ^ d 0 * (pderiv (1 : Fin 3) (X (1 : Fin 3) ^ d 1) * X (2 : Fin 3) ^ d 2)) := by
+  rw [monomial_fin3_eq]
+  simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add,
+    pderiv_X_pow_ne (by decide : (0 : Fin 3) ≠ 1), pderiv_X_pow_ne (by decide : (2 : Fin 3) ≠ 1)]
+  ring
+
+lemma pderiv2_monomial_fin3 (d : Fin 3 →₀ ℕ) (c : ℂ) :
+    pderiv (2 : Fin 3) (monomial d c) =
+      C c * (X (0 : Fin 3) ^ d 0 * (X (1 : Fin 3) ^ d 1 * pderiv (2 : Fin 3) (X (2 : Fin 3) ^ d 2))) := by
+  rw [monomial_fin3_eq]
+  simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add,
+    pderiv_X_pow_ne (by decide : (0 : Fin 3) ≠ 2), pderiv_X_pow_ne (by decide : (1 : Fin 3) ≠ 2)]
+  ring
+
 lemma euler_monomial (d : Fin 3 →₀ ℕ) (c : ℂ) :
     X 0 * pderiv 0 (monomial d c) + X 1 * pderiv 1 (monomial d c) +
         X 2 * pderiv 2 (monomial d c) =
       C ((d 0 + d 1 + d 2 : ℕ) : ℂ) * monomial d c := by
-  rw [monomial_fin3_eq]
-  have h0 : pderiv 0 (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) =
-      C c * (pderiv 0 (X 0 ^ d 0) * (X 1 ^ d 1 * X 2 ^ d 2)) := by
-    simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add]
-    rw [pderiv_X_pow_ne (i := 0) (k := 1) (by decide), pderiv_X_pow_ne (i := 0) (k := 2) (by decide)]
-    ring
-  have h1 : pderiv 1 (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) =
-      C c * (X 0 ^ d 0 * (pderiv 1 (X 1 ^ d 1) * X 2 ^ d 2)) := by
-    simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add]
-    rw [pderiv_X_pow_ne (i := 1) (k := 0) (by decide), pderiv_X_pow_ne (i := 1) (k := 2) (by decide)]
-    ring
-  have h2 : pderiv 2 (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) =
-      C c * (X 0 ^ d 0 * (X 1 ^ d 1 * pderiv 2 (X 2 ^ d 2))) := by
-    simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add]
-    rw [pderiv_X_pow_ne (i := 2) (k := 0) (by decide), pderiv_X_pow_ne (i := 2) (k := 1) (by decide)]
-    ring
-  rw [h0, h1, h2]
+  rw [pderiv0_monomial_fin3, pderiv1_monomial_fin3, pderiv2_monomial_fin3, monomial_fin3_eq]
   have hx0 : X 0 * (C c * (pderiv 0 (X 0 ^ d 0) * (X 1 ^ d 1 * X 2 ^ d 2))) =
       C (d 0 : ℂ) * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) := by
     calc X 0 * (C c * (pderiv 0 (X 0 ^ d 0) * (X 1 ^ d 1 * X 2 ^ d 2)))
@@ -141,15 +150,10 @@ lemma isHomogeneous_pderiv {n : ℕ} {P : MvPolynomial (Fin 3) ℂ}
     have h := hP (MvPolynomial.mem_support_iff.mp hd)
     rw [finsupp_weight_one_fin3] at h
     exact h
-  rw [monomial_fin3_eq]
   fin_cases i
   · dsimp only
-    change (pderiv 0 (C (P.coeff d) * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2)))).IsHomogeneous n
-    have h0 : pderiv 0 (C (P.coeff d) * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) =
-        C (P.coeff d) * (pderiv 0 (X 0 ^ d 0) * (X 1 ^ d 1 * X 2 ^ d 2)) := by
-      simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add]
-      rw [pderiv_X_pow_ne (i := 0) (k := 1) (by decide), pderiv_X_pow_ne (i := 0) (k := 2) (by decide)]; ring
-    rw [h0, pderiv_X_pow_self]
+    change (pderiv (0 : Fin 3) (monomial d (P.coeff d))).IsHomogeneous n
+    rw [pderiv0_monomial_fin3, pderiv_X_pow_self]
     split_ifs with h
     · simp [MvPolynomial.isHomogeneous_zero]
     · have : n = (d 0 - 1) + (d 1 + d 2) := by omega
@@ -159,12 +163,8 @@ lemma isHomogeneous_pderiv {n : ℕ} {P : MvPolynomial (Fin 3) ℂ}
       exact ((MvPolynomial.isHomogeneous_C _ _).mul ((MvPolynomial.isHomogeneous_X ℂ 0).pow _)).mul
         (((MvPolynomial.isHomogeneous_X ℂ 1).pow _).mul ((MvPolynomial.isHomogeneous_X ℂ 2).pow _))
   · dsimp only
-    change (pderiv 1 (C (P.coeff d) * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2)))).IsHomogeneous n
-    have h1 : pderiv 1 (C (P.coeff d) * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) =
-        C (P.coeff d) * (X 0 ^ d 0 * (pderiv 1 (X 1 ^ d 1) * X 2 ^ d 2)) := by
-      simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add]
-      rw [pderiv_X_pow_ne (i := 1) (k := 0) (by decide), pderiv_X_pow_ne (i := 1) (k := 2) (by decide)]; ring
-    rw [h1, pderiv_X_pow_self]
+    change (pderiv (1 : Fin 3) (monomial d (P.coeff d))).IsHomogeneous n
+    rw [pderiv1_monomial_fin3, pderiv_X_pow_self]
     split_ifs with h
     · simp [MvPolynomial.isHomogeneous_zero]
     · have : n = 0 + (d 0 + ((0 + (d 1 - 1)) + d 2)) := by omega
@@ -174,12 +174,8 @@ lemma isHomogeneous_pderiv {n : ℕ} {P : MvPolynomial (Fin 3) ℂ}
           (((MvPolynomial.isHomogeneous_C _ _).mul ((MvPolynomial.isHomogeneous_X ℂ 1).pow _)).mul
             ((MvPolynomial.isHomogeneous_X ℂ 2).pow _)))
   · dsimp only
-    change (pderiv 2 (C (P.coeff d) * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2)))).IsHomogeneous n
-    have h2 : pderiv 2 (C (P.coeff d) * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) =
-        C (P.coeff d) * (X 0 ^ d 0 * (X 1 ^ d 1 * pderiv 2 (X 2 ^ d 2))) := by
-      simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, add_zero, zero_add]
-      rw [pderiv_X_pow_ne (i := 2) (k := 0) (by decide), pderiv_X_pow_ne (i := 2) (k := 1) (by decide)]; ring
-    rw [h2, pderiv_X_pow_self]
+    change (pderiv (2 : Fin 3) (monomial d (P.coeff d))).IsHomogeneous n
+    rw [pderiv2_monomial_fin3, pderiv_X_pow_self]
     split_ifs with h
     · simp [MvPolynomial.isHomogeneous_zero]
     · have : n = 0 + (d 0 + (d 1 + (0 + (d 2 - 1)))) := by omega
@@ -629,8 +625,26 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
   let g : ℝ → ℝ → ℂ := fun u φ ↦ MvPolynomial.eval (spherePtC u φ) P
   let I : ℝ → ℂ := fun u ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ
   have hg_cont : Continuous (Function.uncurry g) := continuous_eval_spherePtC P
-  have hI_cont : Continuous I :=
-    continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hg_cont
+  have hI_cont : Continuous I := by
+    have hre : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (g u φ).re) :=
+      continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
+        (Complex.continuous_re.comp hg_cont)
+    have him : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (g u φ).im) :=
+      continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
+        (Complex.continuous_im.comp hg_cont)
+    have hIeq : I = fun u ↦
+        ((∫ φ in (0 : ℝ)..(2 * Real.pi), (g u φ).re : ℝ) : ℂ) +
+        Complex.I * ((∫ φ in (0 : ℝ)..(2 * Real.pi), (g u φ).im : ℝ) : ℂ) := by
+      funext u
+      have hint : IntervalIntegrable (g u) MeasureTheory.volume 0 (2 * Real.pi) :=
+        (hg_cont.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _
+      have h1 := Complex.reCLM.intervalIntegral_comp_comm hint
+      have h2 := Complex.imCLM.intervalIntegral_comp_comm hint
+      simp only [Complex.reCLM_apply, Complex.imCLM_apply] at h1 h2
+      apply Complex.ext <;> simp [I, h1, h2]
+    rw [hIeq]
+    exact (Complex.continuous_ofReal.comp hre).add
+      (continuous_const.mul (Complex.continuous_ofReal.comp him))
   have htrunc : ∀ ε : ℝ, 0 < ε → ε < 1 / 2 →
       ‖-((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u‖ ≤
         4 * Real.pi * C * Real.sqrt (2 * ε) := by
