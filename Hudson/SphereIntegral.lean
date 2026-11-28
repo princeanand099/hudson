@@ -44,8 +44,8 @@ lemma continuous_intervalIntegral_of_continuous {a b : ℝ} (hab : a ≤ b)
       ((hF.comp (continuous_const.prodMk continuous_id)).intervalIntegrable a b)
       ((hF.comp (continuous_const.prodMk continuous_id)).intervalIntegrable a b)).symm
   rw [hsub]
-  have hle := intervalIntegral.norm_integral_le_of_norm_le_const (C := ε / (b - a + 1))
-    (f := fun φ ↦ F u φ - F u0 φ) (fun φ hφ ↦ ?_)
+  have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := b)
+    (C := ε / (b - a + 1)) (f := fun φ ↦ F u φ - F u0 φ) (fun φ hφ ↦ ?_)
   · rw [Real.norm_eq_abs] at hle
     rw [abs_of_nonneg (sub_nonneg.mpr hab)] at hle
     have h1 : ε / (b - a + 1) * (b - a) < ε := by
@@ -713,8 +713,8 @@ theorem sphereMuIntegralC_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
         (fun u : ℝ ↦ Complex.I * ((∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).im : ℝ) : ℂ))
         volume (-1) 1 := (continuous_const.mul (Complex.continuous_ofReal.comp houter_im)).intervalIntegrable _ _
     rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul]
-    have h1 := Complex.ofRealCLM.intervalIntegral_comp_comm (houter_re.intervalIntegrable (-1) 1)
-    have h2 := Complex.ofRealCLM.intervalIntegral_comp_comm (houter_im.intervalIntegrable (-1) 1)
+    have h1 := Complex.ofRealCLM.intervalIntegral_comp_comm (houter_re.intervalIntegrable (μ := volume) (-1) 1)
+    have h2 := Complex.ofRealCLM.intervalIntegral_comp_comm (houter_im.intervalIntegrable (μ := volume) (-1) 1)
     simp only [Complex.ofRealCLM_apply] at h1 h2
     rw [h1, h2]
     push_cast; ring
