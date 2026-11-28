@@ -43,14 +43,16 @@ lemma eq_zero_of_integral_eq_zero_of_continuous_nonneg
   have hU_meas : MeasurableSet U := hU_open.measurableSet
   have hU_pos : 0 < μ U := hU_open.measure_pos μ hU_nonempty
   have hU_ne_top : μ U ≠ ⊤ := measure_ne_top μ U
-  have hg_int : Integrable g μ := hg_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g)
+  have hg_int : Integrable g μ :=
+    hg_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g)
   have hle1 : ∫ q in U, (g p / 2) ∂μ ≤ ∫ q in U, g q ∂μ := by
-    apply setIntegral_mono_on (integrableOn_const (Or.inr hU_ne_top.lt_top)) hg_int.integrableOn hU_meas
+    apply setIntegral_mono_on (integrableOn_const (hs := hU_ne_top)) hg_int.integrableOn hU_meas
     intro q hq
     exact le_of_lt hq
   have hle2 : ∫ q in U, g q ∂μ ≤ ∫ q, g q ∂μ :=
     setIntegral_le_integral hg_int (Filter.Eventually.of_forall hg_nonneg)
-  rw [setIntegral_const, smul_eq_mul, hint] at hle1
+  rw [setIntegral_const, smul_eq_mul] at hle1
+  rw [hint] at hle2
   have hreal_pos : 0 < μ.real U := ENNReal.toReal_pos hU_pos.ne' hU_ne_top
   have hprod_pos : 0 < μ.real U * (g p / 2) := mul_pos hreal_pos (half_pos hpos)
   linarith
@@ -84,14 +86,22 @@ lemma exists_continuous_phase_lift
       ∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ)) := by
   let u : M → Circle := fun p ↦
     ⟨f p / (‖f p‖ : ℂ), by
-      rw [mem_sphere_zero_iff_norm, norm_div, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _),
+      change ‖f p / (‖f p‖ : ℂ)‖ = 1
+      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _),
         div_self (norm_ne_zero_iff.mpr (hf_ne p))]⟩
   have hu_cont : Continuous u := by
     refine Continuous.subtype_mk ?_ _
     exact hf_cont.div (Complex.continuous_ofReal.comp hf_cont.norm)
       (fun p ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hf_ne p)))
   obtain ⟨p0⟩ : Nonempty M := inferInstance
-  obtain ⟨α0, hα0⟩ := AddCircle.expMapCircle_surjective (u p0)
+  let α0 : ℝ := Complex.arg (u p0 : ℂ)
+  have hα0 : expMapCircle α0 = u p0 := by
+    ext
+    simp only [expMapCircle_apply, α0]
+    have hnorm1 : ‖(u p0 : ℂ)‖ = 1 := (u p0).2
+    have h := Complex.norm_mul_exp_arg_mul_I (u p0 : ℂ)
+    rw [hnorm1, Complex.ofReal_one, one_mul] at h
+    exact h
   obtain ⟨α, hα_cont, hα_eq, _⟩ :=
     (isCoveringMap_expMapCircle.exists_lift_of_simplyConnectedSpace hu_cont p0 α0 hα0.symm)
   refine ⟨α, hα_cont, fun p ↦ ?_⟩
@@ -124,7 +134,7 @@ theorem lemma_3_1_zero_locus_riemannian
   haveI := L.vol_pos
   haveI := L.vol_finite
   by_contra hno
-  push_neg at hno
+  push Not at hno
   have hf_cont : Continuous f := L.smoothC_continuous hf_smooth
   obtain ⟨α, hα_cont, hpolar⟩ := exists_continuous_phase_lift hf_cont hno
   obtain ⟨_, hα_smooth⟩ := L.smooth_polar hf_smooth hno hα_cont hpolar
@@ -154,13 +164,17 @@ theorem lemma_3_1_zero_locus_riemannian
   -- Step 3: `e^{-i α₀} f = |f| > 0` implies `∫_M |f| dvol > 0`, contradiction.
   have hrot : ∀ p, Complex.exp (-Complex.I * (α0 : ℂ)) * f p = (‖f p‖ : ℂ) := by
     intro p
-    rw [hpolar p, hα0 p]
-    calc Complex.exp (-Complex.I * (α0 : ℂ)) * ((‖f p‖ : ℂ) * Complex.exp (Complex.I * (α0 : ℂ)))
-        = (‖f p‖ : ℂ) * (Complex.exp (-Complex.I * (α0 : ℂ)) * Complex.exp (Complex.I * (α0 : ℂ))) := by
-          ring
+    have hp := hpolar p
+    rw [hα0 p] at hp
+    calc Complex.exp (-Complex.I * (α0 : ℂ)) * f p
+        = Complex.exp (-Complex.I * (α0 : ℂ)) *
+            ((‖f p‖ : ℂ) * Complex.exp (Complex.I * (α0 : ℂ))) := by rw [hp]
+      _ = (‖f p‖ : ℂ) *
+            (Complex.exp (-Complex.I * (α0 : ℂ)) * Complex.exp (Complex.I * (α0 : ℂ))) := by ring
       _ = (‖f p‖ : ℂ) * Complex.exp ((-Complex.I * (α0 : ℂ)) + (Complex.I * (α0 : ℂ))) := by
           rw [← Complex.exp_add]
-      _ = (‖f p‖ : ℂ) := by simp
+      _ = (‖f p‖ : ℂ) := by
+          rw [neg_mul, neg_add_cancel, Complex.exp_zero, mul_one]
   have hint_norm_zero : ∫ p, (‖f p‖ : ℂ) ∂L.vol = 0 := by
     calc ∫ p, (‖f p‖ : ℂ) ∂L.vol
         = ∫ p, Complex.exp (-Complex.I * (α0 : ℂ)) * f p ∂L.vol := by
@@ -168,8 +182,7 @@ theorem lemma_3_1_zero_locus_riemannian
       _ = Complex.exp (-Complex.I * (α0 : ℂ)) * ∫ p, f p ∂L.vol := integral_const_mul _ _
       _ = 0 := by rw [hf_int_zero, mul_zero]
   have hint_norm_real_zero : ∫ p, ‖f p‖ ∂L.vol = 0 := by
-    have h := congr_arg Complex.re hint_norm_zero
-    rw [← integral_ofReal] at hint_norm_zero
+    rw [integral_ofReal] at hint_norm_zero
     exact Complex.ofReal_eq_zero.mp hint_norm_zero
   have hint_pos : 0 < ∫ p, ‖f p‖ ∂L.vol :=
     integral_pos_of_continuous_pos hf_cont.norm (fun p ↦ norm_pos_iff.mpr (hno p))

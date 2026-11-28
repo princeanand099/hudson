@@ -83,7 +83,6 @@ theorem lemma_7_1_casimir_eigenfunction
   let C : Matrix (Fin d) (Fin d) ℂ := ∑ k : Fin S.dimLie, S.gen k * S.gen k
   have hd_pos : 0 < d := by omega
   obtain ⟨μ, hμ⟩ := schur_scalar_of_comm hd_pos S.piTilde_irred S.casimir_comm
-  -- For any unit vector `ψ`, `μ = - ∑ k, ‖gen k *ᵥ ψ‖²`.
   have hμ_eval : ∀ (ψ : EuclideanSpace ℂ (Fin d)), ‖ψ‖ = 1 →
       μ = -((∑ k : Fin S.dimLie, ‖matMulVec (S.gen k) ψ‖ ^ 2 : ℝ) : ℂ) := by
     intro ψ hψ
@@ -174,7 +173,7 @@ lemma nonempty_interior_of_union_eq_univ_of_isClosed
     (hcov : A ∪ B = Set.univ) :
     (interior A).Nonempty ∨ (interior B).Nonempty := by
   by_contra h
-  push_neg at h
+  push Not at h
   obtain ⟨hA0, hB0⟩ := h
   have hAc_open : IsOpen Aᶜ := hA.isOpen_compl
   by_cases hAc : Aᶜ.Nonempty
@@ -233,7 +232,7 @@ theorem theorem_1_4_universal_compact_hudson_b
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
     rw [hinner, hg_orth, zero_mul]
   by_contra hnonneg
-  push_neg at hnonneg
+  push Not at hnonneg
   have hW_cont : Continuous (fun x : M ↦ expectVal (K.Δ x) ψ) := by
     unfold expectVal
     refine continuous_finset_sum _ fun r _ ↦ continuous_finset_sum _ fun c _ ↦ ?_
@@ -290,7 +289,6 @@ theorem theorem_1_4_universal_compact_hudson_b
   have hall_zero : ∀ x : M, expectVal (K.Δ x) ψ = 0 :=
     K.analytic_identity ψ (interior Z) isOpen_interior hintZ
       (fun x hx ↦ interior_subset hx)
-  -- Contradict normalization `∫_M W_ψ(x) dμ(x) = 1`.
   have hΔ_int : ∀ r c : Fin d, Integrable (fun x : M ↦ K.Δ x r c) K.mu := fun r c ↦
     (K.continuous_Δ r c).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hint_one : ∫ x, expectVal (K.Δ x) ψ ∂K.mu = 1 := by

@@ -8,9 +8,11 @@ import ChallengeDefs
 /-!
 # Harmonic-Analytic Bounds: Mahler Product & Spherical Nikolskii Inequalities (Section 5.1)
 
-This module proves Lemma 5.1 (Mahler product inequality for trigonometric polynomials) via the
-algebraic Mahler measure and Blaschke-factor mean-value bound, and will also house Lemma 5.2
-(spherical Nikolskii `L^∞–L^1` inequality).
+This module proves:
+1. `lemma_5_1_mahler_product_inequality`: `‖q₁ q₂‖_{L∞(S¹)} ≥ 2^{-4N} ‖q₁‖_{L∞(S¹)} ‖q₂‖_{L∞(S¹)}`
+   for trigonometric polynomials of degree at most `N`.
+2. `lemma_5_2_spherical_nikolskii_inequality`: `‖P‖_{L∞(S²)} ≤ (M+1)² ∫_{S²} |P(n)| dΩ(n)/(4π)`
+   for spherical polynomials `P ∈ 𝒫_M(S²)`.
 -/
 
 open scoped BigOperators Polynomial
@@ -69,7 +71,7 @@ lemma multiset_map_prod_le {α : Type*} (s : Multiset α) (f g : α → ℝ)
 lemma norm_one_sub_conj_mul_eq {z w : ℂ} (hz : ‖z‖ = 1) :
     ‖1 - star w * z‖ = ‖z - w‖ := by
   have hz_mul : star z * z = 1 := by
-    rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hz]
+    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hz]
     simp
   have h1 : 1 - star w * z = (star z - star w) * z := by
     rw [sub_mul, hz_mul]
@@ -98,6 +100,7 @@ lemma avg_eval_exp_eq_eval_zero (Q : ℂ[X]) :
         Complex.real_smul]
       have hpi : (2 * (Real.pi : ℂ)) ≠ 0 :=
         mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
+      push_cast
       field_simp [hpi]
     | succ k =>
       simp only [zero_pow (Nat.succ_ne_zero k), mul_zero]
@@ -119,7 +122,8 @@ lemma avg_eval_exp_eq_eval_zero (Q : ℂ[X]) :
             (((k + 1 : ℕ) : ℂ) * Complex.I) t := by
           simpa using (Complex.ofRealCLM.hasDerivAt (x := t)).const_mul (((k + 1 : ℕ) : ℂ) * Complex.I)
         have h2 := (h1.cexp).div_const (((k + 1 : ℕ) : ℂ) * Complex.I)
-        simpa [mul_div_cancel_right₀ _ hne] using h2
+        convert h2 using 1
+        rw [mul_div_cancel_right₀ _ hne]
       have hcont : Continuous (fun s : ℝ ↦ Complex.exp (((k + 1 : ℕ) : ℂ) * Complex.I * (s : ℂ))) :=
         Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
@@ -128,7 +132,7 @@ lemma avg_eval_exp_eq_eval_zero (Q : ℂ[X]) :
         rw [show ((k + 1 : ℕ) : ℂ) * Complex.I * ((2 * Real.pi : ℝ) : ℂ) =
             ((k + 1 : ℕ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
           Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
-      simp [hexp2pi]
+      rw [hexp2pi, Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_self, mul_zero, mul_zero]
 
 /-- Blaschke replacement polynomial: replaces every root `z` with `‖z‖ ≤ 1` by the reflected
 linear factor `(1 - star z * X)`, keeping the modulus identical on the unit circle while making
@@ -200,6 +204,7 @@ lemma polyMahler_le_sSup_unitCircle (P : ℂ[X]) :
         rw [show Complex.I * ((k : ℂ) * (2 * Real.pi)) = (k : ℂ) * (2 * Real.pi * Complex.I) by ring,
           Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
       rw [hk1, mul_one]
+    dsimp only
     rw [hexp_eq]
     have hle := hM t' ht'_mem
     simpa [Real.norm_of_nonneg (norm_nonneg _)] using hle
@@ -362,7 +367,8 @@ theorem lemma_5_1_mahler_product_inequality
     have hpow : (2 : ℝ) ^ (-(4 * (N : ℤ))) * ((2 : ℝ) ^ (2 * N) * (2 : ℝ) ^ (2 * N)) = 1 := by
       rw [← pow_add, show 2 * N + 2 * N = 4 * N by omega, ← zpow_natCast, ← zpow_add₀ (by norm_num)]
       simp
-    have hnn1 : 0 ≤ (2 : ℝ) ^ (2 * N) * polyMahler P1 := mul_nonneg (by positivity) (polyMahler_nonneg P1)
+    have hnn1 : 0 ≤ (2 : ℝ) ^ (2 * N) * polyMahler P1 :=
+      mul_nonneg (by positivity) (polyMahler_nonneg P1)
     calc (2 : ℝ) ^ (-(4 * (N : ℤ))) *
             sSup (Set.range fun t : ℝ ↦ ‖P1.eval (Complex.exp (Complex.I * (t : ℂ)))‖) *
             sSup (Set.range fun t : ℝ ↦ ‖P2.eval (Complex.exp (Complex.I * (t : ℂ)))‖)

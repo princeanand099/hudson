@@ -8,19 +8,23 @@ import ChallengeDefs
 /-!
 # Spin-1 Coherent-State Minimality (Section 6)
 
-This module proves Lemma 6.2 (azimuthal negativity functional decomposition and quadratic lower
-bound), and will also house Lemma 6.1 (spin-1 normal form) and Theorem 1.3 (spin-1 coherent-state
-minimality).
+This module proves:
+1. `lemma_6_2_azimuthal_functional`: sign decomposition, convexity in `A`, monotonicity in `B`,
+   closed form, and quadratic lower bound `(B - x)² / (π B)` for `Φ(A, B)`.
+2. `lemma_6_1_spin1_normal_form`: `SO(3)` Cartesian normal form and explicit Wigner expansion.
+3. `theorem_1_3_spin1_coherent_minimality`: exact global lower bound `N_W(ψ) ≥ spin1MinNegativity`
+   with equality iff `IsSpin1Coherent ψ`.
 -/
 
 open scoped BigOperators
 
 namespace Hudson
 
-/-! ### 1. Lemma 6.2: Azimuthal Negativity Functional `Φ(A, B)` -/
+/-! ### 1. Azimuthal Negativity Functional (Lemma 6.2) -/
 
 lemma phiAzimuthal_eq_cos (A B : ℝ) :
-    phiAzimuthal A B = (1 / (2 * Real.pi)) * ∫ t in (0 : ℝ)..(2 * Real.pi), max (-A - B * Real.cos t) 0 := by
+    phiAzimuthal A B =
+      (1 / (2 * Real.pi)) * ∫ t in (0 : ℝ)..(2 * Real.pi), max (-A - B * Real.cos t) 0 := by
   unfold phiAzimuthal
   congr 1
   have h1 := intervalIntegral.integral_comp_mul_left (f := fun t ↦ max (-A - B * Real.cos t) 0)
@@ -67,6 +71,7 @@ lemma phiAzimuthal_sign_decomp (A B : ℝ) :
     rw [intervalIntegral.integral_add (hc1.intervalIntegrable _ _) (hc2.intervalIntegrable _ _)]
     have hcos : ∫ t in (0 : ℝ)..(2 * Real.pi), (-A - B * Real.cos t) = (-A) * (2 * Real.pi) := by
       have hsub := intervalIntegral.integral_sub
+        (μ := MeasureTheory.volume)
         (f := fun _ : ℝ ↦ -A) (g := fun t : ℝ ↦ B * Real.cos t)
         (a := (0 : ℝ)) (b := 2 * Real.pi)
         (continuous_const.intervalIntegrable _ _)
@@ -163,7 +168,8 @@ lemma phiAzimuthal_closed_form {x B : ℝ} (hB : 0 < B) (hx : x ∈ Set.Icc 0 B)
     · rw [Set.uIcc_of_le (by linarith)] at hu
       have hcos_le : Real.cos u ≤ t := by
         have h1 : Real.cos (-u) ≤ Real.cos θ :=
-          Real.strictAntiOn_cos.antitoneOn ⟨by linarith, by linarith⟩ ⟨hθ0, hθpi⟩ (by linarith)
+          Real.strictAntiOn_cos.antitoneOn ⟨hθ0, hθpi⟩
+            ⟨by linarith [hθ0, hu.2], by linarith [hu.1]⟩ (by linarith [hu.2])
         rw [Real.cos_neg, Real.cos_arccos (by linarith) ht1] at h1
         exact h1
       exact max_eq_right (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr hcos_le))
@@ -173,7 +179,7 @@ lemma phiAzimuthal_closed_form {x B : ℝ} (hB : 0 < B) (hx : x ∈ Set.Icc 0 B)
     · rw [Set.uIcc_of_le hθpi] at hu
       have hcos_le : Real.cos u ≤ t := by
         have h1 : Real.cos u ≤ Real.cos θ :=
-          Real.strictAntiOn_cos.antitoneOn ⟨hθ0, hθpi⟩ ⟨by linarith, hu.2⟩ hu.1
+          Real.strictAntiOn_cos.antitoneOn ⟨hθ0, hθpi⟩ ⟨by linarith [hθ0, hu.1], hu.2⟩ hu.1
         rw [Real.cos_arccos (by linarith) ht1] at h1
         exact h1
       exact max_eq_right (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr hcos_le))
@@ -235,13 +241,13 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       simpa [neg_div] using this
     have hd_prod : HasDerivAt (fun x ↦ x * Real.arccos x)
         (Real.arccos u - u / Real.sqrt (1 - u ^ 2)) u := by
-      have h := (hasDerivAt_id u).mul hd_arccos
+      have h := (hasDerivAt_id' u).mul hd_arccos
       convert h using 1
-      simp only [id_eq]; ring
+      ring
     have hd_sq : HasDerivAt (fun x ↦ (1 - x) ^ 2) (-2 * (1 - u)) u := by
       have h1 : HasDerivAt (fun x ↦ 1 - x) (-1) u := by
-        have h := (hasDerivAt_id u).const_sub (1 : ℝ)
-        convert h using 1
+        have h := (hasDerivAt_id' u).const_sub (1 : ℝ)
+        exact h
       have h2 := h1.pow 2
       convert h2 using 1
       ring
@@ -260,8 +266,8 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       have := Real.hasDerivAt_arccos (by linarith [hu.1] : u ≠ -1) (by linarith [hu.2] : u ≠ 1)
       simpa [neg_div] using this
     have h2 : HasDerivAt (fun x ↦ 2 * (1 - x)) (-2) u := by
-      have h := ((hasDerivAt_id u).const_sub (1 : ℝ)).const_mul 2
-      convert h using 1; ring
+      have h := ((hasDerivAt_id' u).const_sub (1 : ℝ)).const_mul 2
+      convert h using 1; norm_num
     have h := h1.neg.add h2
     convert h using 1; ring
   have hg'_cont : ContinuousOn g' (Set.Icc 0 1) :=
@@ -335,8 +341,8 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     intro x hx
     rw [interior_Icc] at hx
     rw [(hg_deriv x ⟨hx.1, hx.2.trans hc_Ioo.2⟩).deriv]
-    have hgt : g' c < g' x := hg'_anti ⟨hx.1.le, hx.2.le.trans hc_lt_s3.le⟩
-      ⟨hc_Ioo.1.le, hc_lt_s3.le⟩ hx.2
+    have hgt : g' c < g' x :=
+      hg'_anti ⟨hx.1.le, hx.2.le.trans hc_lt_s3.le⟩ ⟨hc_Ioo.1.le, hc_lt_s3.le⟩ hx.2
     linarith [hgc'_zero]
   have hgc_ge : g 0 ≤ g c := hg_mono ⟨le_rfl, hc_Ioo.1.le⟩ ⟨hc_Ioo.1.le, le_rfl⟩ hc_Ioo.1.le
   linarith [hg0, hgc_neg]
@@ -372,7 +378,7 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
   intro B1 hB1 B2 hB2 hle
   dsimp only
   rw [phiAzimuthal_sign_decomp A B1, phiAzimuthal_sign_decomp A B2]
-  refine add_le_add_left ?_ _
+  refine add_le_add (le_refl (max (-A) 0)) ?_
   set x : ℝ := |A|
   have hx0 : 0 ≤ x := abs_nonneg A
   by_cases hB1_le_x : B1 ≤ x
@@ -395,10 +401,9 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
     have hF_eq : ∀ B ∈ Set.Icc B1 B2, phiAzimuthal x B = F B := fun B hB ↦
       phiAzimuthal_closed_form (lt_of_lt_of_le hB1_pos hB.1) ⟨hx0, le_trans hB1_le_x.le hB.1⟩
     rw [hF_eq B1 ⟨le_rfl, hle⟩, hF_eq B2 ⟨hle, le_rfl⟩]
-    have hF_deriv : ∀ B ∈ interior (Set.Icc B1 B2),
+    have hF_deriv_all : ∀ B ∈ Set.Ioo B1 B2,
         HasDerivAt F ((1 / Real.pi) * (Real.sqrt (B ^ 2 - x ^ 2) / B)) B := by
       intro B hB
-      rw [interior_Icc] at hB
       have hBpos : 0 < B := lt_trans hB1_pos hB.1
       have hxltB : x < B := lt_trans hB1_le_x hB.1
       have hB2mx2 : 0 < B ^ 2 - x ^ 2 := by nlinarith [hx0, hxltB]
@@ -412,7 +417,7 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
       have hd2 : HasDerivAt (fun b ↦ x * Real.arccos (x / b))
           (x ^ 2 / (B * Real.sqrt (B ^ 2 - x ^ 2))) B := by
         have hdiv : HasDerivAt (fun b ↦ x / b) (-x / B ^ 2) B := by
-          simpa using (hasDerivAt_const B x).div (hasDerivAt_id B) hBpos.ne'
+          simpa using (hasDerivAt_const B x).div (hasDerivAt_id' B) hBpos.ne'
         have hlt1 : x / B < 1 := (div_lt_one hBpos).mpr hxltB
         have hgt_m1 : -1 < x / B := by
           have : 0 ≤ x / B := div_nonneg hx0 hBpos.le
@@ -433,20 +438,22 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
       rw [Real.sq_sqrt hB2mx2.le]
       ring
     have hF_mono : MonotoneOn F (Set.Icc B1 B2) := by
-      refine monotoneOn_of_deriv_nonneg (convex_Icc B1 B2) ?_
-        (fun B hB ↦ (hF_deriv B hB).differentiableAt.differentiableWithinAt)
-        (fun B hB ↦ by
-          rw [(hF_deriv B hB).deriv]
-          rw [interior_Icc] at hB
-          have hBpos : 0 < B := lt_trans hB1_pos hB.1
-          positivity)
-      refine ContinuousOn.mul continuousOn_const ?_
-      refine ContinuousOn.sub
-        (Real.continuous_sqrt.continuousOn.comp
-          ((continuous_pow 2).sub continuous_const).continuousOn (fun _ _ ↦ trivial))
-        (continuousOn_const.mul (Real.continuous_arccos.continuousOn.comp
-          (continuousOn_const.div continuousOn_id (fun B hB ↦ (lt_of_lt_of_le hB1_pos hB.1).ne'))
-          (fun _ _ ↦ trivial)))
+      refine monotoneOn_of_deriv_nonneg (convex_Icc B1 B2) ?_ ?_ ?_
+      · refine ContinuousOn.mul continuousOn_const ?_
+        refine ContinuousOn.sub
+          (Real.continuous_sqrt.continuousOn.comp
+            ((continuous_pow 2).sub continuous_const).continuousOn (fun _ _ ↦ trivial))
+          (continuousOn_const.mul (Real.continuous_arccos.continuousOn.comp
+            (continuousOn_const.div continuousOn_id (fun B hB ↦ (lt_of_lt_of_le hB1_pos hB.1).ne'))
+            (fun _ _ ↦ trivial)))
+      · intro B hB
+        rw [interior_Icc] at hB
+        exact (hF_deriv_all B hB).differentiableAt.differentiableWithinAt
+      · intro B hB
+        rw [interior_Icc] at hB
+        rw [(hF_deriv_all B hB).deriv]
+        have hBpos : 0 < B := lt_trans hB1_pos hB.1
+        positivity
     exact hF_mono ⟨le_rfl, hle⟩ ⟨hle, le_rfl⟩ hle
 
 /-- **Lemma 6.2 (Decomposition and Lower Bound for Φ)** (Section 6.1, Eqs. (6.7)–(6.8)). -/
