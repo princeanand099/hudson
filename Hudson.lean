@@ -5,6 +5,7 @@ Authors: Prince Anand
 -/
 import ChallengeDefs
 import Hudson.Basic
+import Hudson.RotHelpers
 import Hudson.ZeroLocus
 import Hudson.CompactLie
 import Hudson.PiRotation
