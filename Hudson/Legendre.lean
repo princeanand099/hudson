@@ -86,7 +86,7 @@ lemma legendrePoly_recurrence (k : ℕ) :
 
 /-- Laplace integral representation of Legendre polynomials for `u ∈ [-1, 1]`. -/
 lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1) :
-    (((legendrePoly n).eval u : ℝ) : ℂ) =
+    ((legendrePoly n).eval u : ℂ) =
       (1 / (Real.pi : ℂ)) *
         ∫ t in (0 : ℝ)..Real.pi,
           ((u : ℂ) + Complex.I * ((Real.sqrt (1 - u ^ 2) * Real.cos t : ℝ) : ℂ)) ^ n := by
@@ -98,46 +98,49 @@ lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1)
     continuous_const.add (continuous_const.mul (Complex.continuous_ofReal.comp
       (continuous_const.mul Real.continuous_cos)))
   have hw_deriv : ∀ t : ℝ, HasDerivAt w (-Complex.I * ((s * Real.sin t : ℝ) : ℂ)) t := fun t ↦ by
-    have h1 := ((Real.hasDerivAt_cos t).const_mul s).ofReal_comp
-    have h2 := (h1.const_mul Complex.I).const_add (u : ℂ)
-    convert h2 using 1
+    have h1 := ((Real.hasDerivAt_cos t).const_mul s)
+    have h2 := h1.ofReal_comp.const_mul Complex.I
+    have h3 := h2.const_add (u : ℂ)
+    convert h3 using 1
     push_cast; ring
   induction n using Nat.strong_induction_on with
   | h n ih =>
     match n with
     | 0 =>
       simp only [legendrePoly, eval_one, Complex.ofReal_one, pow_zero, intervalIntegral.integral_const,
-        sub_zero, smul_eq_mul, mul_one, one_div]
+        sub_zero, Complex.real_smul, mul_one, one_div]
       exact (inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)).symm
     | 1 =>
       simp only [legendrePoly, eval_X, pow_one]
       have hcos0 : ∫ t in (0 : ℝ)..Real.pi, ((s * Real.cos t : ℝ) : ℂ) = 0 := by
         have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
           (f := fun t : ℝ ↦ ((s * Real.sin t : ℝ) : ℂ))
-          (fun t _ ↦ ((Real.hasDerivAt_sin t).const_mul s).ofReal_comp)
+          (fun t _ ↦ by
+            exact ((Real.hasDerivAt_sin t).const_mul s).ofReal_comp)
           ((Complex.continuous_ofReal.comp (continuous_const.mul Real.continuous_cos)).intervalIntegrable 0 Real.pi)
         rw [hftc]; simp [Real.sin_pi, Real.sin_zero]
       have hadd := intervalIntegral.integral_add
-        ((continuous_const : Continuous (fun _ : ℝ ↦ (u : ℂ))).intervalIntegrable 0 Real.pi)
+        (continuous_const.intervalIntegrable (a := (0 : ℝ)) (b := Real.pi) (f := fun _ ↦ (u : ℂ)))
         ((continuous_const.mul (Complex.continuous_ofReal.comp
           (continuous_const.mul Real.continuous_cos))).intervalIntegrable 0 Real.pi)
       change (u : ℂ) = (1 / (Real.pi : ℂ)) * ∫ t in (0 : ℝ)..Real.pi, ((u : ℂ) + Complex.I * ((s * Real.cos t : ℝ) : ℂ))
       rw [hadd, intervalIntegral.integral_const_mul, hcos0, mul_zero, add_zero,
-        intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+        intervalIntegral.integral_const, sub_zero, Complex.real_smul]
       have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       field_simp [hpi]
     | k + 2 =>
       have hrec := congr_arg (fun p : ℝ[X] ↦ ((p.eval u : ℝ) : ℂ)) (legendrePoly_recurrence k)
       simp only [eval_sub, eval_mul, eval_C, eval_X, Complex.ofReal_sub, Complex.ofReal_mul] at hrec
       rw [ih (k + 1) (by omega), ih k (by omega)] at hrec
+      -- IBP: `∫_0^π ((k+2) w^{k+2} - (2k+3) u w^{k+1} + (k+1) w^k) = 0`.
       have hderiv_ibp : ∀ t : ℝ,
           HasDerivAt (fun r ↦ Complex.I * (s : ℂ) * ((Real.sin r : ℂ) * w r ^ (k + 1)))
             (((k + 2 : ℝ) : ℂ) * w t ^ (k + 2) -
               ((2 * (k + 1 : ℝ) + 1 : ℝ) : ℂ) * (u : ℂ) * w t ^ (k + 1) +
               ((k + 1 : ℝ) : ℂ) * w t ^ k) t := by
         intro t
-        have hd_sin : HasDerivAt (fun r : ℝ ↦ (Real.sin r : ℂ)) (Real.cos t : ℂ) t :=
-          (Real.hasDerivAt_sin t).ofReal_comp
+        have hd_sin : HasDerivAt (fun r : ℝ ↦ (Real.sin r : ℂ)) (Real.cos t : ℂ) t := by
+          exact (Real.hasDerivAt_sin t).ofReal_comp
         have hd_wp : HasDerivAt (fun r : ℝ ↦ w r ^ (k + 1))
             (((k + 1 : ℕ) : ℂ) * w t ^ k * (-Complex.I * ((s * Real.sin t : ℝ) : ℂ))) t :=
           (hw_deriv t).pow (k + 1)
@@ -152,7 +155,7 @@ lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1)
         have hpow1 : w t ^ (k + 1) = w t ^ k * w t := pow_succ (w t) k
         have hpow2 : w t ^ (k + 2) = w t ^ k * w t * w t := by rw [pow_succ, pow_succ]
         rw [hpow2, hpow1, hw_def]
-        push_cast
+        simp only [Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_natCast, Complex.ofReal_ofNat]
         linear_combination
           (w t ^ k * ((k + 1 : ℂ) * (s : ℂ) ^ 2 * (Real.sin t : ℂ) ^ 2 -
             ((k + 2 : ℂ) * (s : ℂ) ^ 2 * (Real.cos t : ℂ) ^ 2))) * hI2 +
@@ -208,7 +211,7 @@ lemma legendrePoly_abs_le_one (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ)
   have hnorm_le := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := Real.pi)
     (C := 1) (fun t _ ↦ hw_le t)
   rw [sub_zero, abs_of_pos Real.pi_pos, one_mul] at hnorm_le
-  have hnorm_eq : |(legendrePoly n).eval u| = ‖(((legendrePoly n).eval u : ℝ) : ℂ)‖ := by
+  have hnorm_eq : |(legendrePoly n).eval u| = ‖((legendrePoly n).eval u : ℂ)‖ := by
     rw [Complex.norm_real, Real.norm_eq_abs]
   rw [hnorm_eq, hlap, norm_mul, norm_div, norm_one, Complex.norm_real, Real.norm_eq_abs,
     abs_of_pos Real.pi_pos, one_div]
@@ -250,7 +253,7 @@ lemma legendrePoly_deriv_recurrence (n : ℕ) :
       have hcast1 : C (2 * (k + 1 : ℝ) + 1) = C ((k + 2 : ℝ)) + C ((k + 1 : ℝ)) := by
         rw [← map_add]; congr 1; ring
       linear_combination C ((k + 2 : ℝ)) * X * hstep1 - C ((k + 2 : ℝ)) * h1mX2 -
-        C ((k + 2 : ℝ)) * hrec - C ((k + 2 : ℝ)) * X * legendrePoly (k + 1) * hcast1
+        C ((k + 2 : ℝ)) * hrec + C ((k + 2 : ℝ)) * X * legendrePoly (k + 1) * hcast1
     have hstep2 : X * derivative (legendrePoly (k + 2)) - derivative (legendrePoly (k + 1)) =
         C ((k + 2 : ℝ)) * legendrePoly (k + 2) := mul_left_cancel₀ hc_ne h2
     have hcast : ((k + 1 + 1 : ℝ)) = (k + 2 : ℝ) := by ring
@@ -283,9 +286,9 @@ lemma legendrePoly_orthog {m n : ℕ} (hne : m ≠ n) :
     have hQn := legendrePoly_ode n
     have hF1 : F = ((1 - X ^ 2) * derivative P) * Q - P * ((1 - X ^ 2) * derivative Q) := by
       dsimp [F]; ring
-    rw [hF1, derivative_sub,
-      derivative_mul (p := (1 - X ^ 2) * derivative P) (q := Q),
-      derivative_mul (p := P) (q := (1 - X ^ 2) * derivative Q), hPm, hQn, map_sub]
+    rw [hF1, derivative_sub, derivative_mul (f := (1 - X ^ 2) * derivative P) (g := Q),
+      derivative_mul (f := P) (g := (1 - X ^ 2) * derivative Q), hPm, hQn]
+    rw [map_sub]
     ring
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (f := fun u : ℝ ↦ F.eval u)
@@ -310,8 +313,9 @@ lemma legendrePoly_norm_sq (n : ℕ) :
     ∫ u in (-1 : ℝ)..1, (legendrePoly n).eval u * (legendrePoly n).eval u = 2 / (2 * (n : ℝ) + 1) := by
   induction n with
   | zero =>
-    simp [legendrePoly]; norm_num
+    simp [legendrePoly]
   | succ k ih =>
+    -- Use `X * P_k = ((k+1)/(2k+1)) P_{k+1} + (k/(2k+1)) P_{k-1}` and orthogonality.
     have h2k1 : (2 * (k : ℝ) + 1) ≠ 0 := by positivity
     have h2k3 : (2 * (k : ℝ) + 3) ≠ 0 := by positivity
     have hk1 : ((k : ℝ) + 1) ≠ 0 := by positivity
@@ -336,17 +340,9 @@ lemma legendrePoly_norm_sq (n : ℕ) :
             ((m + 1 : ℝ) / (2 * (m + 1 : ℝ) + 1)) * ((legendrePoly m).eval u * (legendrePoly (m + 2)).eval u) := fun u ↦ by
           rw [hX u]; ring
         simp_rw [hcongr]
-        have hi1 : IntervalIntegrable
-            (fun u : ℝ ↦ ((m + 2 : ℝ) / (2 * (m + 1 : ℝ) + 1)) *
-              ((legendrePoly (m + 2)).eval u * (legendrePoly (m + 2)).eval u))
-            MeasureTheory.volume (-1) 1 :=
-          (continuous_const.mul ((legendrePoly (m + 2)).continuous.mul (legendrePoly (m + 2)).continuous)).intervalIntegrable _ _
-        have hi2 : IntervalIntegrable
-            (fun u : ℝ ↦ ((m + 1 : ℝ) / (2 * (m + 1 : ℝ) + 1)) *
-              ((legendrePoly m).eval u * (legendrePoly (m + 2)).eval u))
-            MeasureTheory.volume (-1) 1 :=
-          (continuous_const.mul ((legendrePoly m).continuous.mul (legendrePoly (m + 2)).continuous)).intervalIntegrable _ _
-        rw [intervalIntegral.integral_add hi1 hi2,
+        rw [intervalIntegral.integral_add
+          ((continuous_const.mul ((legendrePoly (m + 2)).continuous.mul (legendrePoly (m + 2)).continuous)).intervalIntegrable _ _)
+          ((continuous_const.mul ((legendrePoly m).continuous.mul (legendrePoly (m + 2)).continuous)).intervalIntegrable _ _),
           intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
           legendrePoly_orthog (by omega : m ≠ m + 2), mul_zero, add_zero]
         push_cast; ring
@@ -367,17 +363,9 @@ lemma legendrePoly_norm_sq (n : ℕ) :
           ((k + 1 : ℝ) / (2 * (k + 1 : ℝ) + 1)) * ((legendrePoly k).eval u * (legendrePoly k).eval u) := fun u ↦ by
         have := hX u; linear_combination (legendrePoly k).eval u * this
       simp_rw [hcongr]
-      have hi1 : IntervalIntegrable
-          (fun u : ℝ ↦ ((k + 2 : ℝ) / (2 * (k + 1 : ℝ) + 1)) *
-            ((legendrePoly k).eval u * (legendrePoly (k + 2)).eval u))
-          MeasureTheory.volume (-1) 1 :=
-        (continuous_const.mul ((legendrePoly k).continuous.mul (legendrePoly (k + 2)).continuous)).intervalIntegrable _ _
-      have hi2 : IntervalIntegrable
-          (fun u : ℝ ↦ ((k + 1 : ℝ) / (2 * (k + 1 : ℝ) + 1)) *
-            ((legendrePoly k).eval u * (legendrePoly k).eval u))
-          MeasureTheory.volume (-1) 1 :=
-        (continuous_const.mul ((legendrePoly k).continuous.mul (legendrePoly k).continuous)).intervalIntegrable _ _
-      rw [intervalIntegral.integral_add hi1 hi2,
+      rw [intervalIntegral.integral_add
+        ((continuous_const.mul ((legendrePoly k).continuous.mul (legendrePoly (k + 2)).continuous)).intervalIntegrable _ _)
+        ((continuous_const.mul ((legendrePoly k).continuous.mul (legendrePoly k).continuous)).intervalIntegrable _ _),
         intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
         legendrePoly_orthog (by omega : k ≠ k + 2), mul_zero, zero_add]
       ring
@@ -398,18 +386,16 @@ lemma exists_legendre_expansion (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) 
   | zero =>
     have hq0 : q = C (q.coeff 0) := eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero hq)
     refine ⟨fun _ ↦ q.coeff 0, ?_⟩
-    rw [Fin.sum_univ_one]
-    simp only [Fin.val_zero, legendrePoly, Polynomial.map_one, mul_one]
-    exact hq0
+    simp [legendrePoly, hq0]
   | succ m ih =>
     obtain ⟨hd, hlc⟩ := legendrePoly_natDegree_and_lc (m + 1)
     let Pm1 : ℂ[X] := (legendrePoly (m + 1)).map (algebraMap ℝ ℂ)
     have hPm1_deg : Pm1.natDegree = m + 1 := by
       rw [natDegree_map_eq_of_injective (RingHom.injective (algebraMap ℝ ℂ)), hd]
     have hPm1_lc : Pm1.coeff (m + 1) = ((legendrePoly (m + 1)).leadingCoeff : ℂ) := by
-      dsimp [Pm1]
-      rw [coeff_map, ← hd, leadingCoeff]
-      rfl
+      have h1 : (legendrePoly (m + 1)).coeff (m + 1) = (legendrePoly (m + 1)).leadingCoeff := by
+        rw [leadingCoeff, hd]
+      simp [Pm1, coeff_map, h1]
     have hlc_ne : ((legendrePoly (m + 1)).leadingCoeff : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hlc.ne'
     let a : ℂ := q.coeff (m + 1) / ((legendrePoly (m + 1)).leadingCoeff : ℂ)
     let r : ℂ[X] := q - C a * Pm1
@@ -432,35 +418,22 @@ lemma exists_legendre_expansion (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) 
     dsimp [r, Pm1]
     ring
 
-lemma eval_map_ofReal (p : ℝ[X]) (u : ℝ) :
-    (p.map (algebraMap ℝ ℂ)).eval (u : ℂ) = ((p.eval u : ℝ) : ℂ) := by
-  induction p using Polynomial.induction_on' with
-  | add p q ihp ihq => simp [Polynomial.map_add, eval_add, ihp, ihq]
-  | monomial n a => simp [Polynomial.map_monomial, eval_monomial]
-
-lemma sum_odd_fin (N : ℕ) : ∑ l : Fin (N + 1), (2 * (l.val : ℝ) + 1) = ((N : ℝ) + 1) ^ 2 := by
-  induction N with
-  | zero => simp
-  | succ k ih =>
-    rw [Fin.sum_univ_castSucc]
-    simp only [Fin.val_castSucc, Fin.val_last]
-    rw [ih]; push_cast; ring
-
 /-- **1D Legendre Nikolskii Inequality**: for every `q ∈ ℂ[X]` of degree `≤ M`,
 `‖q.eval 1‖ ≤ (M + 1)² * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖)`. -/
 theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
     ‖q.eval 1‖ ≤ ((M : ℝ) + 1) ^ 2 * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖) := by
   obtain ⟨c, hc⟩ := exists_legendre_expansion M q hq
+  -- Extract `c l` via orthogonality: `c l = ((2l+1)/2) * ∫_{-1}^1 q(u) P_l(u) du`.
   have hc_formula : ∀ l : Fin (M + 1),
       c l = (((2 * (l.val : ℝ) + 1) / 2 : ℝ) : ℂ) *
-        ∫ u in (-1 : ℝ)..1, q.eval (u : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) := by
+        ∫ u in (-1 : ℝ)..1, q.eval (u : ℂ) * ((legendrePoly l.val).eval u : ℂ) := by
     intro l
-    have heval : ∀ u : ℝ, q.eval (u : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) =
+    have heval : ∀ u : ℝ, q.eval (u : ℂ) * ((legendrePoly l.val).eval u : ℂ) =
         ∑ k : Fin (M + 1), c k * (((legendrePoly k.val).eval u * (legendrePoly l.val).eval u : ℝ) : ℂ) := by
       intro u
       rw [hc, eval_finset_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [eval_mul, eval_C, eval_map_ofReal]
+      rw [eval_mul, eval_C, eval_map, ← aeval_def, Polynomial.aeval_ofReal_eq_eval]
       push_cast; ring
     simp_rw [heval]
     rw [intervalIntegral.integral_finset_sum (fun k _ ↦
@@ -471,32 +444,26 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
           if k = l then c l * ((2 / (2 * (l.val : ℝ) + 1) : ℝ) : ℂ) else 0 := by
       intro k
       rw [intervalIntegral.integral_const_mul]
-      have hi : IntervalIntegrable
-          (fun u : ℝ ↦ (legendrePoly k.val).eval u * (legendrePoly l.val).eval u)
-          MeasureTheory.volume (-1) 1 :=
-        ((legendrePoly k.val).continuous.mul (legendrePoly l.val).continuous).intervalIntegrable (-1) 1
-      have hcomm := Complex.ofRealCLM.intervalIntegral_comp_comm hi
+      have hcomm := Complex.ofRealCLM.intervalIntegral_comp_comm
+        (((legendrePoly k.val).continuous.mul (legendrePoly l.val).continuous).intervalIntegrable
+          (μ := MeasureTheory.volume) (-1) 1)
       simp only [Complex.ofRealCLM_apply] at hcomm
-      rw [hcomm]
+      rw [← hcomm]
       by_cases hkl : k = l
       · subst hkl; rw [if_pos rfl, legendrePoly_norm_sq]
       · rw [if_neg hkl, legendrePoly_orthog (Fin.val_ne_of_ne hkl), Complex.ofReal_zero, mul_zero]
     simp_rw [hterm]
     rw [Finset.sum_ite_eq' Finset.univ l, if_pos (Finset.mem_univ l)]
-    have hne : (2 * (l.val : ℂ) + 1) ≠ 0 := by
-      exact_mod_cast (by positivity : (2 * (l.val : ℝ) + 1) ≠ 0)
-    push_cast
-    calc c l = c l * ((2 * (l.val : ℂ) + 1) / (2 * (l.val : ℂ) + 1)) := by
-            rw [div_self hne, mul_one]
-      _ = (2 * (l.val : ℂ) + 1) / 2 * (c l * (2 / (2 * (l.val : ℂ) + 1))) := by ring
+    have hne : ((2 * (l.val : ℝ) + 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
+    push_cast; field_simp [hne]
   have hc_bound : ∀ l : Fin (M + 1),
       ‖c l‖ ≤ (2 * (l.val : ℝ) + 1) * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖) := by
     intro l
     rw [hc_formula l, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    have hmono : ‖∫ u in (-1 : ℝ)..1, q.eval (u : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ)‖ ≤
+    have hmono : ‖∫ u in (-1 : ℝ)..1, q.eval (u : ℂ) * ((legendrePoly l.val).eval u : ℂ)‖ ≤
         ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖ := by
-      have h1 := intervalIntegral.norm_integral_le_integral_norm (a := (-1 : ℝ)) (b := 1)
-        (f := fun u : ℝ ↦ q.eval (u : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ)) (by norm_num)
+      have h1 := intervalIntegral.norm_integral_le_integral_norm (μ := MeasureTheory.volume) (a := (-1 : ℝ)) (b := 1)
+        (f := fun u : ℝ ↦ q.eval (u : ℂ) * ((legendrePoly l.val).eval u : ℂ)) (by norm_num)
       refine h1.trans (intervalIntegral.integral_mono_on (by norm_num)
         (((q.continuous.comp Complex.continuous_ofReal).mul
           (Complex.continuous_ofReal.comp (legendrePoly l.val).continuous)).norm.intervalIntegrable (-1) 1)
@@ -505,15 +472,22 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
       rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
       exact mul_le_of_le_one_right (norm_nonneg _) (legendrePoly_abs_le_one l.val hu)
     have hpos : 0 ≤ (2 * (l.val : ℝ) + 1) / 2 := by positivity
-    calc (2 * (l.val : ℝ) + 1) / 2 * ‖∫ u in (-1 : ℝ)..1, q.eval (u : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ)‖
+    calc (2 * (l.val : ℝ) + 1) / 2 * ‖∫ u in (-1 : ℝ)..1, q.eval (u : ℂ) * ((legendrePoly l.val).eval u : ℂ)‖
         ≤ (2 * (l.val : ℝ) + 1) / 2 * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖ :=
           mul_le_mul_of_nonneg_left hmono hpos
       _ = (2 * (l.val : ℝ) + 1) * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖) := by ring
   have hq1 : q.eval 1 = ∑ l : Fin (M + 1), c l := by
     rw [hc, eval_finset_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [eval_mul, eval_C, show (1 : ℂ) = ((1 : ℝ) : ℂ) by norm_num,
-      eval_map_ofReal, legendrePoly_eval_one, Complex.ofReal_one, mul_one]
+    rw [eval_mul, eval_C, eval_map, show (1 : ℂ) = ((1 : ℝ) : ℂ) by norm_num,
+      ← aeval_def, Polynomial.aeval_ofReal_eq_eval, legendrePoly_eval_one, Complex.ofReal_one, mul_one]
+  have hsum_odd : ∑ l : Fin (M + 1), (2 * (l.val : ℝ) + 1) = ((M : ℝ) + 1) ^ 2 := by
+    induction M with
+    | zero => simp
+    | succ k ih =>
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih]; push_cast; ring
   rw [hq1]
   calc ‖∑ l : Fin (M + 1), c l‖
       ≤ ∑ l : Fin (M + 1), ‖c l‖ := norm_sum_le _ _
@@ -521,6 +495,6 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
         Finset.sum_le_sum fun l _ ↦ hc_bound l
     _ = (∑ l : Fin (M + 1), (2 * (l.val : ℝ) + 1)) * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖) := by
         rw [← Finset.sum_mul]
-    _ = ((M : ℝ) + 1) ^ 2 * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖) := by rw [sum_odd_fin]
+    _ = ((M : ℝ) + 1) ^ 2 * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖) := by rw [hsum_odd]
 
 end Hudson
