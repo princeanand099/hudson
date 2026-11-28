@@ -16,7 +16,7 @@ It is intentionally immutable once locked: downstream proofs must prove the exac
 in `comparator/Challenge.lean` against these definitions without altering them.
 -/
 
-open scoped Matrix ComplexConjugate BigOperators
+open scoped Matrix ComplexConjugate BigOperators ComplexOrder
 open scoped Matrix.Norms.L2Operator
 
 namespace Hudson
@@ -106,19 +106,28 @@ lemma norm_rodriguesVec (a : Sphere2) (θ : ℝ) (n : Sphere2) :
           (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 1) ^ 2 +
       (Real.cos θ * n.1 2 + Real.sin θ * (a.1 0 * n.1 1 - a.1 1 * n.1 0) +
           (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 2) ^ 2 = 1
-    nlinarith [sq_nonneg (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2),
-      mul_self_nonneg (Real.cos θ), ha, hn, hsc,
-      show (Real.cos θ * n.1 0 + Real.sin θ * (a.1 1 * n.1 2 - a.1 2 * n.1 1) +
+    have hring :
+        (Real.cos θ * n.1 0 + Real.sin θ * (a.1 1 * n.1 2 - a.1 2 * n.1 1) +
             (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 0) ^ 2 +
-          (Real.cos θ * n.1 1 + Real.sin θ * (a.1 2 * n.1 0 - a.1 0 * n.1 2) +
+        (Real.cos θ * n.1 1 + Real.sin θ * (a.1 2 * n.1 0 - a.1 0 * n.1 2) +
             (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 1) ^ 2 +
-          (Real.cos θ * n.1 2 + Real.sin θ * (a.1 0 * n.1 1 - a.1 1 * n.1 0) +
+        (Real.cos θ * n.1 2 + Real.sin θ * (a.1 0 * n.1 1 - a.1 1 * n.1 0) +
             (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 2) ^ 2 =
-          (Real.cos θ ^ 2 + Real.sin θ ^ 2 * (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2)) *
-            (n.1 0 ^ 2 + n.1 1 ^ 2 + n.1 2 ^ 2) +
-          ((1 - Real.cos θ) ^ 2 * (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2) +
-            2 * Real.cos θ * (1 - Real.cos θ) - Real.sin θ ^ 2) *
-            (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) ^ 2 by ring]
+        (Real.cos θ ^ 2 + Real.sin θ ^ 2 * (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2)) *
+          (n.1 0 ^ 2 + n.1 1 ^ 2 + n.1 2 ^ 2) +
+        ((1 - Real.cos θ) ^ 2 * (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2) +
+          2 * Real.cos θ * (1 - Real.cos θ) - Real.sin θ ^ 2) *
+          (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) ^ 2 := by ring
+    rw [hring, ha, hn]
+    have h2 :
+        (1 - Real.cos θ) ^ 2 * 1 + 2 * Real.cos θ * (1 - Real.cos θ) - Real.sin θ ^ 2 =
+        1 - (Real.cos θ ^ 2 + Real.sin θ ^ 2) := by ring
+    rw [h2, hsc]
+    calc
+      (Real.cos θ ^ 2 + Real.sin θ ^ 2 * 1) * 1 +
+          (1 - 1) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) ^ 2
+        = Real.cos θ ^ 2 + Real.sin θ ^ 2 := by ring
+      _ = 1 := hsc
   nlinarith
 
 /-- Rodrigues rotation acting on `S²`. -/
@@ -200,7 +209,7 @@ noncomputable def spinDotJ (twoJ : ℕ) (a : Vec3) : SpinOp twoJ :=
 
 /-- Unitary spin rotation `e^{-i θ (a · J)}`. -/
 noncomputable def spinRot (twoJ : ℕ) (a : Vec3) (θ : ℝ) : SpinOp twoJ :=
-  NormedSpace.exp ℂ ((-Complex.I * (θ : ℂ)) • spinDotJ twoJ a)
+  NormedSpace.exp ((-Complex.I * (θ : ℂ)) • spinDotJ twoJ a)
 
 /-- Unitary π-rotation `R_a(π) = e^{-i π (a · J)}` about unit axis `a ∈ S²`. -/
 noncomputable def spinPiRot (twoJ : ℕ) (a : Sphere2) : SpinOp twoJ :=
