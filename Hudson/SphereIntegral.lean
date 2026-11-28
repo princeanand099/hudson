@@ -21,7 +21,43 @@ open MeasureTheory
 
 namespace Hudson
 
-/-! ### 1. Continuity of `spherePtS2` and `rodriguesS2` -/
+/-! ### 1. Continuity of Parametric Interval Integrals, `spherePtS2`, and `rodriguesS2` -/
+
+/-- Continuity of `u ↦ ∫ φ in a..b, F u φ` for any jointly continuous `F : ℝ → ℝ → ℝ`. -/
+lemma continuous_intervalIntegral_of_continuous {a b : ℝ} (hab : a ≤ b)
+    {F : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F)) :
+    Continuous (fun u : ℝ ↦ ∫ φ in a..b, F u φ) := by
+  rw [Metric.continuous_iff]
+  intro u0 ε hε
+  have huc : UniformContinuousOn (Function.uncurry F) (Set.Icc (u0 - 1) (u0 + 1) ×ˢ Set.Icc a b) :=
+    (isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hF.continuousOn
+  rw [Metric.uniformContinuousOn_iff] at huc
+  have hba_pos : 0 < b - a + 1 := by linarith
+  obtain ⟨δ, hδ_pos, hδ⟩ := huc (ε / (b - a + 1)) (div_pos hε hba_pos)
+  refine ⟨min δ 1, lt_min hδ_pos zero_lt_one, fun u hu ↦ ?_⟩
+  rw [Real.dist_eq] at hu ⊢
+  have hu_mem : u ∈ Set.Icc (u0 - 1) (u0 + 1) := by
+    have := abs_lt.mp (lt_of_lt_of_le hu (min_le_right _ _)); constructor <;> linarith
+  have hu0_mem : u0 ∈ Set.Icc (u0 - 1) (u0 + 1) := ⟨by linarith, by linarith⟩
+  have hsub : (∫ φ in a..b, F u φ) - (∫ φ in a..b, F u0 φ) = ∫ φ in a..b, (F u φ - F u0 φ) :=
+    (intervalIntegral.integral_sub
+      ((hF.comp (continuous_const.prodMk continuous_id)).intervalIntegrable a b)
+      ((hF.comp (continuous_const.prodMk continuous_id)).intervalIntegrable a b)).symm
+  rw [hsub]
+  have hle := intervalIntegral.norm_integral_le_of_norm_le_const (C := ε / (b - a + 1))
+    (f := fun φ ↦ F u φ - F u0 φ) (fun φ hφ ↦ ?_)
+  · rw [Real.norm_eq_abs] at hle
+    rw [abs_of_nonneg (sub_nonneg.mpr hab)] at hle
+    have h1 : ε / (b - a + 1) * (b - a) < ε := by
+      rw [div_mul_eq_mul_div, div_lt_iff₀ hba_pos]; nlinarith
+    linarith
+  · rw [Set.uIoc_of_le hab] at hφ
+    have hφ_mem : φ ∈ Set.Icc a b := ⟨hφ.1.le, hφ.2⟩
+    have hdist : dist (u, φ) (u0, φ) < δ := by
+      rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]
+      exact lt_of_lt_of_le hu (min_le_left _ _)
+    have hfd := hδ (u, φ) ⟨hu_mem, hφ_mem⟩ (u0, φ) ⟨hu0_mem, hφ_mem⟩ hdist
+    simpa [Function.uncurry, Real.dist_eq, Real.norm_eq_abs] using hfd.le
 
 lemma continuous_spherePtS2 : Continuous (fun q : ℝ × ℝ ↦ spherePtS2 q.1 q.2) := by
   refine Continuous.subtype_mk ?_ _
@@ -202,9 +238,7 @@ lemma injOn_sphereBallMap : Set.InjOn sphereBallMap sphereBallBox := by
   obtain ⟨k, hk⟩ := hexp
   have hk_real : p 2 - q 2 = (k : ℝ) * (2 * Real.pi) := by
     have him := congr_arg Complex.im hk
-    simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      mul_one, mul_zero, add_zero, Complex.intCast_re, Complex.intCast_im, Complex.ofNat_re,
-      Complex.ofNat_im, zero_mul, sub_zero] at him
+    simp at him
     linarith
   have hk0 : k = 0 := by
     have hlt : -(2 * Real.pi) < p 2 - q 2 := by linarith [hp.2.2.1, hq.2.2.2]
@@ -259,14 +293,14 @@ lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
     HasFDerivAt sphereBallMap (sphereBallFDeriv p) p := by
   have h1u : 0 < 1 - p 1 ^ 2 := by nlinarith [hp.2.1.1, hp.2.1.2]
   have hs_pos : 0 < Real.sqrt (1 - p 1 ^ 2) := Real.sqrt_pos.mpr h1u
-  have h0 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 0)
-      (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)) p := hasFDerivAt_apply (0 : Fin 3) p
-  have h1 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 1)
-      (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)) p := hasFDerivAt_apply (1 : Fin 3) p
-  have h2 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 2)
-      (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p := hasFDerivAt_apply (2 : Fin 3) p
+  let proj0 : (Fin 3 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)
+  let proj1 : (Fin 3 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)
+  let proj2 : (Fin 3 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)
+  have h0 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 0) proj0 p := hasFDerivAt_apply (0 : Fin 3) p
+  have h1 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 1) proj1 p := hasFDerivAt_apply (1 : Fin 3) p
+  have h2 : HasFDerivAt (fun q : Fin 3 → ℝ ↦ q 2) proj2 p := hasFDerivAt_apply (2 : Fin 3) p
   have hsqrt : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.sqrt (1 - q 1 ^ 2))
-      ((-p 1 / Real.sqrt (1 - p 1 ^ 2)) • ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)) p := by
+      ((-p 1 / Real.sqrt (1 - p 1 ^ 2)) • proj1) p := by
     have hd : HasDerivAt (fun u : ℝ ↦ Real.sqrt (1 - u ^ 2))
         (-p 1 / Real.sqrt (1 - p 1 ^ 2)) (p 1) := by
       have hsub : HasDerivAt (fun u : ℝ ↦ 1 - u ^ 2) (-2 * p 1) (p 1) := by
@@ -275,18 +309,27 @@ lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
       have hrt := hsub.sqrt h1u.ne'
       convert hrt using 1; field_simp [hs_pos.ne']
     have hcomp := hd.hasFDerivAt.comp p h1
-    convert hcomp using 1
-    ext v; simp [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]; ring
+    have hdeq : (ContinuousLinearMap.toSpanSingleton ℝ (-p 1 / Real.sqrt (1 - p 1 ^ 2))).comp proj1 =
+        (-p 1 / Real.sqrt (1 - p 1 ^ 2)) • proj1 := by
+      ext v; simp [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]; ring
+    rw [hdeq] at hcomp
+    exact hcomp
   have hcos : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.cos (q 2))
-      ((-Real.sin (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p := by
+      ((-Real.sin (p 2)) • proj2) p := by
     have hcomp := (Real.hasDerivAt_cos (p 2)).hasFDerivAt.comp p h2
-    convert hcomp using 1
-    ext v; simp [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]; ring
+    have hdeq : (ContinuousLinearMap.toSpanSingleton ℝ (-Real.sin (p 2))).comp proj2 =
+        (-Real.sin (p 2)) • proj2 := by
+      ext v; simp [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]; ring
+    rw [hdeq] at hcomp
+    exact hcomp
   have hsin : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.sin (q 2))
-      ((Real.cos (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p := by
+      ((Real.cos (p 2)) • proj2) p := by
     have hcomp := (Real.hasDerivAt_sin (p 2)).hasFDerivAt.comp p h2
-    convert hcomp using 1
-    ext v; simp [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]; ring
+    have hdeq : (ContinuousLinearMap.toSpanSingleton ℝ (Real.cos (p 2))).comp proj2 =
+        (Real.cos (p 2)) • proj2 := by
+      ext v; simp [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]; ring
+    rw [hdeq] at hcomp
+    exact hcomp
   have hc0 := (h0.mul hsqrt).mul hcos
   have hc1 := (h0.mul hsqrt).mul hsin
   have hc2 := h0.mul h1
@@ -301,13 +344,14 @@ lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
         funext q; simp [sphereBallMap]
       have hdeq : f' (0 : Fin 3) =
           (((fun q : Fin 3 → ℝ ↦ q 0) * fun q : Fin 3 → ℝ ↦ Real.sqrt (1 - q 1 ^ 2)) p •
-              (-Real.sin (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3) +
+              (-Real.sin (p 2)) • proj2 +
             Real.cos (p 2) •
-              (p 0 • (-p 1 / Real.sqrt (1 - p 1 ^ 2)) • ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3) +
-                Real.sqrt (1 - p 1 ^ 2) • ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3))) := by
+              (p 0 • (-p 1 / Real.sqrt (1 - p 1 ^ 2)) • proj1 +
+                Real.sqrt (1 - p 1 ^ 2) • proj0)) := by
         ext v
-        simp only [f', ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-          ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, Pi.mul_apply, smul_eq_mul,
+        simp only [f', proj0, proj1, proj2, ContinuousLinearMap.comp_apply,
+          ContinuousLinearMap.proj_apply, ContinuousLinearMap.add_apply,
+          ContinuousLinearMap.smul_apply, Pi.mul_apply, smul_eq_mul,
           sphereBallFDeriv, LinearMap.coe_toContinuousLinearMap']
         rw [Matrix.toLin'_apply]
         simp only [sphereBallJacMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
@@ -322,13 +366,14 @@ lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
         funext q; simp [sphereBallMap]
       have hdeq : f' (1 : Fin 3) =
           (((fun q : Fin 3 → ℝ ↦ q 0) * fun q : Fin 3 → ℝ ↦ Real.sqrt (1 - q 1 ^ 2)) p •
-              (Real.cos (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3) +
+              (Real.cos (p 2)) • proj2 +
             Real.sin (p 2) •
-              (p 0 • (-p 1 / Real.sqrt (1 - p 1 ^ 2)) • ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3) +
-                Real.sqrt (1 - p 1 ^ 2) • ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3))) := by
+              (p 0 • (-p 1 / Real.sqrt (1 - p 1 ^ 2)) • proj1 +
+                Real.sqrt (1 - p 1 ^ 2) • proj0)) := by
         ext v
-        simp only [f', ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-          ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, Pi.mul_apply, smul_eq_mul,
+        simp only [f', proj0, proj1, proj2, ContinuousLinearMap.comp_apply,
+          ContinuousLinearMap.proj_apply, ContinuousLinearMap.add_apply,
+          ContinuousLinearMap.smul_apply, Pi.mul_apply, smul_eq_mul,
           sphereBallFDeriv, LinearMap.coe_toContinuousLinearMap']
         rw [Matrix.toLin'_apply]
         simp only [sphereBallJacMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
@@ -340,12 +385,11 @@ lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
     · have hfeq : (fun q : Fin 3 → ℝ ↦ sphereBallMap q (2 : Fin 3)) =
           (fun q : Fin 3 → ℝ ↦ q 0) * fun q : Fin 3 → ℝ ↦ q 1 := by
         funext q; simp [sphereBallMap]
-      have hdeq : f' (2 : Fin 3) =
-          p 0 • ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3) +
-            p 1 • ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3) := by
+      have hdeq : f' (2 : Fin 3) = p 0 • proj1 + p 1 • proj0 := by
         ext v
-        simp only [f', ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-          ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
+        simp only [f', proj0, proj1, ContinuousLinearMap.comp_apply,
+          ContinuousLinearMap.proj_apply, ContinuousLinearMap.add_apply,
+          ContinuousLinearMap.smul_apply, smul_eq_mul,
           sphereBallFDeriv, LinearMap.coe_toContinuousLinearMap']
         rw [Matrix.toLin'_apply]
         simp only [sphereBallJacMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
@@ -569,7 +613,6 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
   rw [hr2]
   unfold sphereNormIntegral
   field_simp [Real.pi_ne_zero]
-  ring
 
 /-- `SO(3)`-invariance of `sphereNormIntegral`. -/
 theorem sphereNormIntegral_rodriguesS2 (a : Sphere2) (θ : ℝ)
@@ -657,16 +700,10 @@ theorem sphereMuIntegralC_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
       apply Complex.ext
       · simp [Complex.reCLM_apply] at hre_eq ⊢; exact hre_eq.symm
       · simp [Complex.imCLM_apply] at him_eq ⊢; exact him_eq.symm
-    have hre_unc : Continuous (Function.uncurry (fun (u : ℝ) (φ : ℝ) ↦ (G (spherePtS2 u φ)).re)) :=
-      Complex.continuous_re.comp hpt_cont
-    have him_unc : Continuous (Function.uncurry (fun (u : ℝ) (φ : ℝ) ↦ (G (spherePtS2 u φ)).im)) :=
-      Complex.continuous_im.comp hpt_cont
     have houter_re : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).re) :=
-      intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (μ := (volume : Measure ℝ)) hre_unc 0 (2 * Real.pi)
+      continuous_intervalIntegral_of_continuous (by positivity) (Complex.continuous_re.comp hpt_cont)
     have houter_im : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).im) :=
-      intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (μ := (volume : Measure ℝ)) him_unc 0 (2 * Real.pi)
+      continuous_intervalIntegral_of_continuous (by positivity) (Complex.continuous_im.comp hpt_cont)
     unfold sphereMuIntegralC sphereNormIntegral
     simp_rw [hinner]
     have hi1 : IntervalIntegrable
