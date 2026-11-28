@@ -120,7 +120,9 @@ lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1)
           ((Complex.continuous_ofReal.comp (continuous_const.mul Real.continuous_cos)).intervalIntegrable 0 Real.pi)
         rw [hftc]; simp [Real.sin_pi, Real.sin_zero]
       have hadd := intervalIntegral.integral_add
-        (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) 0 Real.pi)
+        (f := fun _ : ℝ ↦ (u : ℂ))
+        (g := fun t : ℝ ↦ Complex.I * ((s * Real.cos t : ℝ) : ℂ))
+        (continuous_const.intervalIntegrable 0 Real.pi)
         ((continuous_const.mul (Complex.continuous_ofReal.comp
           (continuous_const.mul Real.continuous_cos))).intervalIntegrable 0 Real.pi)
       change (u : ℂ) = (1 / (Real.pi : ℂ)) * ∫ t in (0 : ℝ)..Real.pi, ((u : ℂ) + Complex.I * ((s * Real.cos t : ℝ) : ℂ))
@@ -154,13 +156,16 @@ lemma legendrePoly_laplace (n : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1)
           dsimp [w]; simp only [Complex.ofReal_mul]; ring
         have hpow1 : w t ^ (k + 1) = w t ^ k * w t := pow_succ (w t) k
         have hpow2 : w t ^ (k + 2) = w t ^ k * w t * w t := by rw [pow_succ, pow_succ]
-        rw [hpow2, hpow1, hw_def]
-        simp only [Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_natCast, Complex.ofReal_ofNat]
+        rw [hpow2, hpow1]
+        set W : ℂ := w t ^ k
+        rw [hw_def]
+        simp only [Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_natCast,
+          Complex.ofReal_ofNat, Complex.ofReal_one, Nat.cast_add, Nat.cast_one]
         linear_combination
-          (w t ^ k * ((k + 1 : ℂ) * (s : ℂ) ^ 2 * (Real.sin t : ℂ) ^ 2 -
+          (W * ((k + 1 : ℂ) * (s : ℂ) ^ 2 * (Real.sin t : ℂ) ^ 2 -
             ((k + 2 : ℂ) * (s : ℂ) ^ 2 * (Real.cos t : ℂ) ^ 2))) * hI2 +
-          (w t ^ k * (k + 1 : ℂ) * (s : ℂ) ^ 2) * hsc +
-          (w t ^ k * (k + 1 : ℂ)) * hs2C
+          (W * (k + 1 : ℂ) * (s : ℂ) ^ 2) * hsc +
+          (W * (k + 1 : ℂ)) * hs2C
       have hint_ibp : IntervalIntegrable
           (fun t ↦ (((k + 2 : ℝ) : ℂ) * w t ^ (k + 2) -
             ((2 * (k + 1 : ℝ) + 1 : ℝ) : ℂ) * (u : ℂ) * w t ^ (k + 1) +
@@ -443,7 +448,7 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
       rw [hc, eval_finset_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [eval_mul, eval_C, eval_map, show (u : ℂ) = (algebraMap ℝ ℂ) u by rfl,
-        ← aeval_def, Polynomial.aeval_algebraMap_apply]
+        ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def, Polynomial.eval₂_id]
       change c k * (((legendrePoly k.val).eval u : ℝ) : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) = _
       push_cast; ring
     simp_rw [heval]
@@ -460,7 +465,7 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
         ((legendrePoly k.val).continuous.mul (legendrePoly l.val).continuous).intervalIntegrable (-1) 1
       have hcomm := Complex.ofRealCLM.intervalIntegral_comp_comm hint_kl
       simp only [Complex.ofRealCLM_apply] at hcomm
-      rw [← hcomm]
+      rw [hcomm]
       by_cases hkl : k = l
       · subst hkl; rw [if_pos rfl, legendrePoly_norm_sq]
       · rw [if_neg hkl, legendrePoly_orthog (Fin.val_ne_of_ne hkl), Complex.ofReal_zero, mul_zero]
@@ -492,7 +497,8 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
     rw [hc, eval_finset_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [eval_mul, eval_C, eval_map, show (1 : ℂ) = (algebraMap ℝ ℂ) 1 by simp,
-      ← aeval_def, Polynomial.aeval_algebraMap_apply, legendrePoly_eval_one, map_one, mul_one]
+      ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def, Polynomial.eval₂_id,
+      legendrePoly_eval_one, map_one, mul_one]
   have hsum_odd_all : ∀ N : ℕ, ∑ l : Fin (N + 1), (2 * (l.val : ℝ) + 1) = ((N : ℝ) + 1) ^ 2 := by
     intro N
     induction N with
