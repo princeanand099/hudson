@@ -44,16 +44,14 @@ lemma rodriguesVec_dot3 (a : Sphere2) (θ : ℝ) (u v : Vec3) :
   have ha : a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 = 1 := by
     have := norm_sq_vec3 a.1; rw [a.2, one_pow] at this; exact this.symm
   have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
-  have h0 : Real.cos θ ^ 2 = 1 - Real.sin θ ^ 2 := by linarith
-  have ha0 : a.1 0 ^ 2 = 1 - a.1 1 ^ 2 - a.1 2 ^ 2 := by linarith
-  have ha03 : a.1 0 ^ 3 = a.1 0 * (1 - a.1 1 ^ 2 - a.1 2 ^ 2) := by linear_combination a.1 0 * ha0
-  have ha04 : a.1 0 ^ 4 = (1 - a.1 1 ^ 2 - a.1 2 ^ 2) ^ 2 := by
-    linear_combination (a.1 0 ^ 2 + (1 - a.1 1 ^ 2 - a.1 2 ^ 2)) * ha0
-  unfold rodriguesVec
-  unfold dot3 cross3 mkVec3
-  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, Fin.isValue,
+  unfold dot3 rodriguesVec cross3 mkVec3
+  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-  ring_nf; rw [h0]; ring_nf; rw [ha04, ha03, ha0]; ring
+  linear_combination
+    (u 0 * v 0 + u 1 * v 1 + u 2 * v 2) * (hsc + Real.sin θ ^ 2 * ha - Real.sin θ ^ 2) +
+    (a.1 0 * u 0 + a.1 1 * u 1 + a.1 2 * u 2) * (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) *
+      ((1 - Real.cos θ) ^ 2 * ha + (1 - Real.cos θ) ^ 2 + 2 * Real.cos θ * (1 - Real.cos θ) -
+        (1 - Real.cos θ) ^ 2 - hsc + Real.cos θ ^ 2)
 
 lemma rodriguesVec_cross3 (a : Sphere2) (θ : ℝ) (u v : Vec3) :
     cross3 (rodriguesVec a θ u) (rodriguesVec a θ v) = rodriguesVec a θ (cross3 u v) := by
@@ -62,16 +60,15 @@ lemma rodriguesVec_cross3 (a : Sphere2) (θ : ℝ) (u v : Vec3) :
   have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
   have h0 : Real.cos θ ^ 2 = 1 - Real.sin θ ^ 2 := by linarith
   have ha0 : a.1 0 ^ 2 = 1 - a.1 1 ^ 2 - a.1 2 ^ 2 := by linarith
-  have ha03 : a.1 0 ^ 3 = a.1 0 * (1 - a.1 1 ^ 2 - a.1 2 ^ 2) := by linear_combination a.1 0 * ha0
-  have ha04 : a.1 0 ^ 4 = (1 - a.1 1 ^ 2 - a.1 2 ^ 2) ^ 2 := by
-    linear_combination (a.1 0 ^ 2 + (1 - a.1 1 ^ 2 - a.1 2 ^ 2)) * ha0
   ext i
   fin_cases i <;>
-  · unfold rodriguesVec cross3
-    unfold dot3 cross3 mkVec3
-    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, Fin.isValue,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    ring_nf; rw [h0]; ring_nf; rw [ha04, ha03, ha0]; ring
+  · simp [rodriguesVec, cross3, dot3, mkVec3]
+    ring_nf
+    rw [h0]
+    ring_nf
+    rw [show a.1 0 ^ 4 = (a.1 0 ^ 2) ^ 2 by ring,
+        show a.1 0 ^ 3 = a.1 0 ^ 2 * a.1 0 by ring, ha0]
+    ring
 
 lemma spinRot_neg_eq_conjTranspose (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
     spinRot twoJ a (-θ) = (spinRot twoJ a θ)ᴴ :=
