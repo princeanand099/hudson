@@ -71,7 +71,7 @@ lemma multiset_map_prod_le {α : Type*} (s : Multiset α) (f g : α → ℝ)
 lemma norm_one_sub_conj_mul_eq {z w : ℂ} (hz : ‖z‖ = 1) :
     ‖1 - star w * z‖ = ‖z - w‖ := by
   have hz_mul : star z * z = 1 := by
-    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hz]
+    rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hz]
     simp
   have h1 : 1 - star w * z = (star z - star w) * z := by
     rw [sub_mul, hz_mul]

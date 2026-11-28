@@ -86,27 +86,26 @@ lemma exists_continuous_phase_lift
       ∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ)) := by
   let u : M → Circle := fun p ↦
     ⟨f p / (‖f p‖ : ℂ), by
-      change ‖f p / (‖f p‖ : ℂ)‖ = 1
-      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _),
-        div_self (norm_ne_zero_iff.mpr (hf_ne p))]⟩
+      rw [mem_sphere_zero_iff_norm, norm_div, Complex.norm_real,
+        Real.norm_of_nonneg (norm_nonneg _), div_self (norm_ne_zero_iff.mpr (hf_ne p))]⟩
   have hu_cont : Continuous u := by
     refine Continuous.subtype_mk ?_ _
     exact hf_cont.div (Complex.continuous_ofReal.comp hf_cont.norm)
       (fun p ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hf_ne p)))
   obtain ⟨p0⟩ : Nonempty M := inferInstance
   let α0 : ℝ := Complex.arg (u p0 : ℂ)
-  have hα0 : expMapCircle α0 = u p0 := by
+  have hα0 : Circle.exp α0 = u p0 := by
     ext
-    simp only [expMapCircle_apply, α0]
-    have hnorm1 : ‖(u p0 : ℂ)‖ = 1 := (u p0).2
+    simp only [Circle.coe_exp, α0]
+    have hnorm1 : ‖(u p0 : ℂ)‖ = 1 := norm_coe_eq_one (u p0)
     have h := Complex.norm_mul_exp_arg_mul_I (u p0 : ℂ)
     rw [hnorm1, Complex.ofReal_one, one_mul] at h
     exact h
   obtain ⟨α, hα_cont, hα_eq, _⟩ :=
-    (isCoveringMap_expMapCircle.exists_lift_of_simplyConnectedSpace hu_cont p0 α0 hα0.symm)
+    Circle.isCoveringMap_exp.exists_lift_of_simplyConnectedSpace hu_cont p0 α0 hα0.symm
   refine ⟨α, hα_cont, fun p ↦ ?_⟩
-  have hup : (expMapCircle (α p) : ℂ) = (u p : ℂ) := congr_arg Subtype.val (hα_eq p)
-  simp only [expMapCircle_apply, u] at hup
+  have hup : (Circle.exp (α p) : ℂ) = (u p : ℂ) := congr_arg Subtype.val (hα_eq p)
+  simp only [Circle.coe_exp, u] at hup
   have hnorm_ne : (‖f p‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hf_ne p))
   calc f p = (‖f p‖ : ℂ) * (f p / (‖f p‖ : ℂ)) := (mul_div_cancel₀ _ hnorm_ne).symm
     _ = (‖f p‖ : ℂ) * Complex.exp ((α p : ℂ) * Complex.I) := by rw [← hup]
@@ -155,8 +154,6 @@ theorem lemma_3_1_zero_locus_riemannian
     funext p
     have := heig p
     linear_combination this
-  have hf_int : Integrable f L.vol :=
-    hf_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hlap_int0 : ∫ p, L.laplacian f p ∂L.vol = 0 := L.integral_laplacian_eq_zero hf_smooth
   rw [hlap_eq, integral_const_mul] at hlap_int0
   have hlam_ne : (-(lam : ℂ)) ≠ 0 := neg_ne_zero.mpr (Complex.ofReal_ne_zero.mpr hlam.ne')
@@ -168,7 +165,8 @@ theorem lemma_3_1_zero_locus_riemannian
     rw [hα0 p] at hp
     calc Complex.exp (-Complex.I * (α0 : ℂ)) * f p
         = Complex.exp (-Complex.I * (α0 : ℂ)) *
-            ((‖f p‖ : ℂ) * Complex.exp (Complex.I * (α0 : ℂ))) := by rw [hp]
+            ((‖f p‖ : ℂ) * Complex.exp (Complex.I * (α0 : ℂ))) := by
+          conv_lhs => rw [hp]
       _ = (‖f p‖ : ℂ) *
             (Complex.exp (-Complex.I * (α0 : ℂ)) * Complex.exp (Complex.I * (α0 : ℂ))) := by ring
       _ = (‖f p‖ : ℂ) * Complex.exp ((-Complex.I * (α0 : ℂ)) + (Complex.I * (α0 : ℂ))) := by
@@ -182,8 +180,12 @@ theorem lemma_3_1_zero_locus_riemannian
       _ = Complex.exp (-Complex.I * (α0 : ℂ)) * ∫ p, f p ∂L.vol := integral_const_mul _ _
       _ = 0 := by rw [hf_int_zero, mul_zero]
   have hint_norm_real_zero : ∫ p, ‖f p‖ ∂L.vol = 0 := by
-    rw [integral_ofReal] at hint_norm_zero
-    exact Complex.ofReal_eq_zero.mp hint_norm_zero
+    have hnorm_int : Integrable (fun p ↦ (‖f p‖ : ℂ)) L.vol :=
+      (Complex.continuous_ofReal.comp hf_cont.norm).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    have hre := Complex.reCLM.integral_comp_comm hnorm_int
+    simp only [Complex.reCLM_apply, Complex.ofReal_re] at hre
+    rw [← hre, hint_norm_zero, Complex.zero_re]
   have hint_pos : 0 < ∫ p, ‖f p‖ ∂L.vol :=
     integral_pos_of_continuous_pos hf_cont.norm (fun p ↦ norm_pos_iff.mpr (hno p))
   linarith

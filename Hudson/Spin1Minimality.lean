@@ -376,6 +376,7 @@ lemma phiAzimuthal_quadratic_lb {x B : ℝ} (hB : 0 < B) (hx : x ∈ Set.Icc 0 B
 lemma phiAzimuthal_monotone_B (A : ℝ) :
     MonotoneOn (fun B ↦ phiAzimuthal A B) (Set.Ici 0) := by
   intro B1 hB1 B2 hB2 hle
+  have hB1_nn : 0 ≤ B1 := hB1
   dsimp only
   rw [phiAzimuthal_sign_decomp A B1, phiAzimuthal_sign_decomp A B2]
   refine add_le_add (le_refl (max (-A) 0)) ?_
@@ -388,7 +389,7 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
         rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun φ _ ↦ ?_]
         · simp
         · have hcos : -1 ≤ Real.cos (2 * φ) := Real.neg_one_le_cos _
-          have hnonpos : -x - B1 * Real.cos (2 * φ) ≤ 0 := by nlinarith [hB1, hB1_le_x]
+          have hnonpos : -x - B1 * Real.cos (2 * φ) ≤ 0 := by nlinarith [hB1_nn, hB1_le_x, hcos]
           exact max_eq_right hnonpos
       rw [hint, mul_zero]
     rw [h0]
@@ -417,17 +418,21 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
       have hd2 : HasDerivAt (fun b ↦ x * Real.arccos (x / b))
           (x ^ 2 / (B * Real.sqrt (B ^ 2 - x ^ 2))) B := by
         have hdiv : HasDerivAt (fun b ↦ x / b) (-x / B ^ 2) B := by
-          simpa using (hasDerivAt_const B x).div (hasDerivAt_id' B) hBpos.ne'
+          have h := (hasDerivAt_const B x).div (hasDerivAt_id' B) hBpos.ne'
+          change HasDerivAt (fun b ↦ x / b) _ B at h
+          convert h using 1
+          ring
         have hlt1 : x / B < 1 := (div_lt_one hBpos).mpr hxltB
         have hgt_m1 : -1 < x / B := by
           have : 0 ≤ x / B := div_nonneg hx0 hBpos.le
           linarith
         have harc := (Real.hasDerivAt_arccos hgt_m1.ne' hlt1.ne).comp B hdiv
         have hmul := harc.const_mul x
+        change HasDerivAt (fun b ↦ x * Real.arccos (x / b)) _ B at hmul
         convert hmul using 1
         have hsq_eq : Real.sqrt (1 - (x / B) ^ 2) = Real.sqrt (B ^ 2 - x ^ 2) / B := by
-          rw [← Real.sqrt_sq hBpos.le, ← Real.sqrt_div (by positivity)]
-          congr 1; rw [Real.sq_sqrt (sq_nonneg B)]; field_simp [hBpos.ne']
+          rw [← Real.sqrt_sq hBpos.le, ← Real.sqrt_div hB2mx2.le]
+          congr 1; field_simp [hBpos.ne']
         rw [hsq_eq]
         field_simp [hBpos.ne', (Real.sqrt_pos.mpr hB2mx2).ne']
         ring
@@ -436,16 +441,14 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
       have hsq_pos : Real.sqrt (B ^ 2 - x ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hB2mx2).ne'
       field_simp [hBpos.ne', hsq_pos]
       rw [Real.sq_sqrt hB2mx2.le]
-      ring
     have hF_mono : MonotoneOn F (Set.Icc B1 B2) := by
       refine monotoneOn_of_deriv_nonneg (convex_Icc B1 B2) ?_ ?_ ?_
       · refine ContinuousOn.mul continuousOn_const ?_
         refine ContinuousOn.sub
-          (Real.continuous_sqrt.continuousOn.comp
-            ((continuous_pow 2).sub continuous_const).continuousOn (fun _ _ ↦ trivial))
-          (continuousOn_const.mul (Real.continuous_arccos.continuousOn.comp
-            (continuousOn_const.div continuousOn_id (fun B hB ↦ (lt_of_lt_of_le hB1_pos hB.1).ne'))
-            (fun _ _ ↦ trivial)))
+          (Real.continuous_sqrt.comp_continuousOn
+            ((continuous_pow 2).sub continuous_const).continuousOn)
+          (continuousOn_const.mul (Real.continuous_arccos.comp_continuousOn
+            (continuousOn_const.div continuousOn_id (fun B hB ↦ (lt_of_lt_of_le hB1_pos hB.1).ne'))))
       · intro B hB
         rw [interior_Icc] at hB
         exact (hF_deriv_all B hB).differentiableAt.differentiableWithinAt
