@@ -28,19 +28,26 @@ noncomputable def qubitBloch (ψ : SpinHilbert 1) : Vec3 :=
          (2 * (expectVal (spinJy 1) ψ).re)
          (2 * (expectVal (spinJz 1) ψ).re)
 
+lemma spinJp_one_entries :
+    spinJp 1 0 0 = 0 ∧ spinJp 1 0 1 = 0 ∧ spinJp 1 1 0 = 1 ∧ spinJp 1 1 1 = 0 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [spinJp, spinM]
+
 lemma qubitBloch_norm_sq {ψ : SpinHilbert 1} (hψ : ‖ψ‖ = 1) :
     ‖qubitBloch ψ‖ ^ 2 = 1 := by
   have hnorm : ‖ψ 0‖ ^ 2 + ‖ψ 1‖ ^ 2 = 1 := by
     have h := EuclideanSpace.norm_sq_eq ψ
     rw [hψ, one_pow, Fin.sum_univ_two] at h
     exact h.symm
+  obtain ⟨h00, h01, h10, h11⟩ := spinJp_one_entries
   have hx : (expectVal (spinJx 1) ψ).re = (ψ 0).re * (ψ 1).re + (ψ 0).im * (ψ 1).im := by
-    unfold expectVal spinJx spinJp spinJm
-    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, Matrix.of_apply, Complex.mul_re, Complex.mul_im]
+    unfold expectVal spinJx spinJm
+    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, h00, h01, h10, h11,
+      Complex.mul_re, Complex.mul_im]
     ring
   have hy : (expectVal (spinJy 1) ψ).re = (ψ 0).im * (ψ 1).re - (ψ 0).re * (ψ 1).im := by
-    unfold expectVal spinJy spinJp spinJm
-    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, Matrix.of_apply, Complex.mul_re, Complex.mul_im]
+    unfold expectVal spinJy spinJm
+    simp [Fin.sum_univ_two, Matrix.conjTranspose_apply, h00, h01, h10, h11,
+      Complex.mul_re, Complex.mul_im]
     ring
   have hz : (expectVal (spinJz 1) ψ).re = ((‖ψ 1‖ ^ 2 - ‖ψ 0‖ ^ 2) / 2) := by
     unfold expectVal spinJz spinM
