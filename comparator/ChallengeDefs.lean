@@ -1,0 +1,461 @@
+/-
+Copyright (c) 2026 Prince Anand. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Prince Anand
+-/
+import Mathlib
+
+/-!
+# Challenge Definitions for *Hudson's Theorem on Compact Phase Spaces*
+
+This file defines all mathematical objects, constants, and predicates needed to state
+every theorem, lemma, proposition, and corollary of *Hudson's Theorem on Compact Phase Spaces*
+(Prince Anand, November 2026) using only Lean core and Mathlib.
+
+It is intentionally immutable once locked: downstream proofs must prove the exact theorems
+in `comparator/Challenge.lean` against these definitions without altering them.
+-/
+
+open scoped Matrix ComplexConjugate BigOperators
+open scoped Matrix.Norms.L2Operator
+
+namespace Hudson
+
+/-! ### 1. Euclidean 3-Space, the Unit Two-Sphere `S²`, and Spherical Integration -/
+
+/-- Three-dimensional Euclidean space `ℝ³`. -/
+abbrev Vec3 := EuclideanSpace ℝ (Fin 3)
+
+/-- The unit two-sphere `S² = {n ∈ ℝ³ : ‖n‖ = 1}`. -/
+abbrev Sphere2 := { n : Vec3 // ‖n‖ = 1 }
+
+/-- Helper constructor for `Vec3` from three real coordinates. -/
+noncomputable def mkVec3 (x y z : ℝ) : Vec3 :=
+  WithLp.toLp 2 (![x, y, z] : Fin 3 → ℝ)
+
+/-- Standard cross product on `ℝ³`. -/
+noncomputable def cross3 (u v : Vec3) : Vec3 :=
+  mkVec3 (u 1 * v 2 - u 2 * v 1)
+         (u 2 * v 0 - u 0 * v 2)
+         (u 0 * v 1 - u 1 * v 0)
+
+/-- Standard dot product on `ℝ³`. -/
+noncomputable def dot3 (u v : Vec3) : ℝ :=
+  u 0 * v 0 + u 1 * v 1 + u 2 * v 2
+
+lemma norm_sq_vec3 (v : Vec3) : ‖v‖ ^ 2 = v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]
+  simp [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs]
+
+/-- Spherical coordinate map `(u, φ) ↦ (√(1-u²) cos φ, √(1-u²) sin φ, u)` with `u` clamped
+to `[-1, 1]` so the output always lies on `S²`. -/
+noncomputable def spherePtVec (u φ : ℝ) : Vec3 :=
+  let u' := max (-1 : ℝ) (min 1 u)
+  mkVec3 (Real.sqrt (1 - u' ^ 2) * Real.cos φ)
+         (Real.sqrt (1 - u' ^ 2) * Real.sin φ)
+         u'
+
+lemma norm_spherePtVec (u φ : ℝ) : ‖spherePtVec u φ‖ = 1 := by
+  have hnorm_nonneg : 0 ≤ ‖spherePtVec u φ‖ := norm_nonneg _
+  have hsq : ‖spherePtVec u φ‖ ^ 2 = 1 := by
+    rw [norm_sq_vec3]
+    set u' : ℝ := max (-1 : ℝ) (min 1 u)
+    have hu1 : -1 ≤ u' := le_max_left _ _
+    have hu2 : u' ≤ 1 := max_le (by norm_num) (min_le_left _ _)
+    have h1mu : 0 ≤ 1 - u' ^ 2 := by nlinarith
+    have h0 : (spherePtVec u φ) 0 = Real.sqrt (1 - u' ^ 2) * Real.cos φ := rfl
+    have h1 : (spherePtVec u φ) 1 = Real.sqrt (1 - u' ^ 2) * Real.sin φ := rfl
+    have h2 : (spherePtVec u φ) 2 = u' := rfl
+    rw [h0, h1, h2]
+    calc
+      (Real.sqrt (1 - u' ^ 2) * Real.cos φ) ^ 2 +
+          (Real.sqrt (1 - u' ^ 2) * Real.sin φ) ^ 2 + u' ^ 2
+        = Real.sqrt (1 - u' ^ 2) ^ 2 * (Real.cos φ ^ 2 + Real.sin φ ^ 2) + u' ^ 2 := by ring
+      _ = (1 - u' ^ 2) * 1 + u' ^ 2 := by rw [Real.sq_sqrt h1mu, Real.cos_sq_add_sin_sq]
+      _ = 1 := by ring
+  nlinarith
+
+/-- Point on `S²` in cylindrical/spherical coordinates `(u, φ) = (cos θ, φ)`. -/
+noncomputable def spherePtS2 (u φ : ℝ) : Sphere2 :=
+  ⟨spherePtVec u φ, norm_spherePtVec u φ⟩
+
+/-- Rodrigues rotation of `n ∈ ℝ³` by angle `θ` about unit axis `a ∈ S²`:
+`rot(a, θ)(n) = cos θ · n + sin θ · (a × n) + (1 - cos θ)(a · n) a`. -/
+noncomputable def rodriguesVec (a : Sphere2) (θ : ℝ) (n : Vec3) : Vec3 :=
+  Real.cos θ • n + Real.sin θ • cross3 a.1 n + ((1 - Real.cos θ) * dot3 a.1 n) • a.1
+
+lemma norm_rodriguesVec (a : Sphere2) (θ : ℝ) (n : Sphere2) :
+    ‖rodriguesVec a θ n.1‖ = 1 := by
+  have hnonneg : 0 ≤ ‖rodriguesVec a θ n.1‖ := norm_nonneg _
+  have ha : a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 = 1 := by
+    have := norm_sq_vec3 a.1
+    rw [a.2, one_pow] at this
+    exact this.symm
+  have hn : n.1 0 ^ 2 + n.1 1 ^ 2 + n.1 2 ^ 2 = 1 := by
+    have := norm_sq_vec3 n.1
+    rw [n.2, one_pow] at this
+    exact this.symm
+  have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
+  have hsq : ‖rodriguesVec a θ n.1‖ ^ 2 = 1 := by
+    rw [norm_sq_vec3]
+    simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    change
+      (Real.cos θ * n.1 0 + Real.sin θ * (a.1 1 * n.1 2 - a.1 2 * n.1 1) +
+          (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 0) ^ 2 +
+      (Real.cos θ * n.1 1 + Real.sin θ * (a.1 2 * n.1 0 - a.1 0 * n.1 2) +
+          (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 1) ^ 2 +
+      (Real.cos θ * n.1 2 + Real.sin θ * (a.1 0 * n.1 1 - a.1 1 * n.1 0) +
+          (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 2) ^ 2 = 1
+    nlinarith [sq_nonneg (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2),
+      mul_self_nonneg (Real.cos θ), ha, hn, hsc,
+      show (Real.cos θ * n.1 0 + Real.sin θ * (a.1 1 * n.1 2 - a.1 2 * n.1 1) +
+            (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 0) ^ 2 +
+          (Real.cos θ * n.1 1 + Real.sin θ * (a.1 2 * n.1 0 - a.1 0 * n.1 2) +
+            (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 1) ^ 2 +
+          (Real.cos θ * n.1 2 + Real.sin θ * (a.1 0 * n.1 1 - a.1 1 * n.1 0) +
+            (1 - Real.cos θ) * (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) * a.1 2) ^ 2 =
+          (Real.cos θ ^ 2 + Real.sin θ ^ 2 * (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2)) *
+            (n.1 0 ^ 2 + n.1 1 ^ 2 + n.1 2 ^ 2) +
+          ((1 - Real.cos θ) ^ 2 * (a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2) +
+            2 * Real.cos θ * (1 - Real.cos θ) - Real.sin θ ^ 2) *
+            (a.1 0 * n.1 0 + a.1 1 * n.1 1 + a.1 2 * n.1 2) ^ 2 by ring]
+  nlinarith
+
+/-- Rodrigues rotation acting on `S²`. -/
+noncomputable def rodriguesS2 (a : Sphere2) (θ : ℝ) (n : Sphere2) : Sphere2 :=
+  ⟨rodriguesVec a θ n.1, norm_rodriguesVec a θ n⟩
+
+/-- Normalized surface integral `∫_{S²} F(n) dΩ(n) / (4π)` for real-valued `F`. -/
+noncomputable def sphereNormIntegral (F : Sphere2 → ℝ) : ℝ :=
+  (1 / (4 * Real.pi)) *
+    ∫ u in (-1 : ℝ)..1, ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)
+
+/-- Phase-space integral `∫_{S²} F(n) dμ(n)` with `dμ(n) = ((2j+1)/(4π)) dΩ(n)`,
+where `twoJ = 2j`, for real-valued `F`. -/
+noncomputable def sphereMuIntegral (twoJ : ℕ) (F : Sphere2 → ℝ) : ℝ :=
+  ((twoJ : ℝ) + 1) * sphereNormIntegral F
+
+/-- Phase-space integral `∫_{S²} F(n) dμ(n)` for complex-valued `F`. -/
+noncomputable def sphereMuIntegralC (twoJ : ℕ) (F : Sphere2 → ℂ) : ℂ :=
+  ((twoJ : ℂ) + 1) * ((1 / (4 * (Real.pi : ℂ))) *
+    ∫ u in (-1 : ℝ)..1, ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ))
+
+/-- A right-handed orthonormal basis `(e₁, e₂, n₀)` of `ℝ³`. -/
+def IsRightHandedONB (e1 e2 n0 : Vec3) : Prop :=
+  ‖e1‖ = 1 ∧ ‖e2‖ = 1 ∧ ‖n0‖ = 1 ∧
+  dot3 e1 e2 = 0 ∧ dot3 e1 n0 = 0 ∧ dot3 e2 n0 = 0 ∧
+  cross3 e1 e2 = n0
+
+/-! ### 2. Spin-`j` Hilbert Space `ℋ_j`, Generators `J`, and Rotations -/
+
+/-- The spin-`j` Hilbert space `ℋ_j ≅ ℂ^{2j+1}`, parametrized by `twoJ = 2j ∈ ℕ⁺`. -/
+abbrev SpinHilbert (twoJ : ℕ) := EuclideanSpace ℂ (Fin (twoJ + 1))
+
+/-- Linear operators `ℒ(ℋ_j)` represented as `(2j+1) × (2j+1)` complex matrices in the
+standard Dicke basis `{|j, m⟩ : m = -j, -j+1, ..., j}` (indexed by `k = m + j`). -/
+abbrev SpinOp (twoJ : ℕ) := Matrix (Fin (twoJ + 1)) (Fin (twoJ + 1)) ℂ
+
+/-- Magnetic quantum number `m(k) = k - j = k - twoJ/2` for basis index `k : Fin (twoJ + 1)`. -/
+noncomputable def spinM (twoJ : ℕ) (k : Fin (twoJ + 1)) : ℝ :=
+  (k : ℝ) - (twoJ : ℝ) / 2
+
+/-- Standard Dicke basis vector `|j, m⟩` at index `k : Fin (twoJ + 1)`. -/
+noncomputable def dickeBasis (twoJ : ℕ) (k : Fin (twoJ + 1)) : SpinHilbert twoJ :=
+  WithLp.toLp 2 (fun i => if i = k then (1 : ℂ) else 0)
+
+/-- Expectation value `⟨ψ|A|ψ⟩ = ∑_{r,c} conj(ψ_r) A_{r,c} ψ_c`. -/
+def expectVal {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) (ψ : EuclideanSpace ℂ (Fin d)) : ℂ :=
+  ∑ r, ∑ c, star (ψ r) * A r c * ψ c
+
+/-- Rank-one projector `|ψ⟩⟨ψ|`. -/
+def rankOneProj {d : ℕ} (ψ : EuclideanSpace ℂ (Fin d)) : Matrix (Fin d) (Fin d) ℂ :=
+  Matrix.of fun r c => ψ r * star (ψ c)
+
+/-- Spin generator `J_z` in the standard Dicke basis: `J_z |j, m⟩ = m |j, m⟩`. -/
+noncomputable def spinJz (twoJ : ℕ) : SpinOp twoJ :=
+  Matrix.diagonal (fun k => (spinM twoJ k : ℂ))
+
+/-- Raising operator `J_+`: `J_+ |j, m⟩ = √((j - m)(j + m + 1)) |j, m + 1⟩`. -/
+noncomputable def spinJp (twoJ : ℕ) : SpinOp twoJ :=
+  Matrix.of fun r c =>
+    if r.val = c.val + 1 then
+      (Real.sqrt (((twoJ - c.val) * (c.val + 1) : ℕ) : ℝ) : ℂ)
+    else 0
+
+/-- Lowering operator `J_- = (J_+)†`. -/
+noncomputable def spinJm (twoJ : ℕ) : SpinOp twoJ :=
+  (spinJp twoJ)ᴴ
+
+/-- Spin generator `J_x = (J_+ + J_-)/2`. -/
+noncomputable def spinJx (twoJ : ℕ) : SpinOp twoJ :=
+  (1 / 2 : ℂ) • (spinJp twoJ + spinJm twoJ)
+
+/-- Spin generator `J_y = (J_+ - J_-)/(2i)`. -/
+noncomputable def spinJy (twoJ : ℕ) : SpinOp twoJ :=
+  (-Complex.I / 2) • (spinJp twoJ - spinJm twoJ)
+
+/-- Directional spin operator `a · J = a_x J_x + a_y J_y + a_z J_z`. -/
+noncomputable def spinDotJ (twoJ : ℕ) (a : Vec3) : SpinOp twoJ :=
+  (a 0 : ℂ) • spinJx twoJ + (a 1 : ℂ) • spinJy twoJ + (a 2 : ℂ) • spinJz twoJ
+
+/-- Unitary spin rotation `e^{-i θ (a · J)}`. -/
+noncomputable def spinRot (twoJ : ℕ) (a : Vec3) (θ : ℝ) : SpinOp twoJ :=
+  NormedSpace.exp ℂ ((-Complex.I * (θ : ℂ)) • spinDotJ twoJ a)
+
+/-- Unitary π-rotation `R_a(π) = e^{-i π (a · J)}` about unit axis `a ∈ S²`. -/
+noncomputable def spinPiRot (twoJ : ℕ) (a : Sphere2) : SpinOp twoJ :=
+  spinRot twoJ a.1 Real.pi
+
+/-- Predicate characterizing the rank-one Dicke projector `P = |j, 0; n₀⟩⟨j, 0; n₀|`
+for integer spin `j ≥ 1` (`twoJ = 2j`): the unique Hermitian rank-one projection onto
+the `0`-eigenspace of `n₀ · J`. -/
+def IsDickeZeroProj (j : ℕ) (n0 : Sphere2) (P : SpinOp (2 * j)) : Prop :=
+  P.IsHermitian ∧ P * P = P ∧ P.trace = 1 ∧ spinDotJ (2 * j) n0.1 * P = 0
+
+/-! ### 3. Spherical Polynomials, Stratonovich–Weyl Kernels, and Wigner Negativity -/
+
+/-- The space `𝒫_M(S²)` of spherical polynomials of degree at most `M`: restrictions to `S²`
+of algebraic polynomials on `ℝ³` of total degree at most `M`. -/
+def IsSphericalPoly (M : ℕ) (F : Sphere2 → ℂ) : Prop :=
+  ∃ P : MvPolynomial (Fin 3) ℂ,
+    P.totalDegree ≤ M ∧ ∀ n : Sphere2, F n = MvPolynomial.eval (fun i => (n.1 i : ℂ)) P
+
+/-- Complex spherical Wigner function `W_A(n) := Tr(A Δ(n))`. -/
+def wignerFn {twoJ : ℕ} (Δ : Sphere2 → SpinOp twoJ) (A : SpinOp twoJ) (n : Sphere2) : ℂ :=
+  (A * Δ n).trace
+
+/-- Real-valued spherical Wigner function `W_ψ(n) := Re ⟨ψ|Δ(n)|ψ⟩` of a pure state `|ψ⟩`. -/
+def wignerPureReal {twoJ : ℕ} (Δ : Sphere2 → SpinOp twoJ)
+    (ψ : SpinHilbert twoJ) (n : Sphere2) : ℝ :=
+  (expectVal (Δ n) ψ).re
+
+/-- Real-valued spherical Wigner function `W_ρ(n) := Re Tr(ρ Δ(n))` of a mixed state `ρ`. -/
+def wignerMixedReal {twoJ : ℕ} (Δ : Sphere2 → SpinOp twoJ)
+    (ρ : SpinOp twoJ) (n : Sphere2) : ℝ :=
+  (wignerFn Δ ρ n).re
+
+/-- Integrated spherical Wigner negativity `𝒩(ψ) = ∫_{S²} max(-W_ψ(n), 0) dμ(n)`. -/
+noncomputable def wignerNegativity {twoJ : ℕ} (Δ : Sphere2 → SpinOp twoJ)
+    (ψ : SpinHilbert twoJ) : ℝ :=
+  sphereMuIntegral twoJ (fun n => max (-wignerPureReal Δ ψ n) 0)
+
+/-- Axiomatic characterization of an `SU(2)`-covariant self-dual Stratonovich–Weyl kernel
+`Δ : S² → ℒ_sa(ℋ_j)` (Proposition 2.2(i)–(v) and Remark p. 7). -/
+structure IsSphericalSWKernel (twoJ : ℕ) (Δ : Sphere2 → SpinOp twoJ) : Prop where
+  hermitian : ∀ n : Sphere2, (Δ n).IsHermitian
+  trace_one : ∀ n : Sphere2, (Δ n).trace = 1
+  resolution : ∀ r c : Fin (twoJ + 1),
+    sphereMuIntegralC twoJ (fun n => Δ n r c) = (1 : SpinOp twoJ) r c
+  covariant : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2),
+    spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n)
+  tracial : ∀ A B : SpinOp twoJ,
+    sphereMuIntegralC twoJ (fun n => wignerFn Δ A n * wignerFn Δ B n) = (A * B).trace
+  sq_trace : ∀ n : Sphere2, (Δ n * Δ n).trace = ((twoJ : ℂ) + 1)
+  poly_deg : ∀ A : SpinOp twoJ, IsSphericalPoly twoJ (wignerFn Δ A)
+
+/-- Density operator on `ℋ_j`: positive semidefinite (hence Hermitian) with unit trace. -/
+def IsDensityOp {twoJ : ℕ} (ρ : SpinOp twoJ) : Prop :=
+  ρ.PosSemidef ∧ ρ.trace = 1
+
+/-- Explicit `j = 1/2` self-dual Stratonovich–Weyl kernels `Δ_{1/2}^{(±)}(n) = (1/2) I₂ ± √3 (n · J)`. -/
+noncomputable def spinHalfKernel (s : ℝ) (n : Sphere2) : SpinOp 1 :=
+  (1 / 2 : ℂ) • (1 : SpinOp 1) + ((s * Real.sqrt 3 : ℝ) : ℂ) • spinDotJ 1 n.1
+
+/-- Explicit canonical spin-1 Stratonovich–Weyl kernel
+`Δ₁(n) = ((1 - √10)/3) I₃ + (1/√2)(n · J) + (√10/2)(n · J)²`
+(matching Definition 2.1 with `ϵ = (+1, +1, +1)`, Eq. (2.8), and Lemma 6.1). -/
+noncomputable def canonicalSpin1Kernel (n : Sphere2) : SpinOp 2 :=
+  (((1 - Real.sqrt 10) / 3 : ℝ) : ℂ) • (1 : SpinOp 2) +
+  ((1 / Real.sqrt 2 : ℝ) : ℂ) • spinDotJ 2 n.1 +
+  ((Real.sqrt 10 / 2 : ℝ) : ℂ) • (spinDotJ 2 n.1 * spinDotJ 2 n.1)
+
+/-- Quantitative integrated negativity lower bound from Theorem 1.2, Eq. (1.2):
+`√(2j+1) / (4 (4j+1)²) · 2^{-8j}` with `twoJ = 2j`. -/
+noncomputable def negativityLB (twoJ : ℕ) : ℝ :=
+  (Real.sqrt ((twoJ : ℝ) + 1) / (4 * (2 * (twoJ : ℝ) + 1) ^ 2)) *
+    (2 : ℝ) ^ (-(4 * (twoJ : ℤ)))
+
+/-- Quantitative pointwise minimum lower bound from Theorem 1.2, Eq. (1.3):
+`1 / (4 √(2j+1) (4j+1)²) · 2^{-8j}` with `twoJ = 2j`. -/
+noncomputable def pointwiseNegLB (twoJ : ℕ) : ℝ :=
+  (1 / (4 * Real.sqrt ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2)) *
+    (2 : ℝ) ^ (-(4 * (twoJ : ℤ)))
+
+/-- Mixed-state threshold parameter `ε_j = 1 / (1 + 4(2j+1)(4j+1)² 2^{8j})` from Corollary 5.3, Eq. (5.7). -/
+noncomputable def epsJ (twoJ : ℕ) : ℝ :=
+  1 / (1 + 4 * ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (4 * twoJ))
+
+/-! ### 4. Section 3 & Section 5 Auxiliary Definitions -/
+
+/-- Abstract interface for the Laplace–Beltrami operator `Δ_M = div_M ∘ ∇_M` on a closed,
+connected, simply connected smooth Riemannian manifold `(M, g)` (Lemma 3.1).
+This records the standard Riemannian calculus identities (polar conservation law, Green's
+divergence theorem, and constancy of functions with zero gradient on a connected manifold)
+without assuming anything about eigenfunction zeros. -/
+structure ClosedRiemannianLaplacian (M : Type*) [TopologicalSpace M] [MeasurableSpace M] where
+  compact : CompactSpace M
+  connected : ConnectedSpace M
+  simplyConnected : SimplyConnectedSpace M
+  vol : MeasureTheory.Measure M
+  vol_pos : MeasureTheory.Measure.IsOpenPosMeasure vol
+  vol_finite : MeasureTheory.IsFiniteMeasure vol
+  isSmoothR : (M → ℝ) → Prop
+  isSmoothC : (M → ℂ) → Prop
+  smoothR_continuous : ∀ {f}, isSmoothR f → Continuous f
+  smoothC_continuous : ∀ {f}, isSmoothC f → Continuous f
+  laplacian : (M → ℂ) → (M → ℂ)
+  gradNormSq : (M → ℝ) → (M → ℝ)
+  gradNormSq_nonneg : ∀ α p, 0 ≤ gradNormSq α p
+  gradNormSq_continuous : ∀ {α}, isSmoothR α → Continuous (gradNormSq α)
+  /-- If `f` is smooth and nowhere vanishing, then `r = |f|` and any continuous phase lift
+  `α : M → ℝ` with `f = r e^{iα}` are smooth. -/
+  smooth_polar : ∀ {f : M → ℂ} {α : M → ℝ},
+    isSmoothC f → (∀ p, f p ≠ 0) → Continuous α →
+    (∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) →
+    isSmoothR (fun p => ‖f p‖) ∧ isSmoothR α
+  /-- Divergence theorem on a closed manifold: `∫_M Δ_M f dvol = 0`. -/
+  integral_laplacian_eq_zero : ∀ {f : M → ℂ},
+    isSmoothC f → ∫ p, laplacian f p ∂vol = 0
+  /-- Polar energy identity (Eq. (3.1) + integration by parts): if `f = r e^{iα}` satisfies
+  `Δ_M f + λ f = 0` with `λ ∈ ℝ`, then `∫_M r² |∇_M α|² dvol = 0`. -/
+  polar_energy_zero : ∀ {f : M → ℂ} {α : M → ℝ} {lam : ℝ},
+    isSmoothC f → (∀ p, f p ≠ 0) → isSmoothR α →
+    (∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) →
+    (∀ p, laplacian f p + (lam : ℂ) * f p = 0) →
+    ∫ p, (‖f p‖ ^ 2 * gradNormSq α p) ∂vol = 0
+  /-- On a connected Riemannian manifold, `|∇_M α|² ≡ 0` implies `α` is constant. -/
+  const_of_gradNormSq_zero : ∀ {α : M → ℝ},
+    isSmoothR α → (∀ p, gradNormSq α p = 0) → ∃ α₀ : ℝ, ∀ p, α p = α₀
+
+/-- Euclidean Laplacian `∂_x² P + ∂_y² P + ∂_z² P` on `ℂ[x, y, z]`. -/
+noncomputable def mvLaplacian3 (P : MvPolynomial (Fin 3) ℂ) : MvPolynomial (Fin 3) ℂ :=
+  MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 P) +
+  MvPolynomial.pderiv 1 (MvPolynomial.pderiv 1 P) +
+  MvPolynomial.pderiv 2 (MvPolynomial.pderiv 2 P)
+
+/-- Trigonometric polynomial of degree at most `N`: `q(t) = ∑_{m=-N}^{N} c_m e^{i m t}`. -/
+def IsTrigPoly (N : ℕ) (q : ℝ → ℂ) : Prop :=
+  ∃ c : ℤ → ℂ, ∀ t : ℝ,
+    q t = ∑ m ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c m * Complex.exp (Complex.I * (m : ℂ) * (t : ℂ))
+
+/-! ### 5. Section 6 Spin-1 Definitions -/
+
+/-- Spin-1 normal-form state `|ψ_α⟩ = cos α |1, 1⟩ + sin α |1, -1⟩` (Eq. (6.1)).
+In `Fin 3` indexing: `0 ↦ m = -1`, `1 ↦ m = 0`, `2 ↦ m = +1`. -/
+noncomputable def psiAlpha (α : ℝ) : SpinHilbert 2 :=
+  (Real.cos α : ℂ) • dickeBasis 2 2 + (Real.sin α : ℂ) • dickeBasis 2 0
+
+/-- Constants `a₀ = √10/4`, `b₀ = 1/√2`, `c₀ = (4 - √10)/12` from Eq. (6.4). -/
+noncomputable def spin1_a0 : ℝ := Real.sqrt 10 / 4
+noncomputable def spin1_b0 : ℝ := 1 / Real.sqrt 2
+noncomputable def spin1_c0 : ℝ := (4 - Real.sqrt 10) / 12
+
+/-- Zonal part `A_s(u) = a₀ u² + b₀ √(1 - s²) u + c₀` from Eq. (6.3). -/
+noncomputable def spin1A (s u : ℝ) : ℝ :=
+  spin1_a0 * u ^ 2 + spin1_b0 * Real.sqrt (1 - s ^ 2) * u + spin1_c0
+
+/-- Azimuthal amplitude `B_s(u) = a₀ s (1 - u²)` from Eq. (6.3). -/
+noncomputable def spin1B (s u : ℝ) : ℝ :=
+  spin1_a0 * s * (1 - u ^ 2)
+
+/-- Azimuthal negativity functional `Φ(A, B) = (1/(2π)) ∫_0^{2π} max(-A - B cos(2φ), 0) dφ`
+from Eq. (6.6). -/
+noncomputable def phiAzimuthal (A B : ℝ) : ℝ :=
+  (1 / (2 * Real.pi)) * ∫ φ in (0 : ℝ)..(2 * Real.pi), max (-A - B * Real.cos (2 * φ)) 0
+
+/-- Spin-1 coherent state predicate: unit vector `|ψ⟩ ∈ ℋ₁` that is a `+1`-eigenstate of
+`n · J` for some `n ∈ S²` (equivalently, in the `SU(2)`-orbit of `|1, 1⟩` up to global phase). -/
+def IsSpin1Coherent (ψ : SpinHilbert 2) : Prop :=
+  ‖ψ‖ = 1 ∧ ∃ n : Sphere2, ∀ r : Fin 3, ∑ c : Fin 3, spinDotJ 2 n.1 r c * ψ c = ψ r
+
+/-- Two spin-1 unit vectors are `SU(2)`-equivalent up to a global phase if one is mapped to
+the other by a finite product of `SU(2)` rotations and a unit-modulus phase `e^{iγ}`. -/
+def IsSU2EquivSpin1 (ψ φ : SpinHilbert 2) : Prop :=
+  ∃ (U : SpinOp 2) (γ : ℝ),
+    (∃ (a1 a2 a3 : Sphere2) (θ1 θ2 θ3 : ℝ),
+      U = spinRot 2 a1.1 θ1 * spinRot 2 a2.1 θ2 * spinRot 2 a3.1 θ3) ∧
+    ∀ r : Fin 3, Complex.exp (Complex.I * (γ : ℂ)) * (∑ c : Fin 3, U r c * ψ c) = φ r
+
+/-- Exact spin-1 coherent-state negativity value `(2/5) ((4 - √10)/3)^{3/2}` from Eq. (1.4). -/
+noncomputable def spin1MinNegativity : ℝ :=
+  (2 / 5 : ℝ) * ((4 - Real.sqrt 10) / 3) ^ ((3 : ℝ) / 2)
+
+/-! ### 6. Section 7 Compact Lie Group and Homogeneous Phase-Space Definitions -/
+
+/-- A unitary representation `π : G → U(ℂ^d)` of a group `G`. -/
+structure UnitaryRep (G : Type*) [Group G] (d : ℕ) where
+  toFun : G → Matrix (Fin d) (Fin d) ℂ
+  map_one' : toFun 1 = 1
+  map_mul' : ∀ g h, toFun (g * h) = toFun g * toFun h
+  unitary' : ∀ g, toFun g * (toFun g)ᴴ = 1 ∧ (toFun g)ᴴ * toFun g = 1
+
+/-- Irreducibility of a unitary representation `π : G → U(ℂ^d)`: every `G`-invariant
+commuting matrix is a scalar multiple of the identity (equivalently, by Schur's lemma,
+no nontrivial proper invariant subspace). -/
+def IsIrreducibleRep {G : Type*} [Group G] {d : ℕ} (π : UnitaryRep G d) : Prop :=
+  ∀ S : Submodule ℂ (EuclideanSpace ℂ (Fin d)),
+    (∀ (g : G) (v : EuclideanSpace ℂ (Fin d)),
+      v ∈ S → WithLp.toLp 2 (fun r => ∑ c, π.toFun g r c * v c) ∈ S) →
+    S = ⊥ ∨ S = ⊤
+
+/-- Universal cover `p : G_ss → [G, G] ⊂ G` of the commutator subgroup of a compact
+connected Lie group `G`, equipped with its bi-invariant Killing Laplacian and Lie algebra
+generators `dπ̃(X_k)` (external Lie-theory input of Section 7.1: Weyl's theorem and the
+bi-invariant Casimir differential operator). -/
+structure SemisimpleCoverData (G : Type*) [Group G] [TopologicalSpace G]
+    (d : ℕ) (π : UnitaryRep G d) where
+  Gss : Type
+  [groupGss : Group Gss]
+  [topGss : TopologicalSpace Gss]
+  [measGss : MeasurableSpace Gss]
+  lap : ClosedRiemannianLaplacian Gss
+  p : Gss →* G
+  p_mem_commutator : ∀ h : Gss, p h ∈ commutator G
+  piTilde_irred : IsIrreducibleRep
+    { toFun := fun h => π.toFun (p h)
+      map_one' := by rw [map_one, π.map_one']
+      map_mul' := fun a b => by rw [map_mul, π.map_mul']
+      unitary' := fun a => π.unitary' (p a) }
+  piTilde_nontrivial : ∃ h : Gss, π.toFun (p h) ≠ 1
+  dimLie : ℕ
+  gen : Fin dimLie → Matrix (Fin d) (Fin d) ℂ
+  gen_skewHermitian : ∀ k, (gen k)ᴴ = -gen k
+  casimir_comm : ∀ h : Gss,
+    (∑ k : Fin dimLie, gen k * gen k) * π.toFun (p h) =
+    π.toFun (p h) * (∑ k : Fin dimLie, gen k * gen k)
+  matrix_coeff_smooth : ∀ ψ : EuclideanSpace ℂ (Fin d),
+    lap.isSmoothC (fun h => expectVal (π.toFun (p h)) ψ)
+  laplacian_matrix_coeff : ∀ (ψ : EuclideanSpace ℂ (Fin d)) (h : Gss),
+    lap.laplacian (fun h' => expectVal (π.toFun (p h')) ψ) h =
+    expectVal (π.toFun (p h) * (∑ k : Fin dimLie, gen k * gen k)) ψ
+  gen_zero_imp_trivial :
+    (∀ k : Fin dimLie, gen k = 0) → ∀ h : Gss, π.toFun (p h) = 1
+
+/-- Real-analytic `G`-covariant self-dual Stratonovich–Weyl kernel on a compact connected
+homogeneous phase space `M` (Section 7.2, properties (1)–(3) and real-analytic identity theorem). -/
+structure GeneralSWKernel (G M : Type*) [Group G] [TopologicalSpace M] [MeasurableSpace M]
+    [MulAction G M] (d : ℕ) (π : UnitaryRep G d) where
+  compactM : CompactSpace M
+  t2M : T2Space M
+  connectedM : ConnectedSpace M
+  contAction : ∀ g : G, Continuous (fun x : M => g • x)
+  mu : MeasureTheory.Measure M
+  mu_openPos : MeasureTheory.Measure.IsOpenPosMeasure mu
+  mu_finite : MeasureTheory.IsFiniteMeasure mu
+  mu_total : mu Set.univ = ENNReal.ofReal (d : ℝ)
+  Δ : M → Matrix (Fin d) (Fin d) ℂ
+  continuous_Δ : ∀ r c : Fin d, Continuous (fun x => Δ x r c)
+  hermitian : ∀ x : M, (Δ x).IsHermitian
+  trace_one : ∀ x : M, (Δ x).trace = 1
+  resolution : ∀ r c : Fin d, ∫ x, Δ x r c ∂mu = (1 : Matrix (Fin d) (Fin d) ℂ) r c
+  covariant : ∀ (g : G) (x : M), π.toFun g * Δ x * (π.toFun g)ᴴ = Δ (g • x)
+  tracial : ∀ A B : Matrix (Fin d) (Fin d) ℂ,
+    ∫ x, (A * Δ x).trace * (B * Δ x).trace ∂mu = (A * B).trace
+  /-- Identity theorem for the real-analytic Wigner function `W_ψ(x) = ⟨ψ|Δ(x)|ψ⟩` on the
+  connected real-analytic manifold `M = G/H`: if `W_ψ` vanishes on a nonempty open set, it
+  vanishes identically on `M`. -/
+  analytic_identity : ∀ (ψ : EuclideanSpace ℂ (Fin d)) (U : Set M),
+    IsOpen U → U.Nonempty → (∀ x ∈ U, expectVal (Δ x) ψ = 0) →
+    ∀ x : M, expectVal (Δ x) ψ = 0
+
+end Hudson

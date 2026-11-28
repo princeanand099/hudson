@@ -1,7 +1,25 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": [],
+  "theorem_names": [
+    "HudsonChallenge.proposition_2_2_sw_kernel_exists",
+    "HudsonChallenge.lemma_3_1_zero_locus_riemannian",
+    "HudsonChallenge.lemma_3_1_zero_locus_sphere",
+    "HudsonChallenge.lemma_3_2_equatorial_pi_rotation_average",
+    "HudsonChallenge.proposition_3_3_universal_pi_rotation_orthogonality",
+    "HudsonChallenge.theorem_1_1_spherical_hudson",
+    "HudsonChallenge.example_4_1_qubit_wigner_negativity",
+    "HudsonChallenge.lemma_5_1_mahler_product_inequality",
+    "HudsonChallenge.lemma_5_2_spherical_nikolskii_inequality",
+    "HudsonChallenge.theorem_1_2_quantitative_wigner_negativity",
+    "HudsonChallenge.corollary_5_3_mixed_state_purity_threshold",
+    "HudsonChallenge.lemma_6_1_spin1_normal_form",
+    "HudsonChallenge.lemma_6_2_azimuthal_functional",
+    "HudsonChallenge.theorem_1_3_spin1_coherent_minimality",
+    "HudsonChallenge.lemma_7_1_casimir_eigenfunction",
+    "HudsonChallenge.theorem_1_4_universal_compact_hudson_a",
+    "HudsonChallenge.theorem_1_4_universal_compact_hudson_b"
+  ],
   "definition_names": [],
   "permitted_axioms": [
     "propext",
