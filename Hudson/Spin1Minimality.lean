@@ -440,7 +440,6 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
           congr 1; field_simp [hBpos.ne']
         rw [hsq_eq]
         field_simp [hBpos.ne', (Real.sqrt_pos.mpr hB2mx2).ne']
-        ring
       have h := (hd1.sub hd2).const_mul (1 / Real.pi)
       convert h using 1
       have hsq_pos : Real.sqrt (B ^ 2 - x ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hB2mx2).ne'
