@@ -611,7 +611,6 @@ lemma norm_eval_polyMu_le {j : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hhom : P.IsH
         add_le_add hQz_bound (hQxy_bound u hu φ)
     _ = (Cxy + Cz) * Real.sqrt (1 - u ^ 2) := by ring
 
-set_option maxHeartbeats 400000 in
 lemma sphere_harmonic_trunc_bound {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fin 3) ℂ}
     (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0)
     {C : ℝ} (hC_nonneg : 0 ≤ C)
@@ -641,7 +640,7 @@ lemma sphere_harmonic_trunc_bound {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fi
       rw [hftc, show (2 * Real.pi : ℝ) = 0 + 2 * Real.pi by ring, spherePtC_add_two_pi, sub_self]
     rw [h0, zero_div]
   let H : ℝ → ℝ → ℂ := fun u φ ↦
-    -(((j * (j + 1) : ℕ) : ℂ) * g u φ) -
+    -(((j * (j + 1) : ℕ) : ℂ) * MvPolynomial.eval (spherePtC u φ) P) -
       MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ)
   have hH_cont : ContinuousOn (Function.uncurry H)
       (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
@@ -702,12 +701,14 @@ lemma sphere_harmonic_trunc_bound {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fi
         hH_cont.comp (continuous_id.prodMk continuous_const).continuousOn
           (fun u hu ↦ ⟨hu, hφ⟩)
       exact hc.intervalIntegrable_of_Icc hle
-    have hderiv_u : ∀ u ∈ Set.uIcc (-1 + ε) (1 - ε),
-        HasDerivAt (fun s ↦ MvPolynomial.eval (spherePtC s φ) (polyMu j P)) (H u φ) u := by
-      intro u hu
-      rw [Set.uIcc_of_le hle] at hu
-      exact hasDerivAt_polyMu_add_polyLPhi hj hhom hharm ⟨by linarith [hu.1], by linarith [hu.2]⟩ φ
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv_u hint_u
+    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (f := fun s ↦ MvPolynomial.eval (spherePtC s φ) (polyMu j P))
+      (f' := fun u ↦ -(((j * (j + 1) : ℕ) : ℂ) * MvPolynomial.eval (spherePtC u φ) P) -
+        MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ))
+      (fun u hu ↦ by
+        rw [Set.uIcc_of_le hle] at hu
+        exact hasDerivAt_polyMu_add_polyLPhi hj hhom hharm ⟨by linarith [hu.1], by linarith [hu.2]⟩ φ)
+      hint_u
   change ‖-((j * (j + 1) : ℕ) : ℂ) *
       ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ‖ ≤ _
   rw [← hlhs, hswap, hrhs]
@@ -787,23 +788,25 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
       (hI_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1 + ε) (1 - ε))
       (hI_cont.intervalIntegrable (μ := MeasureTheory.volume) (1 - ε) 1)
     have htail1 : ‖∫ u in (-1 : ℝ)..(-1 + ε), I u‖ ≤ M * ε := by
-      have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := (-1 : ℝ)) (b := -1 + ε) (C := M)
+      have h := intervalIntegral.norm_integral_le_of_norm_le_const (f := I)
+        (a := (-1 : ℝ)) (b := -1 + ε) (C := M)
         (fun u hu ↦ by
           rw [Set.uIoc_of_le (by linarith : (-1 : ℝ) ≤ -1 + ε)] at hu
           exact huM ⟨hu.1.le, by linarith [hu.2, hε_lt]⟩)
       rw [show (-1 + ε) - (-1) = ε by ring, abs_of_pos hε_pos] at h
-      linarith
+      exact h
     have htail2 : ‖∫ u in (1 - ε)..(1 : ℝ), I u‖ ≤ M * ε := by
-      have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := (1 - ε : ℝ)) (b := 1) (C := M)
+      have h := intervalIntegral.norm_integral_le_of_norm_le_const (f := I)
+        (a := (1 - ε : ℝ)) (b := 1) (C := M)
         (fun u hu ↦ by
           rw [Set.uIoc_of_le (by linarith : (1 - ε : ℝ) ≤ 1)] at hu
           exact huM ⟨by linarith [hu.1, hε_lt], hu.2⟩)
       rw [show (1 : ℝ) - (1 - ε) = ε by ring, abs_of_pos hε_pos] at h
-      linarith
+      exact h
     have hmid := sphere_harmonic_trunc_bound hj hhom hharm hC_nonneg hC_bound hε_pos hε_lt
     have htot : δ ≤ ((j * (j + 1) : ℕ) : ℝ) * (2 * M * ε) + 4 * Real.pi * C * Real.sqrt (2 * ε) := by
-      have hcomb : -((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 : ℝ)..1, I u =
-          -((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u +
+      have hcomb : -((j * (j + 1) : ℕ) : ℂ) * (∫ u in (-1 : ℝ)..1, I u) =
+          -((j * (j + 1) : ℕ) : ℂ) * (∫ u in (-1 + ε)..(1 - ε), I u) +
           -((j * (j + 1) : ℕ) : ℂ) * ((∫ u in (-1 : ℝ)..(-1 + ε), I u) + (∫ u in (1 - ε)..(1 : ℝ), I u)) := by
         rw [← hsplit1, ← hsplit2]; ring
       have hn1 : ‖-((j * (j + 1) : ℕ) : ℂ) *
@@ -815,8 +818,8 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
             _ ≤ M * ε + M * ε := add_le_add htail1 htail2
             _ = 2 * M * ε := by ring
         exact mul_le_mul_of_nonneg_left htri (Nat.cast_nonneg _)
-      calc δ = ‖-((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 : ℝ)..1, I u‖ := rfl
-        _ ≤ ‖-((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u‖ +
+      calc δ = ‖-((j * (j + 1) : ℕ) : ℂ) * (∫ u in (-1 : ℝ)..1, I u)‖ := rfl
+        _ ≤ ‖-((j * (j + 1) : ℕ) : ℂ) * (∫ u in (-1 + ε)..(1 - ε), I u)‖ +
             ‖-((j * (j + 1) : ℕ) : ℂ) * ((∫ u in (-1 : ℝ)..(-1 + ε), I u) + (∫ u in (1 - ε)..(1 : ℝ), I u))‖ := by
             rw [hcomb]; exact norm_add_le _ _
         _ ≤ 4 * Real.pi * C * Real.sqrt (2 * ε) + ((j * (j + 1) : ℕ) : ℝ) * (2 * M * ε) :=

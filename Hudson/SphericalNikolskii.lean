@@ -136,8 +136,10 @@ lemma isSphericalPoly_comp_rodriguesS2 {M : ℕ} {P : Sphere2 → ℂ} (hP : IsS
     rw [hQ (rodriguesS2 a θ n)]
     dsimp [Q']
     rw [eval_bind₁_fin3]
-    congr 1
-    funext i; exact (hL_eval n i).symm
+    have hfun : (fun i : Fin 3 ↦ ((rodriguesS2 a θ n).1 i : ℂ)) =
+        (fun i : Fin 3 ↦ MvPolynomial.eval (fun k ↦ (n.1 k : ℂ)) (L i)) := by
+      funext i; exact (hL_eval n i).symm
+    rw [hfun]
 
 lemma integral_cos_pow_mul_sin_pow_odd {a b : ℕ} (hodd : Odd (a + b)) :
     ∫ φ in (0 : ℝ)..(2 * Real.pi), Real.cos φ ^ a * Real.sin φ ^ b = 0 := by
@@ -311,6 +313,7 @@ theorem lemma_5_2_spherical_nikolskii_inequality
       ((q.continuous.comp Complex.continuous_ofReal).norm.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
       (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1) hle_u
     rw [intervalIntegral.integral_const_mul] at hmono
+    dsimp only [Function.comp_apply] at hmono
     unfold sphereNormIntegral
     have hcoeff : (1 / 2 : ℝ) * (1 / (2 * Real.pi)) = 1 / (4 * Real.pi) := by ring
     linarith
