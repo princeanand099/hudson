@@ -303,13 +303,18 @@ noncomputable def epsJ (twoJ : ℕ) : ℝ :=
 
 /-- Abstract interface for the Laplace–Beltrami operator `Δ_M = div_M ∘ ∇_M` on a closed,
 connected, simply connected smooth Riemannian manifold `(M, g)` (Lemma 3.1).
-This records the standard Riemannian calculus identities (polar conservation law, Green's
-divergence theorem, and constancy of functions with zero gradient on a connected manifold)
-without assuming anything about eigenfunction zeros. -/
+This records the standard Riemannian manifold topology/measure properties (compact,
+Hausdorff, connected, simply connected, locally path-connected, Borel σ-algebra) and
+Riemannian calculus identities (polar conservation law, Green's divergence theorem, and
+constancy of functions with zero gradient on a connected manifold) without assuming
+anything about eigenfunction zeros. -/
 structure ClosedRiemannianLaplacian (M : Type*) [TopologicalSpace M] [MeasurableSpace M] where
   compact : CompactSpace M
+  t2 : T2Space M
   connected : ConnectedSpace M
   simplyConnected : SimplyConnectedSpace M
+  locallyPathConnected : LocallyPathConnectedSpace M
+  borel : BorelSpace M
   vol : MeasureTheory.Measure M
   vol_pos : MeasureTheory.Measure.IsOpenPosMeasure vol
   vol_finite : MeasureTheory.IsFiniteMeasure vol
@@ -448,6 +453,7 @@ structure GeneralSWKernel (G M : Type*) [Group G] [TopologicalSpace M] [Measurab
   compactM : CompactSpace M
   t2M : T2Space M
   connectedM : ConnectedSpace M
+  borelM : BorelSpace M
   contAction : ∀ g : G, Continuous (fun x : M => g • x)
   mu : MeasureTheory.Measure M
   mu_openPos : MeasureTheory.Measure.IsOpenPosMeasure mu
