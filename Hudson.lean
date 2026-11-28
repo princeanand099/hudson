@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
 import ChallengeDefs
+import Hudson.Basic
+import Hudson.CompactLie
+import Hudson.ZeroLocus
 
 /-!
 # Hudson — Root Module
