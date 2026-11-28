@@ -38,11 +38,11 @@ lemma phiAzimuthal_eq_cos (A B : ℝ) :
     have hshift : ∫ t in (2 * Real.pi)..(2 * Real.pi + 2 * Real.pi), max (-A - B * Real.cos t) 0 =
         ∫ t in (0 : ℝ)..(2 * Real.pi), max (-A - B * Real.cos t) 0 := by
       have := hper.intervalIntegral_add_eq (t := 0) (s := 2 * Real.pi)
-      simpa using this
+      simpa using this.symm
     rw [hshift]
     ring
   rw [show (2 : ℝ) * (2 * Real.pi) = 4 * Real.pi by ring, mul_zero] at h1
-  rw [h2] at h1
+  rw [h2, smul_eq_mul] at h1
   linarith
 
 /-- Part (i) of Lemma 6.2: `Φ(A, B) = max(-A, 0) + Φ(|A|, B)`. -/
@@ -50,7 +50,7 @@ lemma phiAzimuthal_sign_decomp (A B : ℝ) :
     phiAzimuthal A B = max (-A) 0 + phiAzimuthal |A| B := by
   by_cases hA : 0 ≤ A
   · rw [abs_of_nonneg hA, max_eq_right (by linarith), zero_add]
-  · push_neg at hA
+  · push Not at hA
     rw [abs_of_neg hA, max_eq_left (by linarith)]
     rw [phiAzimuthal_eq_cos A B, phiAzimuthal_eq_cos (-A) B]
     have hpt : ∀ t : ℝ, max (-A - B * Real.cos t) 0 =
@@ -66,9 +66,12 @@ lemma phiAzimuthal_sign_decomp (A B : ℝ) :
       (continuous_const.add (continuous_const.mul Real.continuous_cos)).max continuous_const
     rw [intervalIntegral.integral_add (hc1.intervalIntegrable _ _) (hc2.intervalIntegrable _ _)]
     have hcos : ∫ t in (0 : ℝ)..(2 * Real.pi), (-A - B * Real.cos t) = (-A) * (2 * Real.pi) := by
-      rw [intervalIntegral.integral_sub (continuous_const.intervalIntegrable _ _)
-        ((continuous_const.mul Real.continuous_cos).intervalIntegrable _ _),
-        intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
+      have hsub := intervalIntegral.integral_sub
+        (f := fun _ : ℝ ↦ -A) (g := fun t : ℝ ↦ B * Real.cos t)
+        (a := (0 : ℝ)) (b := 2 * Real.pi)
+        (continuous_const.intervalIntegrable _ _)
+        ((continuous_const.mul Real.continuous_cos).intervalIntegrable _ _)
+      rw [hsub, intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
         integral_cos]
       simp [Real.sin_two_pi]
       ring
@@ -83,7 +86,8 @@ lemma phiAzimuthal_sign_decomp (A B : ℝ) :
           max (-(-A) - B * Real.cos t) 0 := by
         intro t; rw [Real.cos_add_pi]; ring_nf
       simp_rw [heq] at h2
-      rw [zero_add] at h1 h2
+      rw [zero_add, add_comm (2 * Real.pi) Real.pi] at h2
+      rw [zero_add] at h1
       linarith
     rw [hcos, hshift, mul_add]
     have hpi : (2 * Real.pi) ≠ 0 := by positivity
@@ -154,23 +158,25 @@ lemma phiAzimuthal_closed_form {x B : ℝ} (hB : 0 < B) (hx : x ∈ Set.Icc 0 B)
   rw [← intervalIntegral.integral_add_adjacent_intervals (hcont.intervalIntegrable (-θ) θ)
     (hcont.intervalIntegrable θ Real.pi)]
   have hleft : ∫ u in (-Real.pi)..(-θ), max (B * (Real.cos u - t)) 0 = 0 := by
-    refine intervalIntegral.integral_eq_zero_of_forall_eq_zero fun u hu ↦ ?_
-    rw [Set.uIcc_of_le (by linarith)] at hu
-    have hcos_le : Real.cos u ≤ t := by
-      have h1 : Real.cos (-u) ≤ Real.cos θ :=
-        Real.strictAntiOn_cos.antitoneOn ⟨by linarith, by linarith⟩ ⟨hθ0, hθpi⟩ (by linarith)
-      rw [Real.cos_neg, Real.cos_arccos (by linarith) ht1] at h1
-      exact h1
-    exact max_eq_right (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr hcos_le))
+    rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun u hu ↦ ?_]
+    · simp
+    · rw [Set.uIcc_of_le (by linarith)] at hu
+      have hcos_le : Real.cos u ≤ t := by
+        have h1 : Real.cos (-u) ≤ Real.cos θ :=
+          Real.strictAntiOn_cos.antitoneOn ⟨by linarith, by linarith⟩ ⟨hθ0, hθpi⟩ (by linarith)
+        rw [Real.cos_neg, Real.cos_arccos (by linarith) ht1] at h1
+        exact h1
+      exact max_eq_right (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr hcos_le))
   have hright : ∫ u in θ..Real.pi, max (B * (Real.cos u - t)) 0 = 0 := by
-    refine intervalIntegral.integral_eq_zero_of_forall_eq_zero fun u hu ↦ ?_
-    rw [Set.uIcc_of_le hθpi] at hu
-    have hcos_le : Real.cos u ≤ t := by
-      have h1 : Real.cos u ≤ Real.cos θ :=
-        Real.strictAntiOn_cos.antitoneOn ⟨hθ0, hθpi⟩ ⟨by linarith, hu.2⟩ hu.1
-      rw [Real.cos_arccos (by linarith) ht1] at h1
-      exact h1
-    exact max_eq_right (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr hcos_le))
+    rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun u hu ↦ ?_]
+    · simp
+    · rw [Set.uIcc_of_le hθpi] at hu
+      have hcos_le : Real.cos u ≤ t := by
+        have h1 : Real.cos u ≤ Real.cos θ :=
+          Real.strictAntiOn_cos.antitoneOn ⟨hθ0, hθpi⟩ ⟨by linarith, hu.2⟩ hu.1
+        rw [Real.cos_arccos (by linarith) ht1] at h1
+        exact h1
+      exact max_eq_right (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr hcos_le))
   have hmid : ∫ u in (-θ)..θ, max (B * (Real.cos u - t)) 0 =
       ∫ u in (-θ)..θ, B * (Real.cos u - t) := by
     refine intervalIntegral.integral_congr fun u hu ↦ ?_
@@ -191,6 +197,7 @@ lemma phiAzimuthal_closed_form {x B : ℝ} (hB : 0 < B) (hx : x ∈ Set.Icc 0 B)
     rw [← Real.sqrt_sq hB.le, ← Real.sqrt_mul (sq_nonneg B)]
     congr 1
     dsimp [t]
+    rw [Real.sq_sqrt (sq_nonneg B)]
     field_simp [hB.ne']
   have hBt : B * t = x := mul_div_cancel₀ x hB.ne'
   rw [hsinθ, smul_eq_mul]
@@ -218,7 +225,8 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     have hd_sqrt : HasDerivAt (fun x ↦ Real.sqrt (1 - x ^ 2))
         ((-u) / Real.sqrt (1 - u ^ 2)) u := by
       have h1 : HasDerivAt (fun x ↦ 1 - x ^ 2) (-2 * u) u := by
-        simpa using (hasDerivAt_const u (1 : ℝ)).sub (hasDerivAt_pow 2 u)
+        have h := (hasDerivAt_pow 2 u).const_sub (1 : ℝ)
+        convert h using 1; ring
       have h2 := h1.sqrt h1mu.ne'
       convert h2 using 1
       field_simp [hsqrt_ne]
@@ -227,12 +235,13 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       simpa [neg_div] using this
     have hd_prod : HasDerivAt (fun x ↦ x * Real.arccos x)
         (Real.arccos u - u / Real.sqrt (1 - u ^ 2)) u := by
-      have := (hasDerivAt_id u).mul hd_arccos
-      convert this using 1
-      ring
+      have h := (hasDerivAt_id u).mul hd_arccos
+      convert h using 1
+      simp only [id_eq]; ring
     have hd_sq : HasDerivAt (fun x ↦ (1 - x) ^ 2) (-2 * (1 - u)) u := by
       have h1 : HasDerivAt (fun x ↦ 1 - x) (-1) u := by
-        simpa using (hasDerivAt_const u (1 : ℝ)).sub (hasDerivAt_id u)
+        have h := (hasDerivAt_id u).const_sub (1 : ℝ)
+        convert h using 1
       have h2 := h1.pow 2
       convert h2 using 1
       ring
@@ -251,14 +260,14 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       have := Real.hasDerivAt_arccos (by linarith [hu.1] : u ≠ -1) (by linarith [hu.2] : u ≠ 1)
       simpa [neg_div] using this
     have h2 : HasDerivAt (fun x ↦ 2 * (1 - x)) (-2) u := by
-      have := ((hasDerivAt_const u (1 : ℝ)).sub (hasDerivAt_id u)).const_mul 2
-      convert this using 1; ring
-    have := h1.neg.add h2
-    convert this using 1; ring
+      have h := ((hasDerivAt_id u).const_sub (1 : ℝ)).const_mul 2
+      convert h using 1; ring
+    have h := h1.neg.add h2
+    convert h using 1; ring
   have hg'_cont : ContinuousOn g' (Set.Icc 0 1) :=
     (Real.continuous_arccos.neg.add (continuous_const.mul (continuous_const.sub continuous_id))).continuousOn
   by_contra hneg
-  push_neg at hneg
+  push Not at hneg
   obtain ⟨c, hc_mem, hc_min⟩ := isCompact_Icc.exists_isMinOn (Set.nonempty_Icc.mpr zero_le_one) hg_cont
   have hgc_neg : g c < 0 := lt_of_le_of_lt (hc_min ht) hneg
   have hc_ne0 : c ≠ 0 := fun h ↦ by rw [h, hg0] at hgc_neg; exact lt_irrefl _ hgc_neg
@@ -267,13 +276,17 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     ⟨lt_of_le_of_ne hc_mem.1 (Ne.symm hc_ne0), lt_of_le_of_ne hc_mem.2 hc_ne1⟩
   have hgc'_zero : g' c = 0 := by
     have hloc : IsLocalMin g c := hc_min.isLocalMin (Icc_mem_nhds hc_Ioo.1 hc_Ioo.2)
-    exact (hg_deriv c hc_Ioo).deriv ▸ hloc.deriv_eq_zero
+    have hd0 : deriv g c = 0 := hloc.deriv_eq_zero
+    have hd1 : deriv g c = g' c := (hg_deriv c hc_Ioo).deriv
+    linarith
   set s3 : ℝ := Real.sqrt 3 / 2
   have hs3_pos : 0 < s3 := by positivity
   have hs3_lt1 : s3 < 1 := by
     have : Real.sqrt 3 < 2 := by
       rw [Real.sqrt_lt' (by norm_num)]; norm_num
     dsimp [s3]; linarith
+  have hs3_sq : s3 ^ 2 = 3 / 4 := by
+    dsimp [s3]; rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
   have hg'_anti : StrictAntiOn g' (Set.Icc 0 s3) := by
     refine strictAntiOn_of_deriv_neg (convex_Icc 0 s3)
       (hg'_cont.mono fun x hx ↦ ⟨hx.1, hx.2.trans hs3_lt1.le⟩) ?_
@@ -282,10 +295,7 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     have hx_Ioo : x ∈ Set.Ioo (0 : ℝ) 1 := ⟨hx.1, hx.2.trans hs3_lt1⟩
     rw [(hg'_deriv x hx_Ioo).deriv]
     have h1mx : (1 / 4 : ℝ) < 1 - x ^ 2 := by
-      have hx2 : x ^ 2 < 3 / 4 := by
-        have hsq : (Real.sqrt 3 / 2) ^ 2 = 3 / 4 := by
-          rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-        nlinarith [hx.1, hx.2]
+      have hx2 : x ^ 2 < 3 / 4 := by nlinarith [hx.1, hx.2, hs3_sq]
       linarith
     have hsqrt_gt : (1 / 2 : ℝ) < Real.sqrt (1 - x ^ 2) := by
       rw [show (1 / 2 : ℝ) = Real.sqrt (1 / 4) by norm_num]
@@ -302,9 +312,7 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     rw [(hg'_deriv x hx_Ioo).deriv]
     have h1mx_pos : 0 < 1 - x ^ 2 := by nlinarith [hx_Ioo.1, hx_Ioo.2]
     have h1mx_lt : 1 - x ^ 2 < 1 / 4 := by
-      have hsq : (Real.sqrt 3 / 2) ^ 2 = 3 / 4 := by
-        rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-      have hx2 : 3 / 4 < x ^ 2 := by nlinarith [hs3_pos, hx.1]
+      have hx2 : 3 / 4 < x ^ 2 := by nlinarith [hs3_pos, hx.1, hs3_sq]
       linarith
     have hsqrt_lt : Real.sqrt (1 - x ^ 2) < 1 / 2 := by
       rw [show (1 / 2 : ℝ) = Real.sqrt (1 / 4) by norm_num]
@@ -315,7 +323,7 @@ lemma sqrt_sub_mul_arccos_ge_sq (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
   have hg'1 : g' 1 = 0 := by simp [g']
   have hc_lt_s3 : c < s3 := by
     by_contra hge
-    push_neg at hge
+    push Not at hge
     have hlt : g' c < g' 1 := hg'_mono ⟨hge, hc_Ioo.2.le⟩ ⟨hs3_lt1.le, le_rfl⟩ hc_Ioo.2
     linarith [hgc'_zero, hg'1]
   have hg_mono : MonotoneOn g (Set.Icc 0 c) := by
@@ -343,7 +351,7 @@ lemma phiAzimuthal_quadratic_lb {x B : ℝ} (hB : 0 < B) (hx : x ∈ Set.Icc 0 B
   have hkey := sqrt_sub_mul_arccos_ge_sq t ht
   have hsqrt : B * Real.sqrt (1 - t ^ 2) = Real.sqrt (B ^ 2 - x ^ 2) := by
     rw [← Real.sqrt_sq hB.le, ← Real.sqrt_mul (sq_nonneg B)]
-    congr 1; dsimp [t]; field_simp [hB.ne']
+    congr 1; dsimp [t]; rw [Real.sq_sqrt (sq_nonneg B)]; field_simp [hB.ne']
   have hBt : B * t = x := mul_div_cancel₀ x hB.ne'
   have hmul : B * (1 - t) ^ 2 ≤ Real.sqrt (B ^ 2 - x ^ 2) - x * Real.arccos (x / B) := by
     have h1 := mul_le_mul_of_nonneg_left hkey hB.le
@@ -362,6 +370,7 @@ lemma phiAzimuthal_quadratic_lb {x B : ℝ} (hB : 0 < B) (hx : x ∈ Set.Icc 0 B
 lemma phiAzimuthal_monotone_B (A : ℝ) :
     MonotoneOn (fun B ↦ phiAzimuthal A B) (Set.Ici 0) := by
   intro B1 hB1 B2 hB2 hle
+  dsimp only
   rw [phiAzimuthal_sign_decomp A B1, phiAzimuthal_sign_decomp A B2]
   refine add_le_add_left ?_ _
   set x : ℝ := |A|
@@ -370,16 +379,17 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
   · have h0 : phiAzimuthal x B1 = 0 := by
       unfold phiAzimuthal
       have hint : ∫ φ in (0 : ℝ)..(2 * Real.pi), max (-x - B1 * Real.cos (2 * φ)) 0 = 0 := by
-        refine intervalIntegral.integral_eq_zero_of_forall_eq_zero fun φ _ ↦ ?_
-        have hcos : -1 ≤ Real.cos (2 * φ) := Real.neg_one_le_cos _
-        have hnonpos : -x - B1 * Real.cos (2 * φ) ≤ 0 := by nlinarith [hB1, hB1_le_x]
-        exact max_eq_right hnonpos
+        rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun φ _ ↦ ?_]
+        · simp
+        · have hcos : -1 ≤ Real.cos (2 * φ) := Real.neg_one_le_cos _
+          have hnonpos : -x - B1 * Real.cos (2 * φ) ≤ 0 := by nlinarith [hB1, hB1_le_x]
+          exact max_eq_right hnonpos
       rw [hint, mul_zero]
     rw [h0]
     unfold phiAzimuthal
     refine mul_nonneg (by positivity) ?_
     exact intervalIntegral.integral_nonneg (by positivity) fun φ _ ↦ le_max_right _ _
-  · push_neg at hB1_le_x
+  · push Not at hB1_le_x
     have hB1_pos : 0 < B1 := lt_of_le_of_lt hx0 hB1_le_x
     let F : ℝ → ℝ := fun B ↦ (1 / Real.pi) * (Real.sqrt (B ^ 2 - x ^ 2) - x * Real.arccos (x / B))
     have hF_eq : ∀ B ∈ Set.Icc B1 B2, phiAzimuthal x B = F B := fun B hB ↦
@@ -412,7 +422,7 @@ lemma phiAzimuthal_monotone_B (A : ℝ) :
         convert hmul using 1
         have hsq_eq : Real.sqrt (1 - (x / B) ^ 2) = Real.sqrt (B ^ 2 - x ^ 2) / B := by
           rw [← Real.sqrt_sq hBpos.le, ← Real.sqrt_div (by positivity)]
-          congr 1; field_simp [hBpos.ne']
+          congr 1; rw [Real.sq_sqrt (sq_nonneg B)]; field_simp [hBpos.ne']
         rw [hsq_eq]
         field_simp [hBpos.ne', (Real.sqrt_pos.mpr hB2mx2).ne']
         ring

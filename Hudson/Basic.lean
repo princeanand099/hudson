@@ -319,9 +319,10 @@ lemma spinJm_mul_spinJp (twoJ : ℕ) :
   · subst hrc
     simp only [↓reduceIte]
     by_cases hrmax : r.val = twoJ
-    · rw [hrmax, Nat.sub_self, Nat.zero_mul, Nat.cast_zero]
+    · rw [hrmax]
+      simp only [Nat.sub_self, Nat.zero_mul, Nat.cast_zero]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      have : k.val ≠ r.val + 1 := by omega
+      have : k.val ≠ twoJ + 1 := by omega
       simp [this]
     · have hklt : r.val + 1 < twoJ + 1 := by omega
       let k0 : Fin (twoJ + 1) := ⟨r.val + 1, hklt⟩

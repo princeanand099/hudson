@@ -43,6 +43,28 @@ lemma polyMahler_mul (P Q : ℂ[X]) : polyMahler (P * Q) = polyMahler P * polyMa
     Multiset.map_add, Multiset.prod_add]
   ring
 
+lemma norm_multiset_prod_complex (s : Multiset ℂ) : ‖s.prod‖ = (s.map (‖·‖)).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih => simp [norm_mul, ih]
+
+lemma multiset_map_prod_le {α : Type*} (s : Multiset α) (f g : α → ℝ)
+    (hf : ∀ a ∈ s, 0 ≤ f a) (hle : ∀ a ∈ s, f a ≤ g a) :
+    (s.map f).prod ≤ (s.map g).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons]
+    have ha0 : 0 ≤ f a := hf a (Multiset.mem_cons_self a s)
+    have hale : f a ≤ g a := hle a (Multiset.mem_cons_self a s)
+    have hs0 : 0 ≤ (s.map f).prod := Multiset.prod_nonneg fun x hx ↦ by
+      rcases Multiset.mem_map.mp hx with ⟨b, hb, rfl⟩
+      exact hf b (Multiset.mem_cons_of_mem hb)
+    have hsle : (s.map f).prod ≤ (s.map g).prod :=
+      ih (fun b hb ↦ hf b (Multiset.mem_cons_of_mem hb))
+         (fun b hb ↦ hle b (Multiset.mem_cons_of_mem hb))
+    exact mul_le_mul hale hsle hs0 (ha0.trans hale)
+
 /-- Unit-circle identity: for `|z| = 1` and any `w ∈ ℂ`, `‖1 - star w * z‖ = ‖z - w‖`. -/
 lemma norm_one_sub_conj_mul_eq {z w : ℂ} (hz : ‖z‖ = 1) :
     ‖1 - star w * z‖ = ‖z - w‖ := by
@@ -60,7 +82,7 @@ lemma avg_eval_exp_eq_eval_zero (Q : ℂ[X]) :
       ∫ t in (0 : ℝ)..(2 * Real.pi), Q.eval (Complex.exp (Complex.I * (t : ℂ))) =
     Q.eval 0 := by
   induction Q using Polynomial.induction_on' with
-  | h_add p q hp hq =>
+  | add p q hp hq =>
     simp only [Polynomial.eval_add]
     have hp_cont : Continuous (fun t : ℝ ↦ p.eval (Complex.exp (Complex.I * (t : ℂ)))) :=
       p.continuous.comp (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal))
@@ -68,7 +90,7 @@ lemma avg_eval_exp_eq_eval_zero (Q : ℂ[X]) :
       q.continuous.comp (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal))
     rw [intervalIntegral.integral_add (hp_cont.intervalIntegrable _ _) (hq_cont.intervalIntegrable _ _),
       mul_add, hp, hq]
-  | h_monomial n a =>
+  | monomial n a =>
     simp only [Polynomial.eval_monomial]
     cases n with
     | zero =>
@@ -115,18 +137,18 @@ noncomputable def blaschkePoly (P : ℂ[X]) : ℂ[X] :=
   Polynomial.C P.leadingCoeff *
     (P.roots.map fun z ↦ if ‖z‖ ≤ 1 then 1 - Polynomial.C (star z) * X else X - Polynomial.C z).prod
 
+lemma poly_eq_prod_roots_complex (P : ℂ[X]) :
+    P = Polynomial.C P.leadingCoeff * (P.roots.map fun w ↦ X - Polynomial.C w).prod := by
+  exact (Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C
+    (Polynomial.splits_iff_card_roots.mp (IsAlgClosed.splits P))).symm
+
 lemma norm_blaschkePoly_eval_eq {P : ℂ[X]} {z : ℂ} (hz : ‖z‖ = 1) :
     ‖(blaschkePoly P).eval z‖ = ‖P.eval z‖ := by
-  by_cases hP : P = 0
-  · subst hP; simp [blaschkePoly]
-  have hsplit : P = Polynomial.C P.leadingCoeff * (P.roots.map fun w ↦ X - Polynomial.C w).prod :=
-    Polynomial.eq_prod_roots_of_splits_id (IsAlgClosed.splits P)
-  conv_rhs => rw [hsplit]
+  conv_rhs => rw [poly_eq_prod_roots_complex P]
   unfold blaschkePoly
   simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_multiset_prod,
-    Multiset.map_map, Function.comp_def, norm_mul, norm_multiset_prod]
-  congr 1
-  congr 1
+    Multiset.map_map, Function.comp_def, norm_mul, norm_multiset_prod_complex]
+  congr 2
   refine Multiset.map_congr rfl fun w _ ↦ ?_
   split_ifs
   · simp only [Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_mul, Polynomial.eval_C,
@@ -138,13 +160,12 @@ lemma norm_blaschkePoly_eval_zero (P : ℂ[X]) :
     ‖(blaschkePoly P).eval 0‖ = polyMahler P := by
   unfold blaschkePoly polyMahler
   simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_multiset_prod,
-    Multiset.map_map, Function.comp_def, norm_mul, norm_multiset_prod]
-  congr 1
-  congr 1
+    Multiset.map_map, Function.comp_def, norm_mul, norm_multiset_prod_complex]
+  congr 2
   refine Multiset.map_congr rfl fun w _ ↦ ?_
   split_ifs with h
   · simp [max_eq_left h]
-  · push_neg at h
+  · push Not at h
     simp [max_eq_right h.le]
 
 /-- Key Mahler measure lower bound: `polyMahler P ≤ sup_{t ∈ ℝ} ‖P(e^{it})‖`. -/
@@ -156,7 +177,8 @@ lemma polyMahler_le_sSup_unitCircle (P : ℂ[X]) :
       (P.continuous.comp (Complex.continuous_exp.comp
         (continuous_const.mul Complex.continuous_ofReal))).norm
     obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
-      (a := (0 : ℝ)) (b := 2 * Real.pi) hcont.continuousOn
+      (f := fun t : ℝ ↦ ‖P.eval (Complex.exp (Complex.I * (t : ℂ)))‖)
+      (s := Set.Icc (0 : ℝ) (2 * Real.pi)) hcont.continuousOn
     refine ⟨M, ?_⟩
     rintro _ ⟨t, rfl⟩
     have h2pi : 0 < 2 * Real.pi := by positivity
@@ -208,18 +230,15 @@ lemma polyMahler_le_sSup_unitCircle (P : ℂ[X]) :
 /-- Upper bound `‖P(e^{it})‖ ≤ 2^{deg P} polyMahler P`. -/
 lemma norm_eval_exp_le_two_pow_mul_polyMahler (P : ℂ[X]) (t : ℝ) :
     ‖P.eval (Complex.exp (Complex.I * (t : ℂ)))‖ ≤ (2 : ℝ) ^ P.natDegree * polyMahler P := by
-  by_cases hP : P = 0
-  · subst hP; simp [polyMahler]
-  have hsplit : P = Polynomial.C P.leadingCoeff * (P.roots.map fun w ↦ X - Polynomial.C w).prod :=
-    Polynomial.eq_prod_roots_of_splits_id (IsAlgClosed.splits P)
   have hcard : P.roots.card = P.natDegree := Polynomial.splits_iff_card_roots.mp (IsAlgClosed.splits P)
-  conv_lhs => rw [hsplit]
+  conv_lhs => rw [poly_eq_prod_roots_complex P]
   unfold polyMahler
   simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_multiset_prod,
-    Multiset.map_map, Function.comp_def, norm_mul, norm_multiset_prod]
+    Multiset.map_map, Function.comp_def, norm_mul, norm_multiset_prod_complex,
+    Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
   have h1 : (P.roots.map fun w ↦ ‖Complex.exp (Complex.I * (t : ℂ)) - w‖).prod ≤
       (P.roots.map fun w ↦ (2 : ℝ) * max 1 ‖w‖).prod := by
-    refine Multiset.prod_le_prod' fun w _ ↦ ?_
+    refine multiset_map_prod_le P.roots _ _ (fun w _ ↦ norm_nonneg _) fun w _ ↦ ?_
     have hnorm1 : ‖Complex.exp (Complex.I * (t : ℂ))‖ = 1 := by
       rw [mul_comm, Complex.norm_exp_ofReal_mul_I]
     calc ‖Complex.exp (Complex.I * (t : ℂ)) - w‖
@@ -250,8 +269,7 @@ noncomputable def trigToPoly (N : ℕ) (c : ℤ → ℂ) : ℂ[X] :=
 lemma natDegree_trigToPoly_le (N : ℕ) (c : ℤ → ℂ) :
     (trigToPoly N c).natDegree ≤ 2 * N := by
   unfold trigToPoly
-  refine (Polynomial.natDegree_sum_le _ _).trans ?_
-  refine Finset.fold_max_le.mpr ⟨Nat.zero_le _, fun r hr ↦ ?_⟩
+  refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun r hr ↦ ?_
   have hlt : r < 2 * N + 1 := Finset.mem_range.mp hr
   exact (Polynomial.natDegree_monomial_le _).trans (by omega)
 
@@ -344,13 +362,14 @@ theorem lemma_5_1_mahler_product_inequality
     have hpow : (2 : ℝ) ^ (-(4 * (N : ℤ))) * ((2 : ℝ) ^ (2 * N) * (2 : ℝ) ^ (2 * N)) = 1 := by
       rw [← pow_add, show 2 * N + 2 * N = 4 * N by omega, ← zpow_natCast, ← zpow_add₀ (by norm_num)]
       simp
+    have hnn1 : 0 ≤ (2 : ℝ) ^ (2 * N) * polyMahler P1 := mul_nonneg (by positivity) (polyMahler_nonneg P1)
     calc (2 : ℝ) ^ (-(4 * (N : ℤ))) *
             sSup (Set.range fun t : ℝ ↦ ‖P1.eval (Complex.exp (Complex.I * (t : ℂ)))‖) *
             sSup (Set.range fun t : ℝ ↦ ‖P2.eval (Complex.exp (Complex.I * (t : ℂ)))‖)
         ≤ (2 : ℝ) ^ (-(4 * (N : ℤ))) *
             ((2 : ℝ) ^ (2 * N) * polyMahler P1) *
             ((2 : ℝ) ^ (2 * N) * polyMahler P2) := by
-          have hmul := mul_le_mul hS1_le hS2_le hS2_nonneg (by positivity)
+          have hmul := mul_le_mul hS1_le hS2_le hS2_nonneg hnn1
           have hpos : (0 : ℝ) ≤ (2 : ℝ) ^ (-(4 * (N : ℤ))) := by positivity
           nlinarith
       _ = ((2 : ℝ) ^ (-(4 * (N : ℤ))) * ((2 : ℝ) ^ (2 * N) * (2 : ℝ) ^ (2 * N))) *
