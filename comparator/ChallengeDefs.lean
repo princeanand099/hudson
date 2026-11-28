@@ -248,6 +248,11 @@ noncomputable def wignerNegativity {twoJ : ℕ} (Δ : Sphere2 → SpinOp twoJ)
     (ψ : SpinHilbert twoJ) : ℝ :=
   sphereMuIntegral twoJ (fun n => max (-wignerPureReal Δ ψ n) 0)
 
+/-- Sign vector `ϵ = (1, ϵ₁, ..., ϵ_{2j}) ∈ {1} × {±1}^{2j}` indexing the `2^{2j}`
+`SU(2)`-covariant self-dual Stratonovich–Weyl kernels. -/
+abbrev SignVector (twoJ : ℕ) :=
+  { ε : Fin (twoJ + 1) → ℝ // ε 0 = 1 ∧ ∀ l, ε l = 1 ∨ ε l = -1 }
+
 /-- Axiomatic characterization of an `SU(2)`-covariant self-dual Stratonovich–Weyl kernel
 `Δ : S² → ℒ_sa(ℋ_j)` (Proposition 2.2(i)–(v) and Remark p. 7). -/
 structure IsSphericalSWKernel (twoJ : ℕ) (Δ : Sphere2 → SpinOp twoJ) : Prop where
@@ -398,25 +403,21 @@ structure UnitaryRep (G : Type*) [Group G] (d : ℕ) where
   map_mul' : ∀ g h, toFun (g * h) = toFun g * toFun h
   unitary' : ∀ g, toFun g * (toFun g)ᴴ = 1 ∧ (toFun g)ᴴ * toFun g = 1
 
-/-- Irreducibility of a unitary representation `π : G → U(ℂ^d)`: every `G`-invariant
-commuting matrix is a scalar multiple of the identity (equivalently, by Schur's lemma,
-no nontrivial proper invariant subspace). -/
+/-- Irreducibility of a unitary representation `π : G → U(ℂ^d)`: no nontrivial proper
+`G`-invariant subspace of `ℂ^d`. -/
 def IsIrreducibleRep {G : Type*} [Group G] {d : ℕ} (π : UnitaryRep G d) : Prop :=
   ∀ S : Submodule ℂ (EuclideanSpace ℂ (Fin d)),
     (∀ (g : G) (v : EuclideanSpace ℂ (Fin d)),
       v ∈ S → WithLp.toLp 2 (fun r => ∑ c, π.toFun g r c * v c) ∈ S) →
     S = ⊥ ∨ S = ⊤
 
-/-- Universal cover `p : G_ss → [G, G] ⊂ G` of the commutator subgroup of a compact
+/-- Universal cover `p : Gss → [G, G] ⊂ G` of the commutator subgroup of a compact
 connected Lie group `G`, equipped with its bi-invariant Killing Laplacian and Lie algebra
 generators `dπ̃(X_k)` (external Lie-theory input of Section 7.1: Weyl's theorem and the
 bi-invariant Casimir differential operator). -/
-structure SemisimpleCoverData (G : Type*) [Group G] [TopologicalSpace G]
+structure SemisimpleCoverData (G Gss : Type*) [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     (d : ℕ) (π : UnitaryRep G d) where
-  Gss : Type
-  [groupGss : Group Gss]
-  [topGss : TopologicalSpace Gss]
-  [measGss : MeasurableSpace Gss]
   lap : ClosedRiemannianLaplacian Gss
   p : Gss →* G
   p_mem_commutator : ∀ h : Gss, p h ∈ commutator G

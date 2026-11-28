@@ -22,15 +22,16 @@ open Hudson
 
 namespace HudsonChallenge
 
-/-- **Proposition 2.2 (Existence of SU(2)-Covariant Self-Dual Stratonovich–Weyl Kernels)**
-(Section 2.2, p. 6): For every spin `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`) and every sign vector
-`ϵ ∈ {1} × {±1}^{2j}`, there exists an `SU(2)`-covariant self-dual Stratonovich–Weyl kernel
-`Δ_j^{(ϵ)} : S² → ℒ_sa(ℋ_j)` satisfying properties (i)–(v). Moreover, `spinHalfKernel (±1)`
-and `canonicalSpin1Kernel` satisfy `IsSphericalSWKernel`. -/
+/-- **Proposition 2.2 (Existence of the `2^{2j}` SU(2)-Covariant Self-Dual Kernels)**
+(Section 2.2, p. 6–7): For every spin `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`), there exists an
+injective family of `2^{2j}` distinct `SU(2)`-covariant self-dual Stratonovich–Weyl kernels
+`Δ_j^{(ϵ)} : S² → ℒ_sa(ℋ_j)` indexed by `ϵ ∈ {1} × {±1}^{2j}`, each satisfying
+properties (i)–(v). Moreover, `spinHalfKernel (±1)` and `canonicalSpin1Kernel` satisfy
+`IsSphericalSWKernel`. -/
 theorem proposition_2_2_sw_kernel_exists :
     (∀ (twoJ : ℕ), 0 < twoJ →
-      ∀ (ε : Fin (twoJ + 1) → ℝ), ε 0 = 1 → (∀ l, ε l = 1 ∨ ε l = -1) →
-        ∃ Δ : Sphere2 → SpinOp twoJ, IsSphericalSWKernel twoJ Δ) ∧
+      ∃ Δ : SignVector twoJ → Sphere2 → SpinOp twoJ,
+        Function.Injective Δ ∧ ∀ ε, IsSphericalSWKernel twoJ (Δ ε)) ∧
     IsSphericalSWKernel 1 (spinHalfKernel 1) ∧
     IsSphericalSWKernel 1 (spinHalfKernel (-1)) ∧
     IsSphericalSWKernel 2 canonicalSpin1Kernel := by
@@ -200,17 +201,18 @@ theorem theorem_1_3_spin1_coherent_minimality
 /-- **Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover)**
 (Section 7.1, Eq. (7.1), p. 24–25): Let `G` be a compact connected Lie group and
 `π : G → U(ℋ)` an irreducible unitary representation with `dim ℋ ≥ 2`, with semisimple
-universal cover data `S` for `p : G_ss → [G, G] ⊂ G`. Then there exists a strictly positive
+universal cover data `S` for `p : Gss → [G, G] ⊂ G`. Then there exists a strictly positive
 constant `λ_π̃ > 0` such that for every unit vector `|ψ⟩ ∈ ℋ`, `f(h) := ⟨ψ|π̃(h)|ψ⟩`
-satisfies `f(1) = 1` and `Δ_{G_ss} f + λ_π̃ f = 0` on `G_ss`. -/
+satisfies `f(1) = 1` and `Δ_{Gss} f + λ_π̃ f = 0` on `Gss`. -/
 theorem lemma_7_1_casimir_eigenfunction
-    {G : Type*} [Group G] [TopologicalSpace G]
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     {d : ℕ} (hd : 2 ≤ d) (π : UnitaryRep G d)
-    (S : SemisimpleCoverData G d π) :
+    (S : SemisimpleCoverData G Gss d π) :
     ∃ lam : ℝ, 0 < lam ∧
       ∀ (ψ : EuclideanSpace ℂ (Fin d)), ‖ψ‖ = 1 →
         expectVal (π.toFun (S.p 1)) ψ = 1 ∧
-        ∀ h : S.Gss,
+        ∀ h : Gss,
           S.lap.laplacian (fun h' => expectVal (π.toFun (S.p h')) ψ) h +
             (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0 := by
   sorry
@@ -221,9 +223,10 @@ irreducible unitary representation `π : G → U(ℋ)` with `dim ℋ ≥ 2` (wit
 data `S`), and every unit vector `|ψ⟩ ∈ ℋ`, there exists `g ∈ [G, G]` such that
 `⟨ψ|π(g)|ψ⟩ = 0`. -/
 theorem theorem_1_4_universal_compact_hudson_a
-    {G : Type*} [Group G] [TopologicalSpace G]
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     {d : ℕ} (hd : 2 ≤ d) (π : UnitaryRep G d)
-    (S : SemisimpleCoverData G d π)
+    (S : SemisimpleCoverData G Gss d π)
     (ψ : EuclideanSpace ℂ (Fin d)) (hψ : ‖ψ‖ = 1) :
     ∃ g : G, g ∈ commutator G ∧ expectVal (π.toFun g) ψ = 0 := by
   sorry
@@ -234,10 +237,11 @@ irreducible unitary representation `π : G → U(ℋ)` with `dim ℋ ≥ 2`, and
 `G`-covariant self-dual Stratonovich–Weyl kernel `Δ` on a connected compact homogeneous
 phase space `M = G/H`, every unit vector `|ψ⟩ ∈ ℋ` satisfies `∃ x ∈ M, W_ψ(x) < 0`. -/
 theorem theorem_1_4_universal_compact_hudson_b
-    {G M : Type*} [Group G] [TopologicalSpace G]
+    {G Gss M : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     [TopologicalSpace M] [MeasurableSpace M] [MulAction G M]
     {d : ℕ} (hd : 2 ≤ d) (π : UnitaryRep G d)
-    (S : SemisimpleCoverData G d π)
+    (S : SemisimpleCoverData G Gss d π)
     (K : GeneralSWKernel G M d π)
     (ψ : EuclideanSpace ℂ (Fin d)) (hψ : ‖ψ‖ = 1) :
     ∃ x : M, (expectVal (K.Δ x) ψ).re < 0 := by
