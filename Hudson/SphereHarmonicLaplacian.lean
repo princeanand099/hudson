@@ -611,6 +611,7 @@ lemma norm_eval_polyMu_le {j : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hhom : P.IsH
         add_le_add hQz_bound (hQxy_bound u hu φ)
     _ = (Cxy + Cz) * Real.sqrt (1 - u ^ 2) := by ring
 
+set_option maxHeartbeats 400000 in
 lemma sphere_harmonic_trunc_bound {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fin 3) ℂ}
     (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0)
     {C : ℝ} (hC_nonneg : 0 ≤ C)
@@ -701,12 +702,12 @@ lemma sphere_harmonic_trunc_bound {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fi
         hH_cont.comp (continuous_id.prodMk continuous_const).continuousOn
           (fun u hu ↦ ⟨hu, hφ⟩)
       exact hc.intervalIntegrable_of_Icc hle
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun u ↦ MvPolynomial.eval (spherePtC u φ) (polyMu j P))
-      (fun u hu ↦ by
-        rw [Set.uIcc_of_le hle] at hu
-        exact hasDerivAt_polyMu_add_polyLPhi hj hhom hharm ⟨by linarith [hu.1], by linarith [hu.2]⟩ φ)
-      hint_u
+    have hderiv_u : ∀ u ∈ Set.uIcc (-1 + ε) (1 - ε),
+        HasDerivAt (fun s ↦ MvPolynomial.eval (spherePtC s φ) (polyMu j P)) (H u φ) u := by
+      intro u hu
+      rw [Set.uIcc_of_le hle] at hu
+      exact hasDerivAt_polyMu_add_polyLPhi hj hhom hharm ⟨by linarith [hu.1], by linarith [hu.2]⟩ φ
+    exact intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv_u hint_u
   change ‖-((j * (j + 1) : ℕ) : ℂ) *
       ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ‖ ≤ _
   rw [← hlhs, hswap, hrhs]
@@ -778,9 +779,13 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
     have hε_pos : 0 < ε := lt_min (by norm_num) (by positivity)
     have hε_lt : ε < 1 / 2 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
     have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-      (hI_cont.intervalIntegrable (-1) (-1 + ε)) (hI_cont.intervalIntegrable (-1 + ε) 1)
+      (μ := MeasureTheory.volume)
+      (hI_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) (-1 + ε))
+      (hI_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1 + ε) 1)
     have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-      (hI_cont.intervalIntegrable (-1 + ε) (1 - ε)) (hI_cont.intervalIntegrable (1 - ε) 1)
+      (μ := MeasureTheory.volume)
+      (hI_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1 + ε) (1 - ε))
+      (hI_cont.intervalIntegrable (μ := MeasureTheory.volume) (1 - ε) 1)
     have htail1 : ‖∫ u in (-1 : ℝ)..(-1 + ε), I u‖ ≤ M * ε := by
       have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := (-1 : ℝ)) (b := -1 + ε) (C := M)
         (fun u hu ↦ by

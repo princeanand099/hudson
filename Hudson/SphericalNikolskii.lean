@@ -34,14 +34,14 @@ lemma continuous_eval_sphere2 (Q : MvPolynomial (Fin 3) ℂ) :
     exact ih1.mul (Complex.continuous_ofReal.comp
       ((EuclideanSpace.proj (𝕜 := ℝ) k).continuous.comp continuous_subtype_val))
 
-lemma eval_aeval_fin3 (L : Fin 3 → MvPolynomial (Fin 3) ℂ) (v : Fin 3 → ℂ)
+lemma eval_bind₁_fin3 (L : Fin 3 → MvPolynomial (Fin 3) ℂ) (v : Fin 3 → ℂ)
     (Q : MvPolynomial (Fin 3) ℂ) :
-    MvPolynomial.eval v (MvPolynomial.aeval L Q) =
+    MvPolynomial.eval v (MvPolynomial.bind₁ L Q) =
       MvPolynomial.eval (fun i ↦ MvPolynomial.eval v (L i)) Q := by
   induction Q using MvPolynomial.induction_on with
   | C c => simp
-  | add p q ihp ihq => simp [map_add, ihp, ihq]
-  | mul_X p k ihp => simp [map_mul, ihp]
+  | add p q ihp ihq => simp only [map_add, ihp, ihq]
+  | mul_X p k ihp => simp only [map_mul, MvPolynomial.bind₁_X_right, MvPolynomial.eval_X, ihp]
 
 lemma aeval_monomial_fin3 (L : Fin 3 → MvPolynomial (Fin 3) ℂ) (d : Fin 3 →₀ ℕ) (c : ℂ) :
     MvPolynomial.aeval L (MvPolynomial.monomial d c) =
@@ -97,7 +97,7 @@ lemma isSphericalPoly_comp_rodriguesS2 {M : ℕ} {P : Sphere2 → ℂ} (hP : IsS
       hdot.symm.trans hmul
     simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
     exact_mod_cast hEq
-  let Q' : MvPolynomial (Fin 3) ℂ := MvPolynomial.aeval L Q
+  let Q' : MvPolynomial (Fin 3) ℂ := MvPolynomial.bind₁ L Q
   refine ⟨Q', ?_, fun n ↦ ?_⟩
   · rw [show Q' = ∑ d ∈ Q.support, MvPolynomial.C (Q.coeff d) *
         (L 0 ^ d 0 * L 1 ^ d 1 * L 2 ^ d 2) by
@@ -135,7 +135,7 @@ lemma isSphericalPoly_comp_rodriguesS2 {M : ℕ} {P : Sphere2 → ℂ} (hP : IsS
   · dsimp only
     rw [hQ (rodriguesS2 a θ n)]
     dsimp [Q']
-    rw [eval_aeval_fin3]
+    rw [eval_bind₁_fin3]
     congr 1
     funext i; exact (hL_eval n i).symm
 
@@ -234,11 +234,14 @@ lemma exists_poly_azimuthal_avg {M : ℕ} (Q : MvPolynomial (Fin 3) ℂ) (hdeg :
     rw [hint_sum, Finset.mul_sum, eval_finset_sum]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
-    have hcomm := Complex.ofRealCLM.intervalIntegral_comp_comm
-      (((Real.continuous_cos.pow (d 0)).mul (Real.continuous_sin.pow (d 1))).intervalIntegrable
-        (μ := MeasureTheory.volume) 0 (2 * Real.pi))
-    simp only [Complex.ofRealCLM_apply] at hcomm
-    rw [← hcomm]
+    have hcomm : ∫ φ in (0 : ℝ)..(2 * Real.pi), ((Real.cos φ ^ (d 0) * Real.sin φ ^ (d 1) : ℝ) : ℂ) =
+        ((∫ φ in (0 : ℝ)..(2 * Real.pi), Real.cos φ ^ (d 0) * Real.sin φ ^ (d 1) : ℝ) : ℂ) := by
+      have h := Complex.ofRealCLM.intervalIntegral_comp_comm
+        (f := fun φ : ℝ ↦ Real.cos φ ^ (d 0) * Real.sin φ ^ (d 1))
+        (((Real.continuous_cos.pow (d 0)).mul (Real.continuous_sin.pow (d 1))).intervalIntegrable
+          (μ := MeasureTheory.volume) 0 (2 * Real.pi))
+      simpa only [Complex.ofRealCLM_apply] using h
+    rw [hcomm]
     dsimp [monPoly]
     split_ifs with hev
     · obtain ⟨r, hr⟩ := hev
@@ -304,9 +307,9 @@ theorem lemma_5_2_spherical_nikolskii_inequality
     continuous_const.mul (continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
       (hProt_cont.norm.comp continuous_spherePtS2))
   have hint_le : (1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖ ≤ sphereNormIntegral (fun n' ↦ ‖Prot n'‖) := by
-    have hmono := intervalIntegral.integral_mono_on (by norm_num : (-1 : ℝ) ≤ 1)
-      ((q.continuous.comp Complex.continuous_ofReal).norm.intervalIntegrable (-1) 1)
-      (houter_cont.intervalIntegrable (-1) 1) hle_u
+    have hmono := intervalIntegral.integral_mono_on (μ := MeasureTheory.volume) (by norm_num : (-1 : ℝ) ≤ 1)
+      ((q.continuous.comp Complex.continuous_ofReal).norm.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+      (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1) hle_u
     rw [intervalIntegral.integral_const_mul] at hmono
     unfold sphereNormIntegral
     have hcoeff : (1 / 2 : ℝ) * (1 / (2 * Real.pi)) = 1 / (4 * Real.pi) := by ring
