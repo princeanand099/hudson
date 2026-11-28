@@ -218,9 +218,9 @@ lemma sp_step1_2
           Complex.exp (-Complex.I * ((∫ w in (0 : ℝ)..r, αu w 0 : ℝ) : ℂ)))
         (fun s hs ↦ (hderiv s hs).differentiableAt.differentiableWithinAt)
         (fun s hs ↦ by
-          rw [HasFDerivAt.fderivWithin (hderiv s hs).hasFDerivAt
-            (isOpen_Ioo.uniqueDiffWithinAt hs)])
-        hu ⟨by norm_num, by norm_num⟩
+          rw [fderivWithin_of_isOpen isOpen_Ioo hs, (hderiv s hs).hasFDerivAt.fderiv]
+          ext x; simp)
+        hu (show (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 from ⟨by norm_num, by norm_num⟩)
       simpa using hc
     have h1 := hphi_const φ
     have h2 : g u φ / (‖g u φ‖ : ℂ) =
@@ -264,7 +264,7 @@ lemma sp_step1_2
       refine ⟨k, ?_⟩
       have him := congr_arg Complex.im hk
       simp at him
-      have hdiff : α u (2 * Real.pi) - α u 0 = W u := by dsimp [α, spAlpha, W]; simp
+      have hdiff : α u (2 * Real.pi) - α u 0 = W u := by dsimp [α, spAlpha, W]; simp; rfl
       linarith
     have hW1 : W 1 = 0 := by
       dsimp [W, αφ, spAlphaPhi, gφ, spGφ]
@@ -324,7 +324,7 @@ lemma sp_step1_2
               have hkabs : |(k1 - k2 : ℤ)| < 1 := by
                 have h1 : |((k1 - k2 : ℤ) : ℝ)| < 1 := by nlinarith [Real.pi_pos]
                 exact_mod_cast h1
-              have : k1 = k2 := by omega
+              have : k1 = k2 := by rcases abs_lt.mp hkabs with ⟨_, _⟩; omega
               rw [this]
           rw [heq]
           have hW_sub : Continuous (fun x : Set.Ioo (-1 : ℝ) 1 ↦ W x.1) :=
@@ -335,7 +335,7 @@ lemma sp_step1_2
             (hW_cont.mono Set.Ioo_subset_Icc_self).comp_continuous continuous_subtype_val (fun x ↦ x.2)
           exact isOpen_ne_fun hW_sub continuous_const
         haveI : ConnectedSpace (Set.Ioo (-1 : ℝ) 1) :=
-          Subtype.connectedSpace ⟨(convex_Ioo (-1 : ℝ) 1).isPreconnected, ⟨0, by norm_num, by norm_num⟩⟩
+          Subtype.connectedSpace ⟨⟨0, by norm_num, by norm_num⟩, (convex_Ioo (-1 : ℝ) 1).isPreconnected⟩
         have hclopen : IsClopen {x : Set.Ioo (-1 : ℝ) 1 | W x.1 = W u1} :=
           ⟨by rw [← isOpen_compl_iff]; exact hopen2, hopen1⟩
         have huniv := IsClopen.eq_univ hclopen ⟨⟨u1, hu1⟩, rfl⟩
@@ -358,7 +358,7 @@ lemma sp_step1_2
       have hk0 : k = 0 := by
         have h1 : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
         have h2 : |k| < 1 := by exact_mod_cast h1
-        omega
+        rcases abs_lt.mp h2 with ⟨_, _⟩; omega
       rw [hconst u hu u' hu'_in, hk, hk0]; simp
     intro u hu
     by_cases h1 : u = 1
@@ -373,17 +373,173 @@ lemma sp_step1_2
     dsimp [α, spAlpha]; rw [hwind_zero u ⟨hu.1.le, hu.2.le⟩, intervalIntegral.integral_same]
   exact ⟨hpolar, hα_per⟩
 
-set_option maxHeartbeats 1200000 in
-lemma sp_step3_4
+set_option maxHeartbeats 800000 in
+private lemma sp_step3
     (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (hhom : P.IsHomogeneous j)
     (hno : ∀ n0 : Sphere2, MvPolynomial.eval (fun i ↦ (n0.1 i : ℂ)) P ≠ 0)
     (hpolar : ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ : ℝ,
         spG P u φ / (‖spG P u φ‖ : ℂ) =
           (spG P 0 0 / (‖spG P 0 0‖ : ℂ)) * Complex.exp (Complex.I * (spAlpha j P u φ : ℂ))) :
-    (∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ : ℝ,
-        HasDerivAt (fun s ↦ spAlpha j P s φ) (spAlphaU j P u φ) u) ∧
-    (∃ Mα : ℝ, 0 ≤ Mα ∧ ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
-        |spAlpha j P u φ| ≤ Mα) := by
+    ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ : ℝ,
+      HasDerivAt (fun s ↦ spAlpha j P s φ) (spAlphaU j P u φ) u := by
+  let g := spG P
+  have hg_ne : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ, g u φ ≠ 0 := by
+    intro u hu φ
+    have hclamp : max (-1 : ℝ) (min 1 u) = u := by rw [min_eq_right hu.2, max_eq_right hu.1]
+    have hpt : (fun i ↦ ((spherePtS2 u φ).1 i : ℂ)) = spherePtC u φ := by
+      ext i; fin_cases i <;> simp [spherePtS2, spherePtVec, spherePtC, mkVec3, hclamp]
+    have := hno (spherePtS2 u φ)
+    rwa [hpt] at this
+  have hg_cont : Continuous (Function.uncurry g) := continuous_eval_spherePtC P
+  let gu := spGu j P
+  let gφ := spGφ P
+  let αu := spAlphaU j P
+  let αφ := spAlphaPhi P
+  let α := spAlpha j P
+  have hgu_cont : ∀ φ : ℝ, ContinuousOn (fun u ↦ gu u φ) (Set.Ioo (-1 : ℝ) 1) := by
+    intro φ
+    refine ((continuous_eval_spherePtC (polyMu j P)).comp
+      (continuous_id.prodMk continuous_const)).continuousOn.div
+      (Complex.continuous_ofReal.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
+      fun u hu ↦ Complex.ofReal_ne_zero.mpr (by nlinarith [hu.1, hu.2] : 1 - u ^ 2 ≠ 0)
+  have hgφ_cont : Continuous (Function.uncurry gφ) := continuous_eval_spherePtC (polyLPhi P)
+  have hαφ_cont : ContinuousOn (Function.uncurry αφ) (Set.Icc (-1 : ℝ) 1 ×ˢ Set.univ) :=
+    Complex.continuous_im.comp_continuousOn
+      (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)
+  intro u hu φ
+  let γ : ℝ → ℝ := fun s ↦ α 0 φ + ∫ r in (0 : ℝ)..s, αu r φ
+  have hγ_deriv : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt γ (αu s φ) s := by
+    intro s hs
+    have hαu_cont : ContinuousOn (fun r ↦ αu r φ) (Set.Ioo (-1 : ℝ) 1) :=
+      Complex.continuous_im.comp_continuousOn
+        ((hgu_cont φ).div (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousOn
+          fun r hr ↦ hg_ne r ⟨hr.1.le, hr.2.le⟩ φ)
+    have hd := hasDerivAt_integral_of_continuousOn_Ioo hαu_cont ⟨by norm_num, by norm_num⟩ hs
+    simpa [γ] using hd.const_add (α 0 φ)
+  have hγ_polar : ∀ s ∈ Set.Ioo (-1 : ℝ) 1,
+      g s φ / (‖g s φ‖ : ℂ) = (g 0 0 / (‖g 0 0‖ : ℂ)) * Complex.exp (Complex.I * (γ s : ℂ)) := by
+    intro s hs
+    have hd : ∀ r ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt
+        (fun w ↦ (g w φ / (‖g w φ‖ : ℂ)) *
+          Complex.exp (-Complex.I * ((∫ v in (0 : ℝ)..w, αu v φ : ℝ) : ℂ))) 0 r :=
+      fun r hr ↦ hasDerivAt_unit_phase_const (h := fun w ↦ g w φ) (h' := fun w ↦ gu w φ)
+        ⟨by norm_num, by norm_num⟩ hr (fun w hw ↦ hasDerivAt_eval_spherePtC_u hhom hw φ)
+        (fun w hw ↦ hg_ne w ⟨hw.1.le, hw.2.le⟩ φ) (hgu_cont φ)
+    have hc := Convex.is_const_of_fderivWithin_eq_zero (convex_Ioo (-1 : ℝ) 1)
+      (f := fun w ↦ (g w φ / (‖g w φ‖ : ℂ)) *
+        Complex.exp (-Complex.I * ((∫ v in (0 : ℝ)..w, αu v φ : ℝ) : ℂ)))
+      (fun r hr ↦ (hd r hr).differentiableAt.differentiableWithinAt)
+      (fun r hr ↦ by
+        rw [fderivWithin_of_isOpen isOpen_Ioo hr, (hd r hr).hasFDerivAt.fderiv]
+        ext x; simp)
+      hs (show (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 from ⟨by norm_num, by norm_num⟩)
+    simp only [intervalIntegral.integral_same, Complex.ofReal_zero, mul_zero, Complex.exp_zero,
+      mul_one] at hc
+    have hp0 := hpolar 0 ⟨by norm_num, by norm_num⟩ φ
+    calc g s φ / (‖g s φ‖ : ℂ)
+        = ((g s φ / (‖g s φ‖ : ℂ)) *
+            Complex.exp (-Complex.I * ((∫ v in (0 : ℝ)..s, αu v φ : ℝ) : ℂ))) *
+            Complex.exp (Complex.I * ((∫ v in (0 : ℝ)..s, αu v φ : ℝ) : ℂ)) := by
+            rw [mul_assoc, ← Complex.exp_add]; ring_nf; simp
+      _ = (g 0 φ / (‖g 0 φ‖ : ℂ)) * Complex.exp (Complex.I * ((∫ v in (0 : ℝ)..s, αu v φ : ℝ) : ℂ)) := by
+            rw [hc]
+      _ = (g 0 0 / (‖g 0 0‖ : ℂ)) * Complex.exp (Complex.I * (γ s : ℂ)) := by
+            rw [hp0, mul_assoc, ← Complex.exp_add]; congr 2; dsimp [γ]; push_cast; ring
+  have hα_eq_γ : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, α s φ = γ s := by
+    have hdiff_int : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, ∃ k : ℤ, α s φ - γ s = (k : ℝ) * (2 * Real.pi) := by
+      intro s hs
+      have hbase_ne : g 0 0 / (‖g 0 0‖ : ℂ) ≠ 0 :=
+        div_ne_zero (hg_ne 0 ⟨by norm_num, by norm_num⟩ 0)
+          (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hg_ne 0 ⟨by norm_num, by norm_num⟩ 0)))
+      have heq := mul_left_cancel₀ hbase_ne ((hpolar s hs φ).symm.trans (hγ_polar s hs))
+      have h1 : Complex.exp (Complex.I * ((α s φ - γ s : ℝ) : ℂ)) = 1 := by
+        rw [Complex.ofReal_sub, mul_sub, Complex.exp_sub, heq, div_self (Complex.exp_ne_zero _)]
+      rw [Complex.exp_eq_one_iff] at h1
+      obtain ⟨k, hk⟩ := h1
+      refine ⟨k, ?_⟩
+      have him := congr_arg Complex.im hk
+      simp at him; linarith
+    have hα_cont_s : ContinuousOn (fun s ↦ α s φ) (Set.Ioo (-1 : ℝ) 1) := by
+      have h1 : ContinuousOn (fun s ↦ ∫ r in (0 : ℝ)..s, αu r 0) (Set.Ioo (-1 : ℝ) 1) := by
+        intro s hs
+        have hαu0_cont : ContinuousOn (fun r ↦ αu r 0) (Set.Ioo (-1 : ℝ) 1) :=
+          Complex.continuous_im.comp_continuousOn
+            ((hgu_cont 0).div (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousOn
+              fun r hr ↦ hg_ne r ⟨hr.1.le, hr.2.le⟩ 0)
+        exact (hasDerivAt_integral_of_continuousOn_Ioo hαu0_cont ⟨by norm_num, by norm_num⟩ hs).continuousAt.continuousWithinAt
+      have h2 : ContinuousOn (fun s ↦ ∫ t in (0 : ℝ)..φ, αφ s t) (Set.Ioo (-1 : ℝ) 1) := by
+        rw [Metric.continuousOn_iff]
+        intro u0 hu0 ε hε
+        let a0 := min 0 φ
+        let b0 := max 0 φ
+        have huc : UniformContinuousOn (Function.uncurry αφ)
+            (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc a0 b0) :=
+          (isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous
+            (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩)
+        rw [Metric.uniformContinuousOn_iff] at huc
+        have hlen_pos : 0 < |φ| + 1 := by positivity
+        obtain ⟨δ, hδ_pos, hδ⟩ := huc (ε / (|φ| + 1)) (div_pos hε hlen_pos)
+        refine ⟨δ, hδ_pos, fun s hs hdist ↦ ?_⟩
+        rw [Real.dist_eq] at hdist ⊢
+        have hint_s : IntervalIntegrable (fun t ↦ αφ s t) MeasureTheory.volume 0 φ :=
+          (hαφ_cont.comp (continuous_const.prodMk continuous_id).continuousOn
+            (fun t _ ↦ ⟨⟨hs.1.le, hs.2.le⟩, trivial⟩)).intervalIntegrable
+        have hint_u0 : IntervalIntegrable (fun t ↦ αφ u0 t) MeasureTheory.volume 0 φ :=
+          (hαφ_cont.comp (continuous_const.prodMk continuous_id).continuousOn
+            (fun t _ ↦ ⟨⟨hu0.1.le, hu0.2.le⟩, trivial⟩)).intervalIntegrable
+        rw [← intervalIntegral.integral_sub hint_s hint_u0]
+        have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := ε / (|φ| + 1))
+          (f := fun t ↦ αφ s t - αφ u0 t) fun t ht ↦ ?_
+        · rw [Real.norm_eq_abs, sub_zero] at hle
+          have h1' : ε / (|φ| + 1) * |φ| < ε := by
+            rw [div_mul_eq_mul_div, div_lt_iff₀ hlen_pos]; nlinarith [abs_nonneg φ]
+          linarith
+        · have ht_mem : t ∈ Set.Icc a0 b0 := Set.Ioc_subset_Icc_self ht
+          have hp_dist : dist (s, t) (u0, t) < δ := by
+            rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]; exact hdist
+          simpa [Function.uncurry, Real.dist_eq, Real.norm_eq_abs] using
+            (hδ (s, t) ⟨⟨hs.1.le, hs.2.le⟩, ht_mem⟩ (u0, t) ⟨⟨hu0.1.le, hu0.2.le⟩, ht_mem⟩ hp_dist).le
+      exact h1.add h2
+    have hγ_cont_s : ContinuousOn γ (Set.Ioo (-1 : ℝ) 1) :=
+      fun s hs ↦ (hγ_deriv s hs).continuousAt.continuousWithinAt
+    have hsub_cont : Continuous (fun x : Set.Ioo (-1 : ℝ) 1 ↦ α x.1 φ - γ x.1) :=
+      (hα_cont_s.sub hγ_cont_s).comp_continuous continuous_subtype_val (fun x ↦ x.2)
+    haveI : ConnectedSpace (Set.Ioo (-1 : ℝ) 1) :=
+      Subtype.connectedSpace ⟨⟨0, by norm_num, by norm_num⟩, (convex_Ioo (-1 : ℝ) 1).isPreconnected⟩
+    have hopen : IsOpen {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} := by
+      have heq : {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} =
+          {x : Set.Ioo (-1 : ℝ) 1 | |α x.1 φ - γ x.1| < Real.pi} := by
+        ext ⟨x, hx⟩; simp only [Set.mem_setOf_eq]
+        constructor
+        · intro h; rw [h, abs_zero]; exact Real.pi_pos
+        · intro hlt
+          obtain ⟨k, hk⟩ := hdiff_int x hx
+          rw [hk, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hlt
+          have hk0 : k = 0 := by
+            have h1 : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
+            have h2 : |k| < 1 := by exact_mod_cast h1
+            rcases abs_lt.mp h2 with ⟨_, _⟩; omega
+          rw [hk, hk0]; simp
+      rw [heq]; exact isOpen_lt hsub_cont.abs continuous_const
+    have hclopen : IsClopen {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} :=
+      ⟨by rw [← isOpen_compl_iff]; exact isOpen_ne_fun hsub_cont continuous_const, hopen⟩
+    have h0_mem : (⟨0, by norm_num, by norm_num⟩ : Set.Ioo (-1 : ℝ) 1) ∈
+        {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} := by
+      simp [γ]
+    have huniv := IsClopen.eq_univ hclopen ⟨_, h0_mem⟩
+    intro s hs
+    have hmem : (⟨s, hs⟩ : Set.Ioo (-1 : ℝ) 1) ∈ {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} := by
+      rw [huniv]; trivial
+    exact sub_eq_zero.mp hmem
+  exact (hγ_deriv u hu).congr_of_eventuallyEq
+    (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hu) hα_eq_γ)
+
+set_option maxHeartbeats 800000 in
+private lemma sp_step4
+    (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (hhom : P.IsHomogeneous j)
+    (hno : ∀ n0 : Sphere2, MvPolynomial.eval (fun i ↦ (n0.1 i : ℂ)) P ≠ 0) :
+    ∃ Mα : ℝ, 0 ≤ Mα ∧ ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
+      |spAlpha j P u φ| ≤ Mα := by
   let g := spG P
   have hg_ne : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ, g u φ ≠ 0 := by
     intro u hu φ
@@ -406,144 +562,10 @@ lemma sp_step3_4
   let αu := spAlphaU j P
   let αφ := spAlphaPhi P
   let α := spAlpha j P
-  have hgu_cont : ∀ φ : ℝ, ContinuousOn (fun u ↦ gu u φ) (Set.Ioo (-1 : ℝ) 1) := by
-    intro φ
-    refine ((continuous_eval_spherePtC (polyMu j P)).comp
-      (continuous_id.prodMk continuous_const)).continuousOn.div
-      (Complex.continuous_ofReal.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
-      fun u hu ↦ Complex.ofReal_ne_zero.mpr (by nlinarith [hu.1, hu.2] : 1 - u ^ 2 ≠ 0)
   have hgφ_cont : Continuous (Function.uncurry gφ) := continuous_eval_spherePtC (polyLPhi P)
   have hαφ_cont : ContinuousOn (Function.uncurry αφ) (Set.Icc (-1 : ℝ) 1 ×ˢ Set.univ) :=
     Complex.continuous_im.comp_continuousOn
       (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)
-  have hα_deriv_u : ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ : ℝ,
-      HasDerivAt (fun s ↦ α s φ) (αu u φ) u := by
-    intro u hu φ
-    let γ : ℝ → ℝ := fun s ↦ α 0 φ + ∫ r in (0 : ℝ)..s, αu r φ
-    have hγ_deriv : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt γ (αu s φ) s := by
-      intro s hs
-      have hαu_cont : ContinuousOn (fun r ↦ αu r φ) (Set.Ioo (-1 : ℝ) 1) :=
-        Complex.continuous_im.comp_continuousOn
-          ((hgu_cont φ).div (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousOn
-            fun r hr ↦ hg_ne r ⟨hr.1.le, hr.2.le⟩ φ)
-      have hd := hasDerivAt_integral_of_continuousOn_Ioo hαu_cont ⟨by norm_num, by norm_num⟩ hs
-      simpa [γ] using hd.const_add (α 0 φ)
-    have hγ_polar : ∀ s ∈ Set.Ioo (-1 : ℝ) 1,
-        g s φ / (‖g s φ‖ : ℂ) = (g 0 0 / (‖g 0 0‖ : ℂ)) * Complex.exp (Complex.I * (γ s : ℂ)) := by
-      intro s hs
-      have hd : ∀ r ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt
-          (fun w ↦ (g w φ / (‖g w φ‖ : ℂ)) *
-            Complex.exp (-Complex.I * ((∫ v in (0 : ℝ)..w, αu v φ : ℝ) : ℂ))) 0 r :=
-        fun r hr ↦ hasDerivAt_unit_phase_const (h := fun w ↦ g w φ) (h' := fun w ↦ gu w φ)
-          ⟨by norm_num, by norm_num⟩ hr (fun w hw ↦ hasDerivAt_eval_spherePtC_u hhom hw φ)
-          (fun w hw ↦ hg_ne w ⟨hw.1.le, hw.2.le⟩ φ) (hgu_cont φ)
-      have hc := Convex.is_const_of_fderivWithin_eq_zero (convex_Ioo (-1 : ℝ) 1)
-        (f := fun w ↦ (g w φ / (‖g w φ‖ : ℂ)) *
-          Complex.exp (-Complex.I * ((∫ v in (0 : ℝ)..w, αu v φ : ℝ) : ℂ)))
-        (fun r hr ↦ (hd r hr).differentiableAt.differentiableWithinAt)
-        (fun r hr ↦ by
-          rw [HasFDerivAt.fderivWithin (hd r hr).hasFDerivAt (isOpen_Ioo.uniqueDiffWithinAt hr)])
-        hs ⟨by norm_num, by norm_num⟩
-      simp only [intervalIntegral.integral_same, Complex.ofReal_zero, mul_zero, Complex.exp_zero,
-        mul_one] at hc
-      have hp0 := hpolar 0 ⟨by norm_num, by norm_num⟩ φ
-      calc g s φ / (‖g s φ‖ : ℂ)
-          = ((g s φ / (‖g s φ‖ : ℂ)) *
-              Complex.exp (-Complex.I * ((∫ v in (0 : ℝ)..s, αu v φ : ℝ) : ℂ))) *
-              Complex.exp (Complex.I * ((∫ v in (0 : ℝ)..s, αu v φ : ℝ) : ℂ)) := by
-              rw [mul_assoc, ← Complex.exp_add]; ring_nf; simp
-        _ = (g 0 φ / (‖g 0 φ‖ : ℂ)) * Complex.exp (Complex.I * ((∫ v in (0 : ℝ)..s, αu v φ : ℝ) : ℂ)) := by
-              rw [hc]
-        _ = (g 0 0 / (‖g 0 0‖ : ℂ)) * Complex.exp (Complex.I * (γ s : ℂ)) := by
-              rw [hp0, mul_assoc, ← Complex.exp_add]; congr 2; dsimp [γ]; push_cast; ring
-    have hα_eq_γ : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, α s φ = γ s := by
-      have hdiff_int : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, ∃ k : ℤ, α s φ - γ s = (k : ℝ) * (2 * Real.pi) := by
-        intro s hs
-        have hbase_ne : g 0 0 / (‖g 0 0‖ : ℂ) ≠ 0 :=
-          div_ne_zero (hg_ne 0 ⟨by norm_num, by norm_num⟩ 0)
-            (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hg_ne 0 ⟨by norm_num, by norm_num⟩ 0)))
-        have heq := mul_left_cancel₀ hbase_ne ((hpolar s hs φ).symm.trans (hγ_polar s hs))
-        have h1 : Complex.exp (Complex.I * ((α s φ - γ s : ℝ) : ℂ)) = 1 := by
-          rw [Complex.ofReal_sub, mul_sub, Complex.exp_sub, heq, div_self (Complex.exp_ne_zero _)]
-        rw [Complex.exp_eq_one_iff] at h1
-        obtain ⟨k, hk⟩ := h1
-        refine ⟨k, ?_⟩
-        have him := congr_arg Complex.im hk
-        simp at him; linarith
-      have hα_cont_s : ContinuousOn (fun s ↦ α s φ) (Set.Ioo (-1 : ℝ) 1) := by
-        have h1 : ContinuousOn (fun s ↦ ∫ r in (0 : ℝ)..s, αu r 0) (Set.Ioo (-1 : ℝ) 1) := by
-          intro s hs
-          have hαu0_cont : ContinuousOn (fun r ↦ αu r 0) (Set.Ioo (-1 : ℝ) 1) :=
-            Complex.continuous_im.comp_continuousOn
-              ((hgu_cont 0).div (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousOn
-                fun r hr ↦ hg_ne r ⟨hr.1.le, hr.2.le⟩ 0)
-          exact (hasDerivAt_integral_of_continuousOn_Ioo hαu0_cont ⟨by norm_num, by norm_num⟩ hs).continuousAt.continuousWithinAt
-        have h2 : ContinuousOn (fun s ↦ ∫ t in (0 : ℝ)..φ, αφ s t) (Set.Ioo (-1 : ℝ) 1) := by
-          rw [Metric.continuousOn_iff]
-          intro u0 hu0 ε hε
-          let a0 := min 0 φ
-          let b0 := max 0 φ
-          have huc : UniformContinuousOn (Function.uncurry αφ)
-              (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc a0 b0) :=
-            (isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous
-              (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩)
-          rw [Metric.uniformContinuousOn_iff] at huc
-          have hlen_pos : 0 < |φ| + 1 := by positivity
-          obtain ⟨δ, hδ_pos, hδ⟩ := huc (ε / (|φ| + 1)) (div_pos hε hlen_pos)
-          refine ⟨δ, hδ_pos, fun s hs hdist ↦ ?_⟩
-          rw [Real.dist_eq] at hdist ⊢
-          have hint_s : IntervalIntegrable (fun t ↦ αφ s t) MeasureTheory.volume 0 φ :=
-            (hαφ_cont.comp (continuous_const.prodMk continuous_id).continuousOn
-              (fun t _ ↦ ⟨⟨hs.1.le, hs.2.le⟩, trivial⟩)).intervalIntegrable
-          have hint_u0 : IntervalIntegrable (fun t ↦ αφ u0 t) MeasureTheory.volume 0 φ :=
-            (hαφ_cont.comp (continuous_const.prodMk continuous_id).continuousOn
-              (fun t _ ↦ ⟨⟨hu0.1.le, hu0.2.le⟩, trivial⟩)).intervalIntegrable
-          rw [← intervalIntegral.integral_sub hint_s hint_u0]
-          have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := ε / (|φ| + 1))
-            (f := fun t ↦ αφ s t - αφ u0 t) fun t ht ↦ ?_
-          · rw [Real.norm_eq_abs, sub_zero] at hle
-            have h1' : ε / (|φ| + 1) * |φ| < ε := by
-              rw [div_mul_eq_mul_div, div_lt_iff₀ hlen_pos]; nlinarith [abs_nonneg φ]
-            linarith
-          · have ht_mem : t ∈ Set.Icc a0 b0 := Set.Ioc_subset_Icc_self ht
-            have hp_dist : dist (s, t) (u0, t) < δ := by
-              rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]; exact hdist
-            simpa [Function.uncurry, Real.dist_eq, Real.norm_eq_abs] using
-              (hδ (s, t) ⟨⟨hs.1.le, hs.2.le⟩, ht_mem⟩ (u0, t) ⟨⟨hu0.1.le, hu0.2.le⟩, ht_mem⟩ hp_dist).le
-        exact h1.add h2
-      have hγ_cont_s : ContinuousOn γ (Set.Ioo (-1 : ℝ) 1) :=
-        fun s hs ↦ (hγ_deriv s hs).continuousAt.continuousWithinAt
-      have hsub_cont : Continuous (fun x : Set.Ioo (-1 : ℝ) 1 ↦ α x.1 φ - γ x.1) :=
-        (hα_cont_s.sub hγ_cont_s).comp_continuous continuous_subtype_val (fun x ↦ x.2)
-      haveI : ConnectedSpace (Set.Ioo (-1 : ℝ) 1) :=
-        Subtype.connectedSpace ⟨(convex_Ioo (-1 : ℝ) 1).isPreconnected, ⟨0, by norm_num, by norm_num⟩⟩
-      have hopen : IsOpen {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} := by
-        have heq : {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} =
-            {x : Set.Ioo (-1 : ℝ) 1 | |α x.1 φ - γ x.1| < Real.pi} := by
-          ext ⟨x, hx⟩; simp only [Set.mem_setOf_eq]
-          constructor
-          · intro h; rw [h, abs_zero]; exact Real.pi_pos
-          · intro hlt
-            obtain ⟨k, hk⟩ := hdiff_int x hx
-            rw [hk, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hlt
-            have hk0 : k = 0 := by
-              have h1 : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
-              have h2 : |k| < 1 := by exact_mod_cast h1
-              omega
-            rw [hk, hk0]; simp
-        rw [heq]; exact isOpen_lt hsub_cont.abs continuous_const
-      have hclopen : IsClopen {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} :=
-        ⟨by rw [← isOpen_compl_iff]; exact isOpen_ne_fun hsub_cont continuous_const, hopen⟩
-      have h0_mem : (⟨0, by norm_num, by norm_num⟩ : Set.Ioo (-1 : ℝ) 1) ∈
-          {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} := by
-        simp [γ]
-      have huniv := IsClopen.eq_univ hclopen ⟨_, h0_mem⟩
-      intro s hs
-      have hmem : (⟨s, hs⟩ : Set.Ioo (-1 : ℝ) 1) ∈ {x : Set.Ioo (-1 : ℝ) 1 | α x.1 φ - γ x.1 = 0} := by
-        rw [huniv]; trivial
-      exact sub_eq_zero.mp hmem
-    exact (hγ_deriv u hu).congr_of_eventuallyEq
-      (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hu) hα_eq_γ)
   obtain ⟨C, hC_nonneg, hC_bound⟩ := norm_eval_polyMu_le hhom
   obtain ⟨pMaxφ, _, hpMaxφ⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMaxOn
     (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
@@ -554,85 +576,95 @@ lemma sp_step3_4
   have hMα_nn : 0 ≤ Mα := by
     have : 0 ≤ Mφ := abs_nonneg _
     positivity
-  have hα_bound : ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), |α u φ| ≤ Mα := by
-    intro u hu φ hφ
-    have h1 : |∫ s in (0 : ℝ)..u, αu s 0| ≤ (C / m) * (Real.pi / 2) := by
-      have hle_pt : ∀ s ∈ Set.uIoc (0 : ℝ) u, ‖αu s 0‖ ≤ (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by
-        intro s hs
-        have hs_in : s ∈ Set.Ioo (-1 : ℝ) 1 := by
-          rcases le_total 0 u with h0u | hu0
-          · rw [Set.uIoc_of_le h0u] at hs; exact ⟨by linarith [hs.1], lt_of_le_of_lt hs.2 hu.2⟩
-          · rw [Set.uIoc_of_ge hu0] at hs; exact ⟨lt_of_lt_of_le hu.1 hs.1.le, by linarith [hs.2]⟩
-        have h1s_pos : 0 < 1 - s ^ 2 := by nlinarith [hs_in.1, hs_in.2]
-        have hrt_pos : 0 < Real.sqrt (1 - s ^ 2) := Real.sqrt_pos.mpr h1s_pos
-        have hgn : m ≤ ‖g s 0‖ := hg_ge_m s ⟨hs_in.1.le, hs_in.2.le⟩ 0 ⟨le_rfl, by positivity⟩
-        have hmu : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ ≤ C * Real.sqrt (1 - s ^ 2) :=
-          hC_bound s ⟨hs_in.1.le, hs_in.2.le⟩ 0
-        have him_le : |αu s 0| ≤ ‖gu s 0 / g s 0‖ := Complex.abs_im_le_norm _
-        rw [Real.norm_eq_abs]
-        refine him_le.trans ?_
-        rw [norm_div]
-        dsimp [gu, spGu]
-        rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos h1s_pos]
-        have hrt_sq : Real.sqrt (1 - s ^ 2) ^ 2 = 1 - s ^ 2 := Real.sq_sqrt h1s_pos.le
-        have hgu_le : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2) ≤
-            C / Real.sqrt (1 - s ^ 2) := by
-          rw [div_le_div_iff₀ h1s_pos hrt_pos]
-          nlinarith [hmu, hrt_sq]
-        calc (‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2)) / ‖g s 0‖
-            ≤ (C / Real.sqrt (1 - s ^ 2)) / m :=
-              div_le_div₀ (by positivity) hgu_le hm_pos hgn
-          _ = (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by ring
-      have harcsin : ∀ a b : ℝ, -1 < a → a ≤ b → b < 1 →
-          ∫ s in a..b, (1 / Real.sqrt (1 - s ^ 2)) = Real.arcsin b - Real.arcsin a := by
-        intro a b ha hab hb
-        have hcont : ContinuousOn (fun s : ℝ ↦ 1 / Real.sqrt (1 - s ^ 2)) (Set.Icc a b) := by
-          refine continuousOn_const.div (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
-            fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [ha, hb, hs.1, hs.2])).ne'
-        exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (f := Real.arcsin)
-          (fun s hs ↦ by
-            rw [Set.uIcc_of_le hab] at hs
-            have hd := Real.hasDerivAt_arcsin (by linarith [ha, hs.1]) (by linarith [hb, hs.2])
-            simpa [one_div] using hd)
-          (hcont.intervalIntegrable_of_Icc hab)
-      rcases le_total 0 u with h0u | hu0
-      · have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume 0 u := by
-          have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc 0 u) :=
-            continuousOn_const.mul (continuousOn_const.div
-              (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
-              fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.2])).ne')
-          exact hc.intervalIntegrable_of_Icc h0u
-        have hle := intervalIntegral.norm_integral_le_of_norm_le h0u
-          (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_le h0u])) hint_g
-        rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul, harcsin 0 u (by norm_num) h0u hu.2,
-          Real.arcsin_zero, sub_zero] at hle
-        exact hle.trans (mul_le_mul_of_nonneg_left (Real.arcsin_le_pi_div_two u) (by positivity))
-      · have hsymm : |∫ s in (0 : ℝ)..u, αu s 0| = |∫ s in u..0, αu s 0| := by
-          rw [intervalIntegral.integral_symm, abs_neg]
-        rw [hsymm]
-        have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume u 0 := by
-          have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc u 0) :=
-            continuousOn_const.mul (continuousOn_const.div
-              (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
-              fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.1])).ne')
-          exact hc.intervalIntegrable_of_Icc hu0
-        have hle := intervalIntegral.norm_integral_le_of_norm_le hu0
-          (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_ge hu0])) hint_g
-        rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul, harcsin u 0 hu.1 hu0 (by norm_num),
-          Real.arcsin_zero, zero_sub] at hle
-        have hneg : -Real.arcsin u ≤ Real.pi / 2 := by linarith [Real.neg_pi_div_two_le_arcsin u]
-        exact hle.trans (mul_le_mul_of_nonneg_left hneg (by positivity))
-    have h2 : |∫ t in (0 : ℝ)..φ, αφ u t| ≤ (2 * Real.pi) * Mφ := by
-      have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := Mφ)
-        (f := fun t ↦ αφ u t) (fun t ht ↦ by
-          rw [Set.uIoc_of_le hφ.1] at ht
-          simpa [Real.norm_eq_abs] using hpMaxφ ⟨⟨hu.1.le, hu.2.le⟩, ⟨ht.1.le, ht.2.trans hφ.2⟩⟩)
-      rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg hφ.1] at hle
-      have hMφ_nn : 0 ≤ Mφ := abs_nonneg _
-      nlinarith [hφ.2]
-    dsimp [α, spAlpha, Mα]
-    exact (abs_add_le _ _).trans (add_le_add h1 h2)
-  exact ⟨hα_deriv_u, ⟨Mα, hMα_nn, hα_bound⟩⟩
+  refine ⟨Mα, hMα_nn, fun u hu φ hφ ↦ ?_⟩
+  have h1 : |∫ s in (0 : ℝ)..u, αu s 0| ≤ (C / m) * (Real.pi / 2) := by
+    have hle_pt : ∀ s ∈ Set.uIoc (0 : ℝ) u, ‖αu s 0‖ ≤ (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by
+      intro s hs
+      have hs_in : s ∈ Set.Ioo (-1 : ℝ) 1 := by
+        rcases le_total 0 u with h0u | hu0
+        · rw [Set.uIoc_of_le h0u] at hs; exact ⟨by linarith [hs.1], lt_of_le_of_lt hs.2 hu.2⟩
+        · rw [Set.uIoc_of_ge hu0] at hs; exact ⟨lt_of_lt_of_le hu.1 hs.1.le, by linarith [hs.2]⟩
+      have h1s_pos : 0 < 1 - s ^ 2 := by nlinarith [hs_in.1, hs_in.2]
+      have hrt_pos : 0 < Real.sqrt (1 - s ^ 2) := Real.sqrt_pos.mpr h1s_pos
+      have hgn : m ≤ ‖g s 0‖ := hg_ge_m s ⟨hs_in.1.le, hs_in.2.le⟩ 0 ⟨le_rfl, by positivity⟩
+      have hmu : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ ≤ C * Real.sqrt (1 - s ^ 2) :=
+        hC_bound s ⟨hs_in.1.le, hs_in.2.le⟩ 0
+      have him_le : |αu s 0| ≤ ‖gu s 0 / g s 0‖ := Complex.abs_im_le_norm _
+      rw [Real.norm_eq_abs]
+      refine him_le.trans ?_
+      rw [norm_div]
+      dsimp [gu, spGu]
+      rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos h1s_pos]
+      have hrt_sq : Real.sqrt (1 - s ^ 2) ^ 2 = 1 - s ^ 2 := Real.sq_sqrt h1s_pos.le
+      have hgu_le : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2) ≤
+          C / Real.sqrt (1 - s ^ 2) := by
+        rw [div_le_div_iff₀ h1s_pos hrt_pos]
+        nlinarith [hmu, hrt_sq]
+      calc (‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2)) / ‖g s 0‖
+          ≤ (C / Real.sqrt (1 - s ^ 2)) / m :=
+            div_le_div₀ (by positivity) hgu_le hm_pos hgn
+        _ = (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by ring
+    have harcsin : ∀ a b : ℝ, -1 < a → a ≤ b → b < 1 →
+        ∫ s in a..b, (1 / Real.sqrt (1 - s ^ 2)) = Real.arcsin b - Real.arcsin a := by
+      intro a b ha hab hb
+      have hcont : ContinuousOn (fun s : ℝ ↦ 1 / Real.sqrt (1 - s ^ 2)) (Set.Icc a b) := by
+        refine continuousOn_const.div (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
+          fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [ha, hb, hs.1, hs.2])).ne'
+      exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (f := Real.arcsin)
+        (fun s hs ↦ by
+          rw [Set.uIcc_of_le hab] at hs
+          have hd := Real.hasDerivAt_arcsin (by linarith [ha, hs.1]) (by linarith [hb, hs.2])
+          simpa [one_div] using hd)
+        (hcont.intervalIntegrable_of_Icc hab)
+    rcases le_total 0 u with h0u | hu0
+    · have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume 0 u := by
+        have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc 0 u) :=
+          continuousOn_const.mul (continuousOn_const.div
+            (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
+            fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.2])).ne')
+        exact hc.intervalIntegrable_of_Icc h0u
+      have hle := intervalIntegral.norm_integral_le_of_norm_le h0u
+        (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_le h0u])) hint_g
+      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul, harcsin 0 u (by norm_num) h0u hu.2,
+        Real.arcsin_zero, sub_zero] at hle
+      exact hle.trans (mul_le_mul_of_nonneg_left (Real.arcsin_le_pi_div_two u) (by positivity))
+    · have hsymm : |∫ s in (0 : ℝ)..u, αu s 0| = |∫ s in u..0, αu s 0| := by
+        rw [intervalIntegral.integral_symm, abs_neg]
+      rw [hsymm]
+      have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume u 0 := by
+        have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc u 0) :=
+          continuousOn_const.mul (continuousOn_const.div
+            (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
+            fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.1])).ne')
+        exact hc.intervalIntegrable_of_Icc hu0
+      have hle := intervalIntegral.norm_integral_le_of_norm_le hu0
+        (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_ge hu0])) hint_g
+      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul, harcsin u 0 hu.1 hu0 (by norm_num),
+        Real.arcsin_zero, zero_sub] at hle
+      have hneg : -Real.arcsin u ≤ Real.pi / 2 := by linarith [Real.neg_pi_div_two_le_arcsin u]
+      exact hle.trans (mul_le_mul_of_nonneg_left hneg (by positivity))
+  have h2 : |∫ t in (0 : ℝ)..φ, αφ u t| ≤ (2 * Real.pi) * Mφ := by
+    have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := Mφ)
+      (f := fun t ↦ αφ u t) (fun t ht ↦ by
+        rw [Set.uIoc_of_le hφ.1] at ht
+        simpa [Real.norm_eq_abs] using hpMaxφ ⟨⟨hu.1.le, hu.2.le⟩, ⟨ht.1.le, ht.2.trans hφ.2⟩⟩)
+    rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg hφ.1] at hle
+    have hMφ_nn : 0 ≤ Mφ := abs_nonneg _
+    nlinarith [hφ.2]
+  dsimp [α, spAlpha, Mα]
+  exact (abs_add_le _ _).trans (add_le_add h1 h2)
+
+lemma sp_step3_4
+    (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (hhom : P.IsHomogeneous j)
+    (hno : ∀ n0 : Sphere2, MvPolynomial.eval (fun i ↦ (n0.1 i : ℂ)) P ≠ 0)
+    (hpolar : ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ : ℝ,
+        spG P u φ / (‖spG P u φ‖ : ℂ) =
+          (spG P 0 0 / (‖spG P 0 0‖ : ℂ)) * Complex.exp (Complex.I * (spAlpha j P u φ : ℂ))) :
+    (∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ : ℝ,
+        HasDerivAt (fun s ↦ spAlpha j P s φ) (spAlphaU j P u φ) u) ∧
+    (∃ Mα : ℝ, 0 ≤ Mα ∧ ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
+        |spAlpha j P u φ| ≤ Mα) :=
+  ⟨sp_step3 j P hhom hno hpolar, sp_step4 j P hhom hno⟩
 
 end Hudson
