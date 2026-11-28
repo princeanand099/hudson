@@ -5,15 +5,10 @@ Authors: Prince Anand
 -/
 import ChallengeDefs
 import Hudson.Basic
-import Hudson.CompactLie
-import Hudson.HarmonicBounds
-import Hudson.PiRotation
-import Hudson.SphereIntegral
-import Hudson.Spin1Minimality
 import Hudson.ZeroLocus
-
-/-!
-# Hudson — Root Module
-
-Aggregates all formalization modules for *Hudson's Theorem on Compact Phase Spaces*.
--/
+import Hudson.CompactLie
+import Hudson.PiRotation
+import Hudson.HarmonicBounds
+import Hudson.Spin1Minimality
+import Hudson.SphereIntegral
+import Hudson.Kernels
