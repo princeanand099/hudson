@@ -97,28 +97,19 @@ lemma euler_monomial (d : Fin 3 →₀ ℕ) (c : ℂ) :
         X 2 * pderiv 2 (monomial d c) =
       C ((d 0 + d 1 + d 2 : ℕ) : ℂ) * monomial d c := by
   rw [pderiv0_monomial_fin3, pderiv1_monomial_fin3, pderiv2_monomial_fin3, monomial_fin3_eq]
-  have hx0 : X 0 * (C c * (pderiv 0 (X 0 ^ d 0) * (X 1 ^ d 1 * X 2 ^ d 2))) =
-      C (d 0 : ℂ) * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) := by
-    calc X 0 * (C c * (pderiv 0 (X 0 ^ d 0) * (X 1 ^ d 1 * X 2 ^ d 2)))
-        = C c * ((X 0 * pderiv 0 (X 0 ^ d 0)) * (X 1 ^ d 1 * X 2 ^ d 2)) := by ring
-      _ = C c * ((C (d 0 : ℂ) * X 0 ^ d 0) * (X 1 ^ d 1 * X 2 ^ d 2)) := by
-          rw [X_mul_pderiv_X_pow_self]
-      _ = C (d 0 : ℂ) * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) := by ring
-  have hx1 : X 1 * (C c * (X 0 ^ d 0 * (pderiv 1 (X 1 ^ d 1) * X 2 ^ d 2))) =
-      C (d 1 : ℂ) * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) := by
-    calc X 1 * (C c * (X 0 ^ d 0 * (pderiv 1 (X 1 ^ d 1) * X 2 ^ d 2)))
-        = C c * (X 0 ^ d 0 * ((X 1 * pderiv 1 (X 1 ^ d 1)) * X 2 ^ d 2)) := by ring
-      _ = C c * (X 0 ^ d 0 * ((C (d 1 : ℂ) * X 1 ^ d 1) * X 2 ^ d 2)) := by
-          rw [X_mul_pderiv_X_pow_self]
-      _ = C (d 1 : ℂ) * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) := by ring
-  have hx2 : X 2 * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * pderiv 2 (X 2 ^ d 2)))) =
-      C (d 2 : ℂ) * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) := by
-    calc X 2 * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * pderiv 2 (X 2 ^ d 2))))
-        = C c * (X 0 ^ d 0 * (X 1 ^ d 1 * (X 2 * pderiv 2 (X 2 ^ d 2)))) := by ring
-      _ = C c * (X 0 ^ d 0 * (X 1 ^ d 1 * (C (d 2 : ℂ) * X 2 ^ d 2))) := by
-          rw [X_mul_pderiv_X_pow_self]
-      _ = C (d 2 : ℂ) * (C c * (X 0 ^ d 0 * (X 1 ^ d 1 * X 2 ^ d 2))) := by ring
-  rw [hx0, hx1, hx2]
+  have hx0 : X (0 : Fin 3) * (C c * (pderiv (0 : Fin 3) (X (0 : Fin 3) ^ d 0) * (X (1 : Fin 3) ^ d 1 * X (2 : Fin 3) ^ d 2))) =
+      C (d 0 : ℂ) * (C c * (X (0 : Fin 3) ^ d 0 * (X (1 : Fin 3) ^ d 1 * X (2 : Fin 3) ^ d 2))) := by
+    have h := X_mul_pderiv_X_pow_self 0 (d 0)
+    linear_combination C c * (X (1 : Fin 3) ^ d 1 * X (2 : Fin 3) ^ d 2) * h
+  have hx1 : X (1 : Fin 3) * (C c * (X (0 : Fin 3) ^ d 0 * (pderiv (1 : Fin 3) (X (1 : Fin 3) ^ d 1) * X (2 : Fin 3) ^ d 2))) =
+      C (d 1 : ℂ) * (C c * (X (0 : Fin 3) ^ d 0 * (X (1 : Fin 3) ^ d 1 * X (2 : Fin 3) ^ d 2))) := by
+    have h := X_mul_pderiv_X_pow_self 1 (d 1)
+    linear_combination C c * (X (0 : Fin 3) ^ d 0 * X (2 : Fin 3) ^ d 2) * h
+  have hx2 : X (2 : Fin 3) * (C c * (X (0 : Fin 3) ^ d 0 * (X (1 : Fin 3) ^ d 1 * pderiv (2 : Fin 3) (X (2 : Fin 3) ^ d 2)))) =
+      C (d 2 : ℂ) * (C c * (X (0 : Fin 3) ^ d 0 * (X (1 : Fin 3) ^ d 1 * X (2 : Fin 3) ^ d 2))) := by
+    have h := X_mul_pderiv_X_pow_self 2 (d 2)
+    linear_combination C c * (X (0 : Fin 3) ^ d 0 * X (1 : Fin 3) ^ d 1) * h
+  simp only [hx0, hx1, hx2]
   push_cast
   simp only [map_add]
   ring
@@ -150,40 +141,45 @@ lemma isHomogeneous_pderiv {n : ℕ} {P : MvPolynomial (Fin 3) ℂ}
     have h := hP (MvPolynomial.mem_support_iff.mp hd)
     rw [finsupp_weight_one_fin3] at h
     exact h
+  have hX0 : ∀ k : ℕ, ((X (0 : Fin 3) : MvPolynomial (Fin 3) ℂ) ^ k).IsHomogeneous k := fun k ↦ by
+    simpa [one_mul] using (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 3)).pow k
+  have hX1 : ∀ k : ℕ, ((X (1 : Fin 3) : MvPolynomial (Fin 3) ℂ) ^ k).IsHomogeneous k := fun k ↦ by
+    simpa [one_mul] using (MvPolynomial.isHomogeneous_X ℂ (1 : Fin 3)).pow k
+  have hX2 : ∀ k : ℕ, ((X (2 : Fin 3) : MvPolynomial (Fin 3) ℂ) ^ k).IsHomogeneous k := fun k ↦ by
+    simpa [one_mul] using (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3)).pow k
   fin_cases i
   · dsimp only
     change (pderiv (0 : Fin 3) (monomial d (P.coeff d))).IsHomogeneous n
     rw [pderiv0_monomial_fin3, pderiv_X_pow_self]
     split_ifs with h
     · simp [MvPolynomial.isHomogeneous_zero]
-    · have : n = (d 0 - 1) + (d 1 + d 2) := by omega
-      rw [this]
-      refine (MvPolynomial.isHomogeneous_C _ _).mul ?_
-      rw [show (0 : ℕ) + (d 0 - 1 + (d 1 + d 2)) = (d 0 - 1) + (d 1 + d 2) by omega]
-      exact ((MvPolynomial.isHomogeneous_C _ _).mul ((MvPolynomial.isHomogeneous_X ℂ 0).pow _)).mul
-        (((MvPolynomial.isHomogeneous_X ℂ 1).pow _).mul ((MvPolynomial.isHomogeneous_X ℂ 2).pow _))
+    · have hEq : 0 + ((0 + (d 0 - 1)) + (d 1 + d 2)) = n := by omega
+      rw [← hEq]
+      exact (MvPolynomial.isHomogeneous_C (Fin 3) (P.coeff d)).mul
+        (((MvPolynomial.isHomogeneous_C (Fin 3) (d 0 : ℂ)).mul (hX0 (d 0 - 1))).mul
+          ((hX1 (d 1)).mul (hX2 (d 2))))
   · dsimp only
     change (pderiv (1 : Fin 3) (monomial d (P.coeff d))).IsHomogeneous n
     rw [pderiv1_monomial_fin3, pderiv_X_pow_self]
     split_ifs with h
     · simp [MvPolynomial.isHomogeneous_zero]
-    · have : n = 0 + (d 0 + ((0 + (d 1 - 1)) + d 2)) := by omega
-      rw [this]
-      exact (MvPolynomial.isHomogeneous_C _ _).mul
-        (((MvPolynomial.isHomogeneous_X ℂ 0).pow _).mul
-          (((MvPolynomial.isHomogeneous_C _ _).mul ((MvPolynomial.isHomogeneous_X ℂ 1).pow _)).mul
-            ((MvPolynomial.isHomogeneous_X ℂ 2).pow _)))
+    · have hEq : 0 + (d 0 + ((0 + (d 1 - 1)) + d 2)) = n := by omega
+      rw [← hEq]
+      exact (MvPolynomial.isHomogeneous_C (Fin 3) (P.coeff d)).mul
+        ((hX0 (d 0)).mul
+          (((MvPolynomial.isHomogeneous_C (Fin 3) (d 1 : ℂ)).mul (hX1 (d 1 - 1))).mul
+            (hX2 (d 2))))
   · dsimp only
     change (pderiv (2 : Fin 3) (monomial d (P.coeff d))).IsHomogeneous n
     rw [pderiv2_monomial_fin3, pderiv_X_pow_self]
     split_ifs with h
     · simp [MvPolynomial.isHomogeneous_zero]
-    · have : n = 0 + (d 0 + (d 1 + (0 + (d 2 - 1)))) := by omega
-      rw [this]
-      exact (MvPolynomial.isHomogeneous_C _ _).mul
-        (((MvPolynomial.isHomogeneous_X ℂ 0).pow _).mul
-          (((MvPolynomial.isHomogeneous_X ℂ 1).pow _).mul
-            ((MvPolynomial.isHomogeneous_C _ _).mul ((MvPolynomial.isHomogeneous_X ℂ 2).pow _))))
+    · have hEq : 0 + (d 0 + (d 1 + (0 + (d 2 - 1)))) = n := by omega
+      rw [← hEq]
+      exact (MvPolynomial.isHomogeneous_C (Fin 3) (P.coeff d)).mul
+        ((hX0 (d 0)).mul
+          ((hX1 (d 1)).mul
+            ((MvPolynomial.isHomogeneous_C (Fin 3) (d 2 : ℂ)).mul (hX2 (d 2 - 1)))))
 
 lemma hasDerivAt_eval_mvPoly (Q : MvPolynomial (Fin 3) ℂ) (γ : ℝ → Fin 3 → ℂ)
     (γ' : Fin 3 → ℂ) (t : ℝ) (hγ : ∀ i : Fin 3, HasDerivAt (fun s ↦ γ s i) (γ' i) t) :
@@ -615,7 +611,129 @@ lemma norm_eval_polyMu_le {j : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hhom : P.IsH
         add_le_add hQz_bound (hQxy_bound u hu φ)
     _ = (Cxy + Cz) * Real.sqrt (1 - u ^ 2) := by ring
 
-set_option maxHeartbeats 400000 in
+lemma sphere_harmonic_trunc_bound {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fin 3) ℂ}
+    (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0)
+    {C : ℝ} (hC_nonneg : 0 ≤ C)
+    (hC_bound : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ,
+      ‖MvPolynomial.eval (spherePtC u φ) (polyMu j P)‖ ≤ C * Real.sqrt (1 - u ^ 2))
+    {ε : ℝ} (hε_pos : 0 < ε) (hε_lt : ε < 1 / 2) :
+    ‖-((j * (j + 1) : ℕ) : ℂ) *
+      ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi),
+        MvPolynomial.eval (spherePtC u φ) P‖ ≤
+      4 * Real.pi * C * Real.sqrt (2 * ε) := by
+  have hle : -1 + ε ≤ 1 - ε := by linarith
+  have h2pi_nonneg : (0 : ℝ) ≤ 2 * Real.pi := by positivity
+  let g : ℝ → ℝ → ℂ := fun u φ ↦ MvPolynomial.eval (spherePtC u φ) P
+  have hg_cont : Continuous (Function.uncurry g) := continuous_eval_spherePtC P
+  have hphi_zero : ∀ u ∈ Set.Icc (-1 + ε) (1 - ε),
+      ∫ φ in (0 : ℝ)..(2 * Real.pi),
+        MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ) = 0 := by
+    intro u _
+    rw [intervalIntegral.integral_div]
+    have h0 : ∫ φ in (0 : ℝ)..(2 * Real.pi),
+        MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) = 0 := by
+      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (f := fun φ ↦ MvPolynomial.eval (spherePtC u φ) (polyLPhi P))
+        (fun φ _ ↦ hasDerivAt_eval_spherePtC_phi (polyLPhi P) u φ)
+        (((continuous_eval_spherePtC (polyLPhi (polyLPhi P))).comp
+          (continuous_const.prodMk continuous_id)).intervalIntegrable 0 (2 * Real.pi))
+      rw [hftc, show (2 * Real.pi : ℝ) = 0 + 2 * Real.pi by ring, spherePtC_add_two_pi, sub_self]
+    rw [h0, zero_div]
+  let H : ℝ → ℝ → ℂ := fun u φ ↦
+    -(((j * (j + 1) : ℕ) : ℂ) * g u φ) -
+      MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ)
+  have hH_cont : ContinuousOn (Function.uncurry H)
+      (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
+    have h1 : ContinuousOn (fun p : ℝ × ℝ ↦ -(((j * (j + 1) : ℕ) : ℂ) * g p.1 p.2))
+        (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
+      (continuous_const.mul hg_cont).neg.continuousOn
+    have h2 : ContinuousOn (fun p : ℝ × ℝ ↦
+        MvPolynomial.eval (spherePtC p.1 p.2) (polyLPhi (polyLPhi P)) / ((1 - p.1 ^ 2 : ℝ) : ℂ))
+        (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
+      refine (continuous_eval_spherePtC (polyLPhi (polyLPhi P))).continuousOn.div
+        (Complex.continuous_ofReal.comp (continuous_const.sub (continuous_fst.pow 2))).continuousOn
+        fun p hp ↦ ?_
+      have hpos : 0 < 1 - p.1 ^ 2 := by nlinarith [hp.1.1, hp.1.2, hε_pos]
+      exact Complex.ofReal_ne_zero.mpr hpos.ne'
+    exact h1.sub h2
+  have hswap : ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), H u φ =
+      ∫ φ in (0 : ℝ)..(2 * Real.pi), ∫ u in (-1 + ε)..(1 - ε), H u φ := by
+    have hint : MeasureTheory.Integrable (Function.uncurry H)
+        ((MeasureTheory.volume.restrict (Set.Ioc (-1 + ε) (1 - ε))).prod
+          (MeasureTheory.volume.restrict (Set.Ioc (0 : ℝ) (2 * Real.pi)))) := by
+      rw [MeasureTheory.Measure.prod_restrict]
+      exact (hH_cont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+        (Set.prod_mono Set.Ioc_subset_Icc_self Set.Ioc_subset_Icc_self)
+    rw [intervalIntegral.integral_of_le hle, intervalIntegral.integral_of_le h2pi_nonneg]
+    simp_rw [intervalIntegral.integral_of_le h2pi_nonneg, intervalIntegral.integral_of_le hle]
+    exact MeasureTheory.integral_integral_swap hint
+  have hlhs : ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), H u φ =
+      -((j * (j + 1) : ℕ) : ℂ) *
+        ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ := by
+    have hinner : ∀ u ∈ Set.uIcc (-1 + ε) (1 - ε),
+        ∫ φ in (0 : ℝ)..(2 * Real.pi), H u φ =
+          -((j * (j + 1) : ℕ) : ℂ) * ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ := by
+      intro u hu
+      rw [Set.uIcc_of_le hle] at hu
+      have h1 : IntervalIntegrable (fun φ ↦ -(((j * (j + 1) : ℕ) : ℂ) * g u φ))
+          MeasureTheory.volume 0 (2 * Real.pi) :=
+        ((continuous_const.mul (hg_cont.comp (continuous_const.prodMk continuous_id))).neg).intervalIntegrable _ _
+      have h2 : IntervalIntegrable (fun φ ↦
+          MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ))
+          MeasureTheory.volume 0 (2 * Real.pi) :=
+        (((continuous_eval_spherePtC (polyLPhi (polyLPhi P))).comp
+          (continuous_const.prodMk continuous_id)).div_const _).intervalIntegrable _ _
+      change ∫ φ in (0 : ℝ)..(2 * Real.pi),
+          (-(((j * (j + 1) : ℕ) : ℂ) * g u φ) -
+            MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ)) = _
+      rw [intervalIntegral.integral_sub h1 h2, hphi_zero u hu, sub_zero,
+        intervalIntegral.integral_neg, intervalIntegral.integral_const_mul]
+      ring
+    rw [intervalIntegral.integral_congr hinner, intervalIntegral.integral_const_mul]
+  have hrhs : ∫ φ in (0 : ℝ)..(2 * Real.pi), ∫ u in (-1 + ε)..(1 - ε), H u φ =
+      ∫ φ in (0 : ℝ)..(2 * Real.pi),
+        (MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P) -
+          MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P)) := by
+    refine intervalIntegral.integral_congr fun φ hφ ↦ ?_
+    rw [Set.uIcc_of_le h2pi_nonneg] at hφ
+    have hint_u : IntervalIntegrable (fun u ↦ H u φ) MeasureTheory.volume (-1 + ε) (1 - ε) := by
+      have hc : ContinuousOn (fun u ↦ H u φ) (Set.Icc (-1 + ε) (1 - ε)) :=
+        hH_cont.comp (continuous_id.prodMk continuous_const).continuousOn
+          (fun u hu ↦ ⟨hu, hφ⟩)
+      exact hc.intervalIntegrable_of_Icc hle
+    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (f := fun u ↦ MvPolynomial.eval (spherePtC u φ) (polyMu j P))
+      (fun u hu ↦ by
+        rw [Set.uIcc_of_le hle] at hu
+        exact hasDerivAt_polyMu_add_polyLPhi hj hhom hharm ⟨by linarith [hu.1], by linarith [hu.2]⟩ φ)
+      hint_u
+  change ‖-((j * (j + 1) : ℕ) : ℂ) *
+      ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ‖ ≤ _
+  rw [← hlhs, hswap, hrhs]
+  have hnorm_le := intervalIntegral.norm_integral_le_of_norm_le_const
+    (a := (0 : ℝ)) (b := 2 * Real.pi)
+    (C := 2 * C * Real.sqrt (2 * ε))
+    (f := fun φ ↦ MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P) -
+      MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P))
+    (fun φ _ ↦ by
+      have h1 := hC_bound (1 - ε) ⟨by linarith, by linarith⟩ φ
+      have h2 := hC_bound (-1 + ε) ⟨by linarith, by linarith⟩ φ
+      have hsq_le : Real.sqrt (1 - (1 - ε) ^ 2) ≤ Real.sqrt (2 * ε) :=
+        Real.sqrt_le_sqrt (by nlinarith)
+      have hsq_le2 : Real.sqrt (1 - (-1 + ε) ^ 2) ≤ Real.sqrt (2 * ε) :=
+        Real.sqrt_le_sqrt (by nlinarith)
+      calc ‖MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P) -
+              MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P)‖
+          ≤ ‖MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P)‖ +
+            ‖MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P)‖ := norm_sub_le _ _
+        _ ≤ C * Real.sqrt (1 - (1 - ε) ^ 2) + C * Real.sqrt (1 - (-1 + ε) ^ 2) := add_le_add h1 h2
+        _ ≤ C * Real.sqrt (2 * ε) + C * Real.sqrt (2 * ε) :=
+            add_le_add (mul_le_mul_of_nonneg_left hsq_le hC_nonneg)
+              (mul_le_mul_of_nonneg_left hsq_le2 hC_nonneg)
+        _ = 2 * C * Real.sqrt (2 * ε) := by ring)
+  rw [sub_zero, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hnorm_le
+  linarith
+
 /-- Every homogeneous harmonic polynomial `P` of degree `j ≥ 1` has zero integral on `S²`. -/
 lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (Fin 3) ℂ}
     (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0) :
@@ -645,117 +763,6 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
     rw [hIeq]
     exact (Complex.continuous_ofReal.comp hre).add
       (continuous_const.mul (Complex.continuous_ofReal.comp him))
-  have htrunc : ∀ ε : ℝ, 0 < ε → ε < 1 / 2 →
-      ‖-((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u‖ ≤
-        4 * Real.pi * C * Real.sqrt (2 * ε) := by
-    intro ε hε_pos hε_lt
-    have hle : -1 + ε ≤ 1 - ε := by linarith
-    have hphi_zero : ∀ u ∈ Set.Icc (-1 + ε) (1 - ε),
-        ∫ φ in (0 : ℝ)..(2 * Real.pi),
-          MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ) = 0 := by
-      intro u _
-      rw [intervalIntegral.integral_div]
-      have h0 : ∫ φ in (0 : ℝ)..(2 * Real.pi),
-          MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) = 0 := by
-        have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (f := fun φ ↦ MvPolynomial.eval (spherePtC u φ) (polyLPhi P))
-          (fun φ _ ↦ hasDerivAt_eval_spherePtC_phi (polyLPhi P) u φ)
-          (((continuous_eval_spherePtC (polyLPhi (polyLPhi P))).comp
-            (continuous_const.prodMk continuous_id)).intervalIntegrable 0 (2 * Real.pi))
-        rw [hftc, show (2 * Real.pi : ℝ) = 0 + 2 * Real.pi by ring, spherePtC_add_two_pi, sub_self]
-      rw [h0, zero_div]
-    let H : ℝ → ℝ → ℂ := fun u φ ↦
-      -(((j * (j + 1) : ℕ) : ℂ) * g u φ) -
-        MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ)
-    have hH_cont : ContinuousOn (Function.uncurry H)
-        (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
-      have h1 : ContinuousOn (fun p : ℝ × ℝ ↦ -(((j * (j + 1) : ℕ) : ℂ) * g p.1 p.2))
-          (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
-        (continuous_const.mul hg_cont).neg.continuousOn
-      have h2 : ContinuousOn (fun p : ℝ × ℝ ↦
-          MvPolynomial.eval (spherePtC p.1 p.2) (polyLPhi (polyLPhi P)) / ((1 - p.1 ^ 2 : ℝ) : ℂ))
-          (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
-        refine (continuous_eval_spherePtC (polyLPhi (polyLPhi P))).continuousOn.div
-          (Complex.continuous_ofReal.comp (continuous_const.sub (continuous_fst.pow 2))).continuousOn
-          fun p hp ↦ ?_
-        have hpos : 0 < 1 - p.1 ^ 2 := by nlinarith [hp.1.1, hp.1.2, hε_pos]
-        exact Complex.ofReal_ne_zero.mpr hpos.ne'
-      exact h1.sub h2
-    have hswap : ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), H u φ =
-        ∫ φ in (0 : ℝ)..(2 * Real.pi), ∫ u in (-1 + ε)..(1 - ε), H u φ := by
-      have hint : MeasureTheory.IntegrableOn (Function.uncurry H)
-          (Set.Ioc (-1 + ε) (1 - ε) ×ˢ Set.Ioc (0 : ℝ) (2 * Real.pi))
-          (MeasureTheory.volume.prod MeasureTheory.volume) :=
-        (hH_cont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
-          (Set.prod_mono Set.Ioc_subset_Icc_self Set.Ioc_subset_Icc_self)
-      rw [intervalIntegral.integral_of_le hle, intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
-      simp_rw [intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi),
-        intervalIntegral.integral_of_le hle]
-      change ∫ x in Set.Ioc (-1 + ε) (1 - ε), ∫ y in Set.Ioc 0 (2 * Real.pi), Function.uncurry H (x, y) =
-        ∫ y in Set.Ioc 0 (2 * Real.pi), ∫ x in Set.Ioc (-1 + ε) (1 - ε), Function.uncurry H (x, y)
-      rw [← MeasureTheory.setIntegral_prod _ hint, ← MeasureTheory.setIntegral_prod_symm _ hint]
-    have hlhs : ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), H u φ =
-        -((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u := by
-      have hinner : ∀ u ∈ Set.uIcc (-1 + ε) (1 - ε),
-          ∫ φ in (0 : ℝ)..(2 * Real.pi), H u φ = -((j * (j + 1) : ℕ) : ℂ) * I u := by
-        intro u hu
-        rw [Set.uIcc_of_le hle] at hu
-        have h1 : IntervalIntegrable (fun φ ↦ -(((j * (j + 1) : ℕ) : ℂ) * g u φ))
-            MeasureTheory.volume 0 (2 * Real.pi) :=
-          ((continuous_const.mul (hg_cont.comp (continuous_const.prodMk continuous_id))).neg).intervalIntegrable _ _
-        have h2 : IntervalIntegrable (fun φ ↦
-            MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ))
-            MeasureTheory.volume 0 (2 * Real.pi) :=
-          (((continuous_eval_spherePtC (polyLPhi (polyLPhi P))).comp
-            (continuous_const.prodMk continuous_id)).div_const _).intervalIntegrable _ _
-        change ∫ φ in (0 : ℝ)..(2 * Real.pi),
-            (-(((j * (j + 1) : ℕ) : ℂ) * g u φ) -
-              MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) / ((1 - u ^ 2 : ℝ) : ℂ)) = _
-        rw [intervalIntegral.integral_sub h1 h2, hphi_zero u hu, sub_zero,
-          intervalIntegral.integral_neg, intervalIntegral.integral_const_mul]
-        ring
-      rw [intervalIntegral.integral_congr hinner, intervalIntegral.integral_const_mul]
-    have hrhs : ∫ φ in (0 : ℝ)..(2 * Real.pi), ∫ u in (-1 + ε)..(1 - ε), H u φ =
-        ∫ φ in (0 : ℝ)..(2 * Real.pi),
-          (MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P) -
-            MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P)) := by
-      refine intervalIntegral.integral_congr fun φ hφ ↦ ?_
-      rw [Set.uIcc_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)] at hφ
-      have hint_u : IntervalIntegrable (fun u ↦ H u φ) MeasureTheory.volume (-1 + ε) (1 - ε) := by
-        have hc : ContinuousOn (fun u ↦ H u φ) (Set.Icc (-1 + ε) (1 - ε)) :=
-          hH_cont.comp (continuous_id.prodMk continuous_const).continuousOn
-            (fun u hu ↦ ⟨hu, hφ⟩)
-        exact hc.intervalIntegrable_of_Icc hle
-      exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (f := fun u ↦ MvPolynomial.eval (spherePtC u φ) (polyMu j P))
-        (fun u hu ↦ by
-          rw [Set.uIcc_of_le hle] at hu
-          exact hasDerivAt_polyMu_add_polyLPhi hj hhom hharm ⟨by linarith [hu.1], by linarith [hu.2]⟩ φ)
-        hint_u
-    rw [← hlhs, hswap, hrhs]
-    have hnorm_le := intervalIntegral.norm_integral_le_of_norm_le_const
-      (a := (0 : ℝ)) (b := 2 * Real.pi)
-      (C := 2 * C * Real.sqrt (2 * ε))
-      (f := fun φ ↦ MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P) -
-        MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P))
-      (fun φ _ ↦ by
-        have h1 := hC_bound (1 - ε) ⟨by linarith, by linarith⟩ φ
-        have h2 := hC_bound (-1 + ε) ⟨by linarith, by linarith⟩ φ
-        have hsq_le : Real.sqrt (1 - (1 - ε) ^ 2) ≤ Real.sqrt (2 * ε) :=
-          Real.sqrt_le_sqrt (by nlinarith)
-        have hsq_le2 : Real.sqrt (1 - (-1 + ε) ^ 2) ≤ Real.sqrt (2 * ε) :=
-          Real.sqrt_le_sqrt (by nlinarith)
-        calc ‖MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P) -
-                MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P)‖
-            ≤ ‖MvPolynomial.eval (spherePtC (1 - ε) φ) (polyMu j P)‖ +
-              ‖MvPolynomial.eval (spherePtC (-1 + ε) φ) (polyMu j P)‖ := norm_sub_le _ _
-          _ ≤ C * Real.sqrt (1 - (1 - ε) ^ 2) + C * Real.sqrt (1 - (-1 + ε) ^ 2) := add_le_add h1 h2
-          _ ≤ C * Real.sqrt (2 * ε) + C * Real.sqrt (2 * ε) :=
-              add_le_add (mul_le_mul_of_nonneg_left hsq_le hC_nonneg)
-                (mul_le_mul_of_nonneg_left hsq_le2 hC_nonneg)
-          _ = 2 * C * Real.sqrt (2 * ε) := by ring)
-    rw [sub_zero, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hnorm_le
-    linarith
   obtain ⟨uM, _, huM⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_isMaxOn
     ⟨0, by norm_num, by norm_num⟩ hI_cont.norm.continuousOn
   let M : ℝ := ‖I uM‖
@@ -788,7 +795,7 @@ lemma sphere_harmonic_integral_zero {j : ℕ} (hj : 1 ≤ j) {P : MvPolynomial (
           exact huM ⟨by linarith [hu.1, hε_lt], hu.2⟩)
       rw [show (1 : ℝ) - (1 - ε) = ε by ring, abs_of_pos hε_pos] at h
       linarith
-    have hmid := htrunc ε hε_pos hε_lt
+    have hmid := sphere_harmonic_trunc_bound hj hhom hharm hC_nonneg hC_bound hε_pos hε_lt
     have htot : δ ≤ ((j * (j + 1) : ℕ) : ℝ) * (2 * M * ε) + 4 * Real.pi * C * Real.sqrt (2 * ε) := by
       have hcomb : -((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 : ℝ)..1, I u =
           -((j * (j + 1) : ℕ) : ℂ) * ∫ u in (-1 + ε)..(1 - ε), I u +

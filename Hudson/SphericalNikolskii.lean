@@ -25,11 +25,30 @@ namespace Hudson
 lemma continuous_eval_sphere2 (Q : MvPolynomial (Fin 3) ℂ) :
     Continuous (fun n : Sphere2 ↦ MvPolynomial.eval (fun i ↦ (n.1 i : ℂ)) Q) := by
   induction Q using MvPolynomial.induction_on with
-  | C c => simpa using continuous_const
-  | add p1 p2 ih1 ih2 => simpa using ih1.add ih2
+  | C c =>
+    simp only [MvPolynomial.eval_C]; exact continuous_const
+  | add p1 p2 ih1 ih2 =>
+    simp only [map_add]; exact ih1.add ih2
   | mul_X p1 k ih1 =>
-    simpa using ih1.mul (Complex.continuous_ofReal.comp
+    simp only [map_mul, MvPolynomial.eval_X]
+    exact ih1.mul (Complex.continuous_ofReal.comp
       ((EuclideanSpace.proj (𝕜 := ℝ) k).continuous.comp continuous_subtype_val))
+
+lemma eval_aeval_fin3 (L : Fin 3 → MvPolynomial (Fin 3) ℂ) (v : Fin 3 → ℂ)
+    (Q : MvPolynomial (Fin 3) ℂ) :
+    MvPolynomial.eval v (MvPolynomial.aeval L Q) =
+      MvPolynomial.eval (fun i ↦ MvPolynomial.eval v (L i)) Q := by
+  induction Q using MvPolynomial.induction_on with
+  | C c => simp
+  | add p q ihp ihq => simp [map_add, ihp, ihq]
+  | mul_X p k ihp => simp [map_mul, ihp]
+
+lemma aeval_monomial_fin3 (L : Fin 3 → MvPolynomial (Fin 3) ℂ) (d : Fin 3 →₀ ℕ) (c : ℂ) :
+    MvPolynomial.aeval L (MvPolynomial.monomial d c) =
+      MvPolynomial.C c * (L 0 ^ d 0 * L 1 ^ d 1 * L 2 ^ d 2) := by
+  rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_monomial,
+    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
+  simp [Algebra.algebraMap_eq_smul_one, MvPolynomial.C_eq_smul_one, mul_assoc]
 
 lemma totalDegree_linear_form_le (c0 c1 c2 : ℂ) :
     (MvPolynomial.C c0 * MvPolynomial.X (0 : Fin 3) +
@@ -72,11 +91,12 @@ lemma isSphericalPoly_comp_rodriguesS2 {M : ℕ} {P : Sphere2 → ℂ} (hP : IsS
       have h := Matrix.toLin'_toMatrix' (rodriguesPiCLM a θ).toLinearMap
       have hv := congr_fun (LinearMap.congr_fun h n.1.ofLp) i
       simpa [R, Matrix.toLin'_apply] using hv
-    simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
     have hdot : Matrix.mulVec R n.1.ofLp i = R i 0 * n.1 0 + R i 1 * n.1 1 + R i 2 * n.1 2 := by
       simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-    rw [← hmul, hdot]
-    push_cast; rfl
+    have hEq : R i 0 * n.1 0 + R i 1 * n.1 1 + R i 2 * n.1 2 = (rodriguesS2 a θ n).1 i :=
+      hdot.symm.trans hmul
+    simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
+    exact_mod_cast hEq
   let Q' : MvPolynomial (Fin 3) ℂ := MvPolynomial.aeval L Q
   refine ⟨Q', ?_, fun n ↦ ?_⟩
   · rw [show Q' = ∑ d ∈ Q.support, MvPolynomial.C (Q.coeff d) *
@@ -84,10 +104,7 @@ lemma isSphericalPoly_comp_rodriguesS2 {M : ℕ} {P : Sphere2 → ℂ} (hP : IsS
       dsimp [Q']
       conv_lhs => rw [Q.as_sum]
       rw [map_sum]
-      refine Finset.sum_congr rfl fun d _ ↦ ?_
-      rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-        Fin.prod_univ_three]
-      simp [Algebra.algebraMap_eq_smul_one, MvPolynomial.C_eq_smul_one, mul_assoc]]
+      refine Finset.sum_congr rfl fun d _ ↦ aeval_monomial_fin3 L d (Q.coeff d)]
     refine (MvPolynomial.totalDegree_finset_sum _ _).trans (Finset.sup_le fun d hd ↦ ?_)
     have hdeg_d : d 0 + d 1 + d 2 ≤ M := by
       have h := (MvPolynomial.le_totalDegree hd).trans hQdeg
@@ -118,12 +135,9 @@ lemma isSphericalPoly_comp_rodriguesS2 {M : ℕ} {P : Sphere2 → ℂ} (hP : IsS
   · dsimp only
     rw [hQ (rodriguesS2 a θ n)]
     dsimp [Q']
-    rw [MvPolynomial.eval_aeval]
-    have hcomp : (MvPolynomial.eval (fun k ↦ (n.1 k : ℂ))) ∘ L = fun i ↦ ((rodriguesS2 a θ n).1 i : ℂ) := by
-      funext i; exact hL_eval n i
-    rw [MvPolynomial.eval₂_eq_eval_map]
-    simp only [MvPolynomial.map_id, hcomp]
-    rfl
+    rw [eval_aeval_fin3]
+    congr 1
+    funext i; exact (hL_eval n i).symm
 
 lemma integral_cos_pow_mul_sin_pow_odd {a b : ℕ} (hodd : Odd (a + b)) :
     ∫ φ in (0 : ℝ)..(2 * Real.pi), Real.cos φ ^ a * Real.sin φ ^ b = 0 := by
@@ -206,10 +220,18 @@ lemma exists_poly_azimuthal_avg {M : ℕ} (Q : MvPolynomial (Fin 3) ℂ) (hdeg :
         Matrix.cons_val]
       push_cast; rw [pow_add]; ring
     simp_rw [heval_Q]
-    rw [intervalIntegral.integral_finset_sum (fun d _ ↦
-      (continuous_const.mul (continuous_const.mul (Complex.continuous_ofReal.comp
-        ((Real.continuous_cos.pow _).mul (Real.continuous_sin.pow _))))).intervalIntegrable 0 (2 * Real.pi))]
-    rw [Finset.mul_sum, eval_finset_sum]
+    have hint_sum : ∫ φ in (0 : ℝ)..(2 * Real.pi),
+        ∑ d ∈ Q.support, Q.coeff d *
+          ((((Real.sqrt (1 - u ^ 2)) ^ (d 0 + d 1) * (u ^ (d 2) : ℝ) : ℝ) : ℂ) *
+            (((Real.cos φ ^ (d 0) * Real.sin φ ^ (d 1) : ℝ) : ℂ))) =
+        ∑ d ∈ Q.support, ∫ φ in (0 : ℝ)..(2 * Real.pi),
+          Q.coeff d *
+            ((((Real.sqrt (1 - u ^ 2)) ^ (d 0 + d 1) * (u ^ (d 2) : ℝ) : ℝ) : ℂ) *
+              (((Real.cos φ ^ (d 0) * Real.sin φ ^ (d 1) : ℝ) : ℂ))) :=
+      intervalIntegral.integral_finset_sum fun d _ ↦
+        (continuous_const.mul (continuous_const.mul (Complex.continuous_ofReal.comp
+          ((Real.continuous_cos.pow _).mul (Real.continuous_sin.pow _))))).intervalIntegrable 0 (2 * Real.pi)
+    rw [hint_sum, Finset.mul_sum, eval_finset_sum]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
     have hcomm := Complex.ofRealCLM.intervalIntegral_comp_comm
@@ -275,7 +297,8 @@ theorem lemma_5_2_spherical_nikolskii_inequality
       fun φ ↦ (hQ (spherePtS2 u φ)).symm
     simp_rw [hcongr]
     exact mul_le_mul_of_nonneg_left
-      (intervalIntegral.norm_integral_le_integral_norm (a := (0 : ℝ)) (b := 2 * Real.pi) (by positivity))
+      (intervalIntegral.norm_integral_le_integral_norm (μ := MeasureTheory.volume)
+        (a := (0 : ℝ)) (b := 2 * Real.pi) (by positivity))
       (by positivity)
   have houter_cont : Continuous (fun u : ℝ ↦ (1 / (2 * Real.pi)) * ∫ φ in (0 : ℝ)..(2 * Real.pi), ‖Prot (spherePtS2 u φ)‖) :=
     continuous_const.mul (continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
