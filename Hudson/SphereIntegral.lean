@@ -271,13 +271,19 @@ lemma hasFDerivAt_sphereBallMap {p : Fin 3 → ℝ} (hp : p ∈ sphereBallBox) :
         convert h using 1; ring
       have hrt := hsub.sqrt h1u.ne'
       convert hrt using 1; field_simp [hs_pos.ne']
-    exact HasDerivAt.comp_hasFDerivAt (f := fun u : ℝ ↦ Real.sqrt (1 - u ^ 2)) p hd h1
+    have hcomp := hd.hasFDerivAt.comp p h1
+    convert hcomp using 1
+    ext v; simp [smul_eq_mul]; ring
   have hcos : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.cos (q 2))
-      ((-Real.sin (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p :=
-    HasDerivAt.comp_hasFDerivAt (f := Real.cos) p (Real.hasDerivAt_cos (p 2)) h2
+      ((-Real.sin (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p := by
+    have hcomp := (Real.hasDerivAt_cos (p 2)).hasFDerivAt.comp p h2
+    convert hcomp using 1
+    ext v; simp [smul_eq_mul]; ring
   have hsin : HasFDerivAt (fun q : Fin 3 → ℝ ↦ Real.sin (q 2))
-      ((Real.cos (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p :=
-    HasDerivAt.comp_hasFDerivAt (f := Real.sin) p (Real.hasDerivAt_sin (p 2)) h2
+      ((Real.cos (p 2)) • ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)) p := by
+    have hcomp := (Real.hasDerivAt_sin (p 2)).hasFDerivAt.comp p h2
+    convert hcomp using 1
+    ext v; simp [smul_eq_mul]; ring
   have hc0 := (h0.mul hsqrt).mul hcos
   have hc1 := (h0.mul hsqrt).mul hsin
   have hc2 := h0.mul h1
@@ -513,6 +519,7 @@ lemma ball_integral_eq_sphereNormIntegral {F : Sphere2 → ℝ} (hF : Continuous
         F (spherePtS2 q.1 q.2) ∂(volume.prod volume)) =
     (4 * Real.pi / 3) * sphereNormIntegral F
   rw [hinner_eq]
+  simp_rw [MeasureTheory.integral_Ioo_eq_integral_Ioc]
   rw [← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
   simp_rw [← intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
   rw [← intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1)]
@@ -565,6 +572,7 @@ theorem sphereNormIntegral_rodriguesS2 (a : Sphere2) (θ : ℝ)
     · have hRx : WithLp.toLp 2 (rodriguesPiCLM a θ x) ≠ 0 := by
         intro h0; exact hx (norm_eq_zero.mp (by rw [← hnorm_eq, h0, norm_zero]))
       rw [dif_neg hx, dif_neg hRx]
+      dsimp only
       congr 1; apply Subtype.ext; ext i
       change (rodriguesPiCLM a θ (‖WithLp.toLp 2 x‖⁻¹ • x)) i =
         ‖WithLp.toLp 2 (rodriguesPiCLM a θ x)‖⁻¹ * rodriguesPiCLM a θ x i
@@ -608,12 +616,12 @@ theorem sphereMuIntegralC_rodriguesS2 (twoJ : ℕ) (a : Sphere2) (θ : ℝ)
       · simp [Complex.imCLM_apply] at him_eq ⊢; exact him_eq.symm
     have houter_re : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).re) :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (μ := volume) (f := fun u φ ↦ (G (spherePtS2 u φ)).re)
-        (Complex.continuous_re.comp hpt_cont) 0 (2 * Real.pi)
+        (μ := (volume : Measure ℝ)) (f := fun u φ ↦ (G (spherePtS2 u φ)).re)
+        (Complex.continuous_re.comp hpt_cont) (0 : ℝ) (2 * Real.pi)
     have houter_im : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), (G (spherePtS2 u φ)).im) :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (μ := volume) (f := fun u φ ↦ (G (spherePtS2 u φ)).im)
-        (Complex.continuous_im.comp hpt_cont) 0 (2 * Real.pi)
+        (μ := (volume : Measure ℝ)) (f := fun u φ ↦ (G (spherePtS2 u φ)).im)
+        (Complex.continuous_im.comp hpt_cont) (0 : ℝ) (2 * Real.pi)
     unfold sphereMuIntegralC sphereNormIntegral
     simp_rw [hinner]
     have hi1 : IntervalIntegrable

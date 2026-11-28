@@ -87,8 +87,10 @@ theorem lemma_7_1_casimir_eigenfunction
       μ = -((∑ k : Fin S.dimLie, ‖matMulVec (S.gen k) ψ‖ ^ 2 : ℝ) : ℂ) := by
     intro ψ hψ
     have h1 : expectVal C ψ = μ := by
+      dsimp [C]
       rw [hμ, expectVal_smul, expectVal_one_of_norm_one hψ, mul_one]
     have h2 : expectVal C ψ = -((∑ k : Fin S.dimLie, ‖matMulVec (S.gen k) ψ‖ ^ 2 : ℝ) : ℂ) := by
+      dsimp [C]
       rw [expectVal_sum]
       push_cast
       rw [← Finset.sum_neg_distrib]
@@ -96,7 +98,7 @@ theorem lemma_7_1_casimir_eigenfunction
       have hsq : S.gen k * S.gen k = -((S.gen k)ᴴ * S.gen k) := by
         rw [S.gen_skewHermitian k, Matrix.neg_mul, neg_neg]
       rw [hsq, ← neg_one_smul ℂ, expectVal_smul, expectVal_conjTranspose_mul_self]
-      ring
+      push_cast; ring
     exact h1.symm.trans h2
   let e0 : EuclideanSpace ℂ (Fin d) :=
     WithLp.toLp 2 (fun i ↦ if i = ⟨0, hd_pos⟩ then (1 : ℂ) else 0)
@@ -298,7 +300,7 @@ theorem theorem_1_4_universal_compact_hudson_b
       exact ⟨g⁻¹ • x, hx'⟩
   have hall_zero : ∀ x : M, expectVal (K.Δ x) ψ = 0 :=
     K.analytic_identity ψ (interior Z) isOpen_interior hintZ
-      (fun x hx ↦ interior_subset hx)
+      (fun x hx ↦ show x ∈ Z from interior_subset hx)
   have hΔ_int : ∀ r c : Fin d, Integrable (fun x : M ↦ K.Δ x r c) K.mu := fun r c ↦
     (K.continuous_Δ r c).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hint_one : ∫ x, expectVal (K.Δ x) ψ ∂K.mu = 1 := by
