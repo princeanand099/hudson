@@ -444,11 +444,10 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
       intro u
       rw [hc, eval_finset_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [eval_mul, eval_C, eval_map]
-      have hmap : (legendrePoly k.val).eval₂ (algebraMap ℝ ℂ) (u : ℂ) = (((legendrePoly k.val).eval u : ℝ) : ℂ) := by
-        simpa [Polynomial.eval_eq_eval₂] using
-          (Polynomial.hom_eval₂ (legendrePoly k.val) (RingHom.id ℝ) (algebraMap ℝ ℂ) u).symm
-      rw [hmap]
+      rw [eval_mul, eval_C, eval_map, show (u : ℂ) = (algebraMap ℝ ℂ) u by rfl,
+        ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
+        Algebra.id.map_eq_id, Polynomial.eval₂_id]
+      change c k * (((legendrePoly k.val).eval u : ℝ) : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) = _
       push_cast; ring
     simp_rw [heval]
     rw [intervalIntegral.integral_finset_sum (fun k _ ↦
@@ -495,11 +494,9 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
   have hq1 : q.eval 1 = ∑ l : Fin (M + 1), c l := by
     rw [hc, eval_finset_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [eval_mul, eval_C, eval_map]
-    have hmap : (legendrePoly l.val).eval₂ (algebraMap ℝ ℂ) 1 = (((legendrePoly l.val).eval 1 : ℝ) : ℂ) := by
-      simpa [Polynomial.eval_eq_eval₂] using
-        (Polynomial.hom_eval₂ (legendrePoly l.val) (RingHom.id ℝ) (algebraMap ℝ ℂ) 1).symm
-    rw [hmap, legendrePoly_eval_one, Complex.ofReal_one, mul_one]
+    rw [eval_mul, eval_C, eval_map, show (1 : ℂ) = (algebraMap ℝ ℂ) 1 by simp,
+      ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
+      Algebra.id.map_eq_id, Polynomial.eval₂_id, legendrePoly_eval_one, map_one, mul_one]
   have hsum_odd_all : ∀ N : ℕ, ∑ l : Fin (N + 1), (2 * (l.val : ℝ) + 1) = ((N : ℝ) + 1) ^ 2 := by
     intro N
     induction N with
