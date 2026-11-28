@@ -186,7 +186,7 @@ theorem lemma_3_1_zero_locus_riemannian
         (HasCompactSupport.of_compactSpace _)
     have hre := Complex.reCLM.integral_comp_comm hnorm_int
     simp only [Complex.reCLM_apply, Complex.ofReal_re] at hre
-    rw [← hre, hint_norm_zero, Complex.zero_re]
+    rw [hre, hint_norm_zero, Complex.zero_re]
   have hint_pos : 0 < ∫ p, ‖f p‖ ∂L.vol :=
     integral_pos_of_continuous_pos hf_cont.norm (fun p ↦ norm_pos_iff.mpr (hno p))
   linarith

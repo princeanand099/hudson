@@ -67,38 +67,40 @@ lemma rodriguesVec_cross3 (a : Sphere2) (θ : ℝ) (u v : Vec3) :
   have ha : a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 = 1 := by
     have := norm_sq_vec3 a.1; rw [a.2, one_pow] at this; exact this.symm
   have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
+  set c := Real.cos θ
+  set s := Real.sin θ
   ext i
   fin_cases i
   · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
       Fin.zero_eta, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     linear_combination
-      (-a.1 0 * (a.1 0 * (u 1 * v 2 - u 2 * v 1) + a.1 1 * (u 2 * v 0 - u 0 * v 2) +
-          a.1 2 * (u 0 * v 1 - u 1 * v 0)) * (1 - Real.cos θ) ^ 2 +
-        (a.1 1 * (u 0 * v 1 - u 1 * v 0) - a.1 2 * (u 2 * v 0 - u 0 * v 2)) *
-          Real.sin θ * (Real.cos θ - 1)) * ha +
-      ((u 1 * v 2 - u 2 * v 1) - a.1 0 * (a.1 0 * (u 1 * v 2 - u 2 * v 1) +
-        a.1 1 * (u 2 * v 0 - u 0 * v 2) + a.1 2 * (u 0 * v 1 - u 1 * v 0))) *
-        (Real.cos θ - 1) * hsc
+      (-a.1 0 * a.1 1 * u 0 * v 2 + a.1 0 * a.1 1 * u 2 * v 0 + a.1 0 * a.1 2 * u 0 * v 1 -
+        a.1 0 * a.1 2 * u 1 * v 0 - a.1 1 ^ 2 * u 1 * v 2 + a.1 1 ^ 2 * u 2 * v 1 -
+        a.1 2 ^ 2 * u 1 * v 2 + a.1 2 ^ 2 * u 2 * v 1 + u 1 * v 2 - u 2 * v 1) * hsc +
+      (-a.1 1 * c * s * u 0 * v 1 + a.1 1 * c * s * u 1 * v 0 + a.1 1 * s * u 0 * v 1 -
+        a.1 1 * s * u 1 * v 0 - a.1 2 * c * s * u 0 * v 2 + a.1 2 * c * s * u 2 * v 0 +
+        a.1 2 * s * u 0 * v 2 - a.1 2 * s * u 2 * v 0 + c * u 1 * v 2 - c * u 2 * v 1 +
+        s ^ 2 * u 1 * v 2 - s ^ 2 * u 2 * v 1 - u 1 * v 2 + u 2 * v 1) * ha
   · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
       Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     linear_combination
-      (-a.1 1 * (a.1 0 * (u 1 * v 2 - u 2 * v 1) + a.1 1 * (u 2 * v 0 - u 0 * v 2) +
-          a.1 2 * (u 0 * v 1 - u 1 * v 0)) * (1 - Real.cos θ) ^ 2 +
-        (a.1 2 * (u 1 * v 2 - u 2 * v 1) - a.1 0 * (u 0 * v 1 - u 1 * v 0)) *
-          Real.sin θ * (Real.cos θ - 1)) * ha +
-      ((u 2 * v 0 - u 0 * v 2) - a.1 1 * (a.1 0 * (u 1 * v 2 - u 2 * v 1) +
-        a.1 1 * (u 2 * v 0 - u 0 * v 2) + a.1 2 * (u 0 * v 1 - u 1 * v 0))) *
-        (Real.cos θ - 1) * hsc
+      (a.1 0 ^ 2 * u 0 * v 2 - a.1 0 ^ 2 * u 2 * v 0 + a.1 0 * a.1 1 * u 1 * v 2 -
+        a.1 0 * a.1 1 * u 2 * v 1 + a.1 1 * a.1 2 * u 0 * v 1 - a.1 1 * a.1 2 * u 1 * v 0 +
+        a.1 2 ^ 2 * u 0 * v 2 - a.1 2 ^ 2 * u 2 * v 0 - u 0 * v 2 + u 2 * v 0) * hsc +
+      (a.1 0 * c * s * u 0 * v 1 - a.1 0 * c * s * u 1 * v 0 - a.1 0 * s * u 0 * v 1 +
+        a.1 0 * s * u 1 * v 0 - a.1 2 * c * s * u 1 * v 2 + a.1 2 * c * s * u 2 * v 1 +
+        a.1 2 * s * u 1 * v 2 - a.1 2 * s * u 2 * v 1 - c * u 0 * v 2 + c * u 2 * v 0 -
+        s ^ 2 * u 0 * v 2 + s ^ 2 * u 2 * v 0 + u 0 * v 2 - u 2 * v 0) * ha
   · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
       Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     linear_combination
-      (-a.1 2 * (a.1 0 * (u 1 * v 2 - u 2 * v 1) + a.1 1 * (u 2 * v 0 - u 0 * v 2) +
-          a.1 2 * (u 0 * v 1 - u 1 * v 0)) * (1 - Real.cos θ) ^ 2 +
-        (a.1 0 * (u 2 * v 0 - u 0 * v 2) - a.1 1 * (u 1 * v 2 - u 2 * v 1)) *
-          Real.sin θ * (Real.cos θ - 1)) * ha +
-      ((u 0 * v 1 - u 1 * v 0) - a.1 2 * (a.1 0 * (u 1 * v 2 - u 2 * v 1) +
-        a.1 1 * (u 2 * v 0 - u 0 * v 2) + a.1 2 * (u 0 * v 1 - u 1 * v 0))) *
-        (Real.cos θ - 1) * hsc
+      (-a.1 0 ^ 2 * u 0 * v 1 + a.1 0 ^ 2 * u 1 * v 0 + a.1 0 * a.1 2 * u 1 * v 2 -
+        a.1 0 * a.1 2 * u 2 * v 1 - a.1 1 ^ 2 * u 0 * v 1 + a.1 1 ^ 2 * u 1 * v 0 -
+        a.1 1 * a.1 2 * u 0 * v 2 + a.1 1 * a.1 2 * u 2 * v 0 + u 0 * v 1 - u 1 * v 0) * hsc +
+      (a.1 0 * c * s * u 0 * v 2 - a.1 0 * c * s * u 2 * v 0 - a.1 0 * s * u 0 * v 2 +
+        a.1 0 * s * u 2 * v 0 + a.1 1 * c * s * u 1 * v 2 - a.1 1 * c * s * u 2 * v 1 -
+        a.1 1 * s * u 1 * v 2 + a.1 1 * s * u 2 * v 1 + c * u 0 * v 1 - c * u 1 * v 0 +
+        s ^ 2 * u 0 * v 1 - s ^ 2 * u 1 * v 0 - u 0 * v 1 + u 1 * v 0) * ha
 
 lemma onb_expand {f1 f2 f3 : Vec3} (honb : IsRightHandedONB f1 f2 f3) (v : Vec3) :
     v = dot3 v f1 • f1 + dot3 v f2 • f2 + dot3 v f3 • f3 := by
@@ -122,7 +124,7 @@ lemma onb_expand {f1 f2 f3 : Vec3} (honb : IsRightHandedONB f1 f2 f3) (v : Vec3)
         show (1 : Fin 3) ≠ 0 by decide, show (1 : Fin 3) ≠ 2 by decide,
         show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide] <;>
       unfold dot3 at * <;> linarith
-  have hMT : Mᵀ * M = 1 := Matrix.mul_eq_one_comm.mp hM
+  have hMT : Mᵀ * M = 1 := mul_eq_one_comm.mp hM
   ext i
   have hi : ∑ k : Fin 3, (Mᵀ * M) i k * v k = v i := by
     rw [hMT]
@@ -167,7 +169,7 @@ lemma exists_spinRot_onb (twoJ : ℕ) {e1 e2 : Vec3} {n0 : Sphere2}
       have hf12 := hf_onb.2.2.2.1
       unfold dot3 at *
       simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-      nlinarith
+      linear_combination c ^ 2 * hf1 + s ^ 2 * hf2 + 2 * c * s * hf12
     have h3 : dot3 e1 e1 = ‖e1‖ ^ 2 := by rw [norm_sq_vec3]; unfold dot3; ring
     linarith
   let z : ℂ := ⟨c, s⟩
@@ -369,7 +371,8 @@ lemma spinPiRot_ex_diag (j : ℕ) (r : Fin (2 * j + 1)) :
         spinPiRot (2 * j) exS2 := by
       have h := exp_conj_of_unitary (A := ((-Complex.I * (Real.pi : ℂ)) • spinDotJ (2 * j) ezS2.1))
         (spinRot_mul_conjTranspose (2 * j) b.1 θ) (spinRot_conjTranspose_mul (2 * j) b.1 θ)
-      unfold spinPiRot spinRot
+      change spinRot (2 * j) b.1 θ * NormedSpace.exp _ * (spinRot (2 * j) b.1 θ)ᴴ =
+        NormedSpace.exp _
       rw [h]
       congr 1
       rw [mul_smul_comm, smul_mul_assoc, spinRot_conj_spinDotJ, hbx]
@@ -486,7 +489,8 @@ theorem lemma_3_2_equatorial_pi_rotation_average
         spinRot (2 * j) (Real.cos φ • exS2.1 + Real.sin φ • eyS2.1) Real.pi := by
       have h := exp_conj_of_unitary (A := ((-Complex.I * (Real.pi : ℂ)) • spinDotJ (2 * j) exS2.1))
         (spinRot_mul_conjTranspose (2 * j) ezS2.1 φ) (spinRot_conjTranspose_mul (2 * j) ezS2.1 φ)
-      unfold spinPiRot spinRot
+      change spinRot (2 * j) ezS2.1 φ * NormedSpace.exp _ * (spinRot (2 * j) ezS2.1 φ)ᴴ =
+        NormedSpace.exp _
       rw [h]
       congr 1
       rw [mul_smul_comm, smul_mul_assoc, spinRot_conj_spinDotJ, hrod_ex]
@@ -494,7 +498,7 @@ theorem lemma_3_2_equatorial_pi_rotation_average
     have h := exp_conj_of_unitary
       (A := ((-Complex.I * (Real.pi : ℂ)) • spinDotJ (2 * j) (Real.cos φ • exS2.1 + Real.sin φ • eyS2.1)))
       hU1 hU2
-    unfold spinRot
+    change NormedSpace.exp _ = U * NormedSpace.exp _ * Uᴴ
     rw [h]
     congr 1
     rw [mul_smul_comm, smul_mul_assoc]
