@@ -26,12 +26,12 @@ private lemma hasDerivAt_integral_of_continuousOn_Ioo {f : ℝ → ℝ} {a b t0 
     HasDerivAt (fun s ↦ ∫ r in t0..s, f r) (f t) t := by
   let a' : ℝ := (a + min t0 t) / 2
   let b' : ℝ := (max t0 t + b) / 2
-  have ha' : a < a' := by linarith [lt_min ht0.1 ht.1]
-  have hb' : b' < b := by linarith [max_lt ht0.2 ht.2]
-  have ha't0 : a' < t0 := by linarith [min_le_left t0 t, lt_min ht0.1 ht.1]
-  have ha't : a' < t := by linarith [min_le_right t0 t, lt_min ht0.1 ht.1]
-  have ht0b' : t0 < b' := by linarith [le_max_left t0 t, max_lt ht0.2 ht.2]
-  have htb' : t < b' := by linarith [le_max_right t0 t, max_lt ht0.2 ht.2]
+  have ha' : a < a' := by dsimp [a']; linarith [lt_min ht0.1 ht.1]
+  have hb' : b' < b := by dsimp [b']; linarith [max_lt ht0.2 ht.2]
+  have ha't0 : a' < t0 := by dsimp [a']; linarith [min_le_left t0 t, lt_min ht0.1 ht.1]
+  have ha't : a' < t := by dsimp [a']; linarith [min_le_right t0 t, lt_min ht0.1 ht.1]
+  have ht0b' : t0 < b' := by dsimp [b']; linarith [le_max_left t0 t, max_lt ht0.2 ht.2]
+  have htb' : t < b' := by dsimp [b']; linarith [le_max_right t0 t, max_lt ht0.2 ht.2]
   let g : ℝ → ℝ := fun r ↦ f (max a' (min b' r))
   have hg_cont : Continuous g := by
     refine hf.comp_continuous (continuous_const.max (continuous_const.min continuous_id)) fun r ↦ ?_
@@ -129,6 +129,7 @@ lemma hasDerivAt_unit_phase_const {h h' : ℝ → ℂ} {t0 t : ℝ} {a b : ℝ}
 
 /-- **Lemma 3.1 on `S²`** (pp. 8 & 11): every non-zero homogeneous harmonic polynomial
 `P ∈ ℂ[x, y, z]` of degree `j ≥ 1` vanishes at some point `n₀ ∈ S²`. -/
+set_option maxHeartbeats 1200000 in
 theorem lemma_3_1_zero_locus_sphere
     (j : ℕ) (hj : 1 ≤ j)
     (P : MvPolynomial (Fin 3) ℂ)
