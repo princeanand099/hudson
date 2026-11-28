@@ -6,6 +6,8 @@ Authors: Prince Anand
 import ChallengeDefs
 import Hudson.Basic
 import Hudson.CompactLie
+import Hudson.HarmonicBounds
+import Hudson.Spin1Minimality
 import Hudson.ZeroLocus
 
 /-!

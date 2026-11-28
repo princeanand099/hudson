@@ -340,7 +340,8 @@ lemma spinJm_mul_spinJp (twoJ : ℕ) :
         · intro hmem; exact absurd (Finset.mem_univ k0) hmem
       rw [hsum]
       simp only [Complex.star_def, Complex.conj_ofReal]
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
+      have hnn : (0 : ℝ) ≤ (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) := by positivity
+      rw [← Complex.ofReal_mul, Real.mul_self_sqrt hnn, Complex.ofReal_natCast]
   · simp only [hrc, ↓reduceIte]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     have hval : r.val ≠ c.val := fun h ↦ hrc (Fin.ext h)
@@ -588,8 +589,10 @@ lemma hasDerivAt_spinRot (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
     ext r c
     simp only [Matrix.smul_apply, smul_eq_mul, Complex.real_smul]
     ring
+  have h1θ : spinRot twoJ a θ = NormedSpace.exp (θ • ((-Complex.I) • spinDotJ twoJ a)) :=
+    congr_fun h1 θ
   have h2 := hasDerivAt_exp_smul_const ((-Complex.I) • spinDotJ twoJ a) θ
-  rw [spinDotJ_commute_spinRot, h1]
+  rw [spinDotJ_commute_spinRot, h1, h1θ]
   exact h2
 
 lemma hasDerivAt_spinRot_neg (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
