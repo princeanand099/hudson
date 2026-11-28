@@ -9,8 +9,16 @@ import Hudson.ZeroLocus
 import Hudson.CompactLie
 import Hudson.PiRotation
 import Hudson.HarmonicBounds
-import Hudson.Spin1Minimality
-import Hudson.SphereIntegral
-import Hudson.Kernels
 import Hudson.Legendre
 import Hudson.SphericalNikolskii
+import Hudson.SphereIntegral
+import Hudson.Kernels
+import Hudson.Spin1Minimality
+import Hudson.SphereHarmonicLaplacian
+
+/-!
+# Hudson — Root Module
+
+Aggregates all verified modules of the formalization of
+*Hudson's Theorem on Compact Phase Spaces* (Prince Anand, November 2026).
+-/
