@@ -430,6 +430,12 @@ lemma exists_legendre_expansion (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) 
     dsimp [r, Pm1]
     ring
 
+lemma eval_map_ofReal (P : ℝ[X]) (u : ℝ) :
+    (P.map (algebraMap ℝ ℂ)).eval (u : ℂ) = ((P.eval u : ℝ) : ℂ) := by
+  have h := Polynomial.hom_eval₂ P (RingHom.id ℝ) (algebraMap ℝ ℂ) u
+  rw [RingHom.comp_id, Polynomial.eval₂_id] at h
+  simpa [Polynomial.eval_map] using h.symm
+
 /-- **1D Legendre Nikolskii Inequality**: for every `q ∈ ℂ[X]` of degree `≤ M`,
 `‖q.eval 1‖ ≤ (M + 1)² * ((1 / 2) * ∫ u in (-1 : ℝ)..1, ‖q.eval (u : ℂ)‖)`. -/
 theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
@@ -444,10 +450,7 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
       intro u
       rw [hc, eval_finset_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [eval_mul, eval_C, eval_map, show (u : ℂ) = (algebraMap ℝ ℂ) u by rfl,
-        ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
-        Algebra.id.map_eq_id, Polynomial.eval₂_id]
-      change c k * (((legendrePoly k.val).eval u : ℝ) : ℂ) * (((legendrePoly l.val).eval u : ℝ) : ℂ) = _
+      rw [eval_mul, eval_C, eval_map_ofReal]
       push_cast; ring
     simp_rw [heval]
     rw [intervalIntegral.integral_finset_sum (fun k _ ↦
@@ -494,9 +497,8 @@ theorem poly_nikolskii_one (M : ℕ) (q : ℂ[X]) (hq : q.natDegree ≤ M) :
   have hq1 : q.eval 1 = ∑ l : Fin (M + 1), c l := by
     rw [hc, eval_finset_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [eval_mul, eval_C, eval_map, show (1 : ℂ) = (algebraMap ℝ ℂ) 1 by simp,
-      ← aeval_def, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_def,
-      Algebra.id.map_eq_id, Polynomial.eval₂_id, legendrePoly_eval_one, map_one, mul_one]
+    rw [eval_mul, eval_C, show (1 : ℂ) = ((1 : ℝ) : ℂ) by simp, eval_map_ofReal,
+      legendrePoly_eval_one, Complex.ofReal_one, mul_one]
   have hsum_odd_all : ∀ N : ℕ, ∑ l : Fin (N + 1), (2 * (l.val : ℝ) + 1) = ((N : ℝ) + 1) ^ 2 := by
     intro N
     induction N with
