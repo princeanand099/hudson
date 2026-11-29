@@ -121,7 +121,7 @@ lemma exists_orthonormal_discPoly (twoJ : ℕ) :
             (∑ i ∈ s, C (discIP twoJ (X ^ m) (q i)) * q i).degree < (m : WithBot ℕ) := by
           intro s
           induction s using Finset.induction_on with
-          | empty => simp; exact WithBot.bot_lt_coe m
+          | empty => simp
           | insert a s ha ihs =>
             rw [Finset.sum_insert ha]
             exact (degree_add_le _ _).trans_lt (max_lt (hsum_deg a) ihs)
@@ -531,7 +531,7 @@ lemma sturmPoly_X_pow_sub_degree_lt (twoJ r : ℕ) :
             (∑ i ∈ s, C (f i) * X ^ i).degree < (m : WithBot ℕ) := by
           intro s
           induction s using Finset.induction_on with
-          | empty => intro _; simp; exact WithBot.bot_lt_coe m
+          | empty => intro _; simp
           | insert a s ha ihs =>
             intro hlt
             rw [Finset.sum_insert ha]
@@ -554,7 +554,7 @@ lemma sturmPoly_X_pow_sub_degree_lt (twoJ r : ℕ) :
             (max_le (degree_C_le.trans (WithBot.coe_le_coe.mpr (by omega)))
               (by rw [degree_X_pow]))) (by rw [degree_X]; exact WithBot.coe_le_coe.mpr (by omega)))
         have hlt2 : ((2 : ℕ) : WithBot ℕ) + (m : WithBot ℕ) = (r : WithBot ℕ) := by
-          rw [← WithBot.coe_add]; congr 1; omega
+          rw [hr_def]; exact_mod_cast (Nat.add_comm 2 m)
         constructor
         · by_cases hp0 : C ((twoJ : ℝ) / 2 * ((twoJ : ℝ) / 2 + 1)) - X ^ 2 - X = 0
           · rw [hp0, zero_mul, degree_zero]; exact WithBot.bot_lt_coe r
@@ -599,7 +599,7 @@ lemma sturmPoly_X_pow_sub_degree_lt (twoJ r : ℕ) :
       have hterm2 : ((C (j * (j + 1)) - X ^ 2 + X) * Rm).degree < (r : WithBot ℕ) :=
         (hX2_mul Rm hRm_deg).2
       have hterm3 : (C (2 * (j * (j + 1)) * ((r : ℝ) * ((r : ℝ) - 1) / 2)) * X ^ m).degree < (r : WithBot ℕ) :=
-        (degree_C_mul_X_pow_le m _).trans_lt (WithBot.coe_lt_coe.mpr (by omega))
+        (degree_C_mul_X_pow_le m _).trans_lt (WithBot.coe_lt_coe.mpr (by rw [hr_def]; omega))
       exact (degree_sub_le _ _).trans_lt (max_lt ((degree_sub_le _ _).trans_lt (max_lt hterm1 hterm2)) hterm3)
 
 /-- `adCasimir` acts on diagonal polynomial operators `p(J_z)` by `(sturmPoly twoJ p)(J_z)`. -/
@@ -653,7 +653,7 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
             Complex.star_def, Complex.conj_ofReal]
           by_cases hrc : r = c
           · subst hrc
-            rw [if_pos rfl, if_pos hlt, if_pos rfl]
+            simp only [if_pos rfl, if_pos hlt, dite_true, ite_true, Complex.conj_ofReal]
             have hsq : (Real.sqrt (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) : ℂ) *
                 (Real.sqrt (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) : ℂ) =
                 (((twoJ - r.val) * (r.val + 1) : ℕ) : ℂ) := by
@@ -686,7 +686,8 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
           by_cases hrc : r = c
           · subst hrc
             have hc_eq : r.val = r0.val + 1 := hr_eq
-            rw [if_pos rfl, if_pos hpos, if_pos hc_eq, Complex.star_def, Complex.conj_ofReal]
+            simp only [if_pos rfl, if_pos hpos, if_pos hc_eq, dite_true, ite_true,
+              Complex.star_def, Complex.conj_ofReal]
             have hsq : (Real.sqrt (((twoJ - r0.val) * (r0.val + 1) : ℕ) : ℝ) : ℂ) *
                 (Real.sqrt (((twoJ - r0.val) * (r0.val + 1) : ℕ) : ℝ) : ℂ) =
                 (((twoJ - (r.val - 1)) * r.val : ℕ) : ℂ) := by
@@ -773,8 +774,9 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
           unfold spinM; push_cast; ring
         rw [hc_eq]
         dsimp [d]; rw [hm1]
-        have hsub : ((twoJ - r.val : ℕ) : ℝ) = (twoJ : ℝ) - (r.val : ℝ) := Nat.cast_sub (by omega)
-        push_cast; rw [hsub]; push_cast; ring
+        have hsub : ((twoJ - r.val : ℕ) : ℂ) = (twoJ : ℂ) - (r.val : ℂ) := by
+          rw [Nat.cast_sub (by omega)]
+        push_cast; rw [hsub]; ring
       · have hreq : r.val = twoJ := by omega
         rw [hc_eq, hreq]; simp
     have hterm2 : (if h : 0 < r.val then
@@ -789,9 +791,9 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
           unfold spinM; rw [Nat.cast_sub hpos, Nat.cast_one]; ring
         rw [hc_eq]
         dsimp [d]; rw [hm0]
-        have hsub : ((twoJ - (r.val - 1) : ℕ) : ℝ) = (twoJ : ℝ) - (r.val : ℝ) + 1 := by
+        have hsub : ((twoJ - (r.val - 1) : ℕ) : ℂ) = (twoJ : ℂ) - (r.val : ℂ) + 1 := by
           rw [Nat.cast_sub (by omega), Nat.cast_sub hpos, Nat.cast_one]; ring
-        push_cast; rw [hsub]; push_cast; ring
+        push_cast; rw [hsub]; ring
       · have hr0 : r.val = 0 := by omega
         rw [hc_eq, hr0]; simp
     rw [hterm1, hterm2]; push_cast; ring
@@ -898,7 +900,7 @@ lemma adCasimir_discPoly_Jz (twoJ : ℕ) (l : Fin (twoJ + 1)) :
           refine natDegree_le_iff_coeff_eq_zero.mpr fun d hd ↦ ?_
           by_cases hdeq : d = m + 1
           · subst hdeq
-            simp only [r, coeff_sub, coeff_C_mul_X_pow, hl, if_pos rfl, leadingCoeff, hq_deg, sub_self]
+            simp only [r, coeff_sub, coeff_C_mul_X_pow, hl, ite_true, leadingCoeff, hq_deg, sub_self]
           · have hgt : l.val < d := by omega
             have hne : d ≠ l.val := by omega
             simp only [r, coeff_sub, coeff_C_mul_X_pow, if_neg hne,
@@ -909,7 +911,7 @@ lemma adCasimir_discPoly_Jz (twoJ : ℕ) (l : Fin (twoJ + 1)) :
           exact WithBot.coe_lt_coe.mpr (Nat.lt_succ_of_le hr_le)
     have hst_r_deg : (sturmPoly twoJ r).degree < (l.val : WithBot ℕ) := by
       by_cases hr0 : r = 0
-      · rw [hr0]; simp [sturmPoly]; exact WithBot.bot_lt_coe _
+      · rw [hr0]; simp [sturmPoly]
       · have hr_nat : r.natDegree < l.val := by
           rw [degree_eq_natDegree hr0] at hr_deg; exact WithBot.coe_lt_coe.mp hr_deg
         have hst_nat : (sturmPoly twoJ r).natDegree ≤ r.natDegree := hst_nat_le r
@@ -930,7 +932,8 @@ lemma adCasimir_discPoly_Jz (twoJ : ℕ) (l : Fin (twoJ + 1)) :
     rw [coeff_C_mul, show q.coeff l.val = q.leadingCoeff by rw [leadingCoeff, hq_deg], hcoeff_l] at hcoeff_rhs
     exact mul_right_cancel₀ hq_lc_pos.ne' hcoeff_rhs.symm
   rw [adCasimir_evalRealPolyOp_Jz, hsingle, hc_eq]
-  simp only [evalRealPolyOp, Polynomial.map_mul, Polynomial.map_C, map_mul, Polynomial.aeval_C]
+  simp only [evalRealPolyOp, Polynomial.map_mul, Polynomial.map_C, Polynomial.aeval_mul,
+    Polynomial.aeval_C]
   change (algebraMap ℂ (SpinOp twoJ) (((l.val : ℝ) * ((l.val : ℝ) + 1) : ℝ) : ℂ)) * _ = _
   rw [Algebra.algebraMap_eq_smul_one, Matrix.smul_mul, one_mul]
 
