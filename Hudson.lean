@@ -8,6 +8,7 @@ import Hudson.Basic
 import Hudson.RotHelpers
 import Hudson.ZeroLocus
 import Hudson.CompactLie
+import Hudson.SU2Group
 import Hudson.HarmonicBounds
 import Hudson.PiRotation
 import Hudson.SphereIntegral
@@ -36,5 +37,6 @@ import Hudson.SanityChecks
 
 Root aggregator importing `ChallengeDefs` and all proof modules covering all 17 locked
 theorems, propositions, lemmas, corollaries, and examples, plus the exhaustiveness remark
-(p. 7) and the spin-1 coherent-state minimum of Example 4.1 (p. 13).
+(p. 7), the spin-1 coherent-state minimum of Example 4.1 (p. 13), and concrete `SU(2)`/`S²`
+non-vacuity witnesses.
 -/

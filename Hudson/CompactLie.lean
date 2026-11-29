@@ -114,8 +114,7 @@ lemma piTilde_irred_of_center_cover
   exact U.smul_mem χ hv1
 
 /-- **Lemma 7.1(i) (Nontriviality)**: Since `dim ℋ = d ≥ 2` and `π` is irreducible,
-`π̃ = π ∘ p` cannot be trivial on `Gss` (otherwise every `π(g)` would be a scalar matrix,
-leaving every 1-dimensional subspace invariant). -/
+`π̃ = π ∘ p` cannot be trivial on `Gss`. -/
 lemma piTilde_nontrivial_of_dim_ge_two
     {G Gss : Type*} [Group G] [TopologicalSpace G]
     [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
@@ -166,14 +165,8 @@ lemma gen_skewHermitian_of_expMap
   let F : ℝ → Matrix (Fin d) (Fin d) ℂ := fun t ↦ π.toFun (S.p (S.expMap k t))
   have hF0 : F 0 = 1 := by
     dsimp [F]; rw [S.expMap_zero k, map_one, π.map_one']
-  have hF_entry : ∀ r c : Fin d, HasDerivAt (fun t : ℝ ↦ F t r c) (S.gen k r c) 0 := by
-    intro r c
-    let evalRC : Matrix (Fin d) (Fin d) ℂ →L[ℝ] ℂ :=
-      LinearMap.toContinuousLinearMap
-        { toFun := fun M ↦ M r c
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl }
-    exact evalRC.hasFDerivAt.comp_hasDerivAt 0 (S.hasDerivAt_piTilde_expMap k)
+  have hF_entry : ∀ r c : Fin d, HasDerivAt (fun t : ℝ ↦ F t r c) (S.gen k r c) 0 := fun r c ↦
+    hasDerivAt_pi.mp (hasDerivAt_pi.mp (S.hasDerivAt_piTilde_expMap k) r) c
   have hF_star : ∀ r c : Fin d,
       HasDerivAt (fun t : ℝ ↦ star (F t r c)) (star (S.gen k r c)) 0 := by
     intro r c
@@ -182,7 +175,7 @@ lemma gen_skewHermitian_of_expMap
   have hsum_deriv : HasDerivAt
       (fun t : ℝ ↦ ∑ m : Fin d, star (F t m r) * F t m c)
       (∑ m : Fin d, (star (S.gen k m r) * F 0 m c + star (F 0 m r) * S.gen k m c)) 0 :=
-    HasDerivAt.sum fun m _ ↦ (hF_star m r).mul (hF_entry m c)
+    HasDerivAt.fun_sum fun m _ ↦ (hF_star m r).mul (hF_entry m c)
   have hsum_const : (fun t : ℝ ↦ ∑ m : Fin d, star (F t m r) * F t m c) =
       fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℂ) r c := by
     funext t
@@ -208,7 +201,7 @@ lemma casimir_comm_of_ad_conj
   let U := π.toFun (S.p h)
   have hUUh : U * Uᴴ = 1 := (π.unitary' (S.p h)).1
   have hUhU : Uᴴ * U = 1 := (π.unitary' (S.p h)).2
-  have had_right : S.adMat h * (S.adMat h)ᵀ = 1 := Matrix.mul_eq_one_comm.mp (S.adMat_orth h)
+  have had_right : S.adMat h * (S.adMat h)ᵀ = 1 := mul_eq_one_comm.mp (S.adMat_orth h)
   have hconjC : U * (∑ k : Fin S.dimLie, S.gen k * S.gen k) * Uᴴ =
       ∑ k : Fin S.dimLie, S.gen k * S.gen k := by
     calc U * (∑ k : Fin S.dimLie, S.gen k * S.gen k) * Uᴴ
@@ -218,7 +211,7 @@ lemma casimir_comm_of_ad_conj
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           calc U * (S.gen k * S.gen k) * Uᴴ
               = U * S.gen k * (Uᴴ * U) * S.gen k * Uᴴ := by
-                rw [hUhU, Matrix.mul_one, Matrix.mul_assoc]
+                rw [hUhU, Matrix.mul_one]; simp only [Matrix.mul_assoc]
             _ = (U * S.gen k * Uᴴ) * (U * S.gen k * Uᴴ) := by simp only [Matrix.mul_assoc]
       _ = ∑ k : Fin S.dimLie,
             (∑ l₁ : Fin S.dimLie, (S.adMat h l₁ k : ℂ) • S.gen l₁) *
@@ -228,7 +221,8 @@ lemma casimir_comm_of_ad_conj
       _ = ∑ l₁ : Fin S.dimLie, ∑ l₂ : Fin S.dimLie,
             ((∑ k : Fin S.dimLie, S.adMat h l₁ k * S.adMat h l₂ k : ℝ) : ℂ) •
               (S.gen l₁ * S.gen l₂) := by
-          simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul]
+          simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul,
+            Finset.smul_sum]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun l₁ _ ↦ ?_
           rw [Finset.sum_comm]
@@ -277,7 +271,6 @@ theorem lemma_7_1_casimir_eigenfunction
       μ = -((∑ k : Fin S.dimLie, ‖matMulVec (S.gen k) ψ‖ ^ 2 : ℝ) : ℂ) := by
     intro ψ hψ
     have h1 : expectVal C ψ = μ := by
-      dsimp [C]
       rw [hμ, expectVal_smul, expectVal_one_of_norm_one hψ, mul_one]
     have h2 : expectVal C ψ = -((∑ k : Fin S.dimLie, ‖matMulVec (S.gen k) ψ‖ ^ 2 : ℝ) : ℂ) := by
       dsimp [C]
@@ -334,7 +327,7 @@ theorem lemma_7_1_casimir_eigenfunction
   · rw [map_one, π.map_one', expectVal_one_of_norm_one hψ]
   · intro h
     rw [S.laplacian_matrix_coeff ψ h]
-    change expectVal (π.toFun (S.p h) * (∑ k : Fin S.dimLie, S.gen k * S.gen k)) ψ +
+    change expectVal (π.toFun (S.p h) * C) ψ +
       (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0
     rw [hμ, hμ_eq, mul_smul_comm, Matrix.mul_one, expectVal_smul]
     ring
@@ -366,7 +359,7 @@ lemma nonempty_interior_of_union_eq_univ_of_isClosed
     (hcov : A ∪ B = Set.univ) :
     (interior A).Nonempty ∨ (interior B).Nonempty := by
   by_contra h
-  push_neg at h
+  push Not at h
   obtain ⟨hA0, hB0⟩ := h
   have hAc_open : IsOpen Aᶜ := hA.isOpen_compl
   by_cases hAc : Aᶜ.Nonempty
@@ -406,34 +399,47 @@ lemma analytic_identity_of_charts
     intro x hx
     let e := K.chart x
     have hx_src : x ∈ e.source := K.mem_chart_source x
-    obtain ⟨y0, hy0_src, hy0_S⟩ := mem_closure_iff.mp hx e.source e.open_source hx_src
+    obtain ⟨y0, hy0_src, hy0_S⟩ := mem_closure_iff.mp hx e.source e.isOpen_source hx_src
     let z0 := e y0
     have hz0_tgt : z0 ∈ e.target := e.map_source hy0_src
     have hW_ana : AnalyticOnNhd ℝ (fun z : Fin K.dimM → ℝ ↦ W (e.symm z)) e.target := by
       unfold W expectVal
-      refine AnalyticOnNhd.finset_sum fun r _ ↦ AnalyticOnNhd.finset_sum fun c _ ↦ ?_
+      have hsum_ana : ∀ {ι : Type*} (t : Finset ι) (f : ι → (Fin K.dimM → ℝ) → ℂ),
+          (∀ i ∈ t, AnalyticOnNhd ℝ (f i) e.target) →
+          AnalyticOnNhd ℝ (fun z ↦ ∑ i ∈ t, f i z) e.target := by
+        intro ι t f hf
+        classical
+        induction t using Finset.induction_on with
+        | empty => simpa using analyticOnNhd_const (𝕜 := ℝ) (c := (0 : ℂ)) (s := e.target)
+        | insert a t ha ih =>
+          have h1 : (fun z ↦ ∑ i ∈ insert a t, f i z) = fun z ↦ f a z + ∑ i ∈ t, f i z := by
+            funext z; exact Finset.sum_insert ha
+          rw [h1]
+          exact (hf a (Finset.mem_insert_self a t)).add
+            (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+      refine hsum_ana Finset.univ _ fun r _ ↦ hsum_ana Finset.univ _ fun c _ ↦ ?_
       exact (analyticOnNhd_const.mul (K.Δ_analytic_in_chart x r c)).mul analyticOnNhd_const
     let V : Set (Fin K.dimM → ℝ) := e.target ∩ e.symm ⁻¹' (e.source ∩ S)
     have hV_open : IsOpen V :=
-      e.continuousOn_symm.isOpen_inter_preimage e.open_target (e.open_source.inter isOpen_interior)
+      e.continuousOn_symm.isOpen_inter_preimage e.isOpen_target (e.isOpen_source.inter isOpen_interior)
     have hz0_V : z0 ∈ V :=
       ⟨hz0_tgt, by rw [Set.mem_preimage, e.left_inv hy0_src]; exact ⟨hy0_src, hy0_S⟩⟩
     have hev : (fun z : Fin K.dimM → ℝ ↦ W (e.symm z)) =ᶠ[nhds z0] 0 := by
       refine Filter.eventuallyEq_of_mem (hV_open.mem_nhds hz0_V) fun z hz ↦ ?_
       have hmem : e.symm z ∈ S := hz.2.2
-      exact interior_subset hmem
+      exact (interior_subset hmem : W (e.symm z) = 0)
     have hEqOn := hW_ana.eqOn_zero_of_preconnected_of_eventuallyEq_zero
       (K.chart_target_preconnected x) hz0_tgt hev
     have hsrc_sub : e.source ⊆ S := by
-      refine interior_maximal (fun p hp ↦ ?_) e.open_source
-      have h0 := hEqOn (e.map_source hp)
+      refine interior_maximal (fun p hp ↦ ?_) e.isOpen_source
+      have h0 : W (e.symm (e p)) = 0 := hEqOn (e.map_source hp)
       rw [e.left_inv hp] at h0
       exact h0
     exact hsrc_sub hx_src
   have hS_univ : S = Set.univ := IsClopen.eq_univ ⟨hS_closed, hS_open⟩ hS_nonempty
   intro x
   have hxS : x ∈ S := by rw [hS_univ]; trivial
-  exact interior_subset hxS
+  exact (interior_subset hxS : W x = 0)
 
 /-- **Theorem 1.4(b) (Universal Compact-Phase-Space Hudson Theorem)** (Section 7.2, p. 26). -/
 theorem theorem_1_4_universal_compact_hudson_b
@@ -478,7 +484,7 @@ theorem theorem_1_4_universal_compact_hudson_b
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
     rw [hinner, hg_orth, zero_mul]
   by_contra hnonneg
-  push_neg at hnonneg
+  push Not at hnonneg
   have hW_cont : Continuous (fun x : M ↦ expectVal (K.Δ x) ψ) := by
     unfold expectVal
     refine continuous_finset_sum _ fun r _ ↦ continuous_finset_sum _ fun c _ ↦ ?_

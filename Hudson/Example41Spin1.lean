@@ -40,7 +40,9 @@ lemma spin1A_zero_complete_square (u : ℝ) :
     rw [← Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]; norm_num
   rw [h10]
   field_simp [h5_pos.ne', h2_pos.ne']
-  nlinarith [h5_sq, h2_sq]
+  ring_nf
+  rw [h2_sq, h5_sq]
+  ring
 
 /-- **Example 4.1 (Spin-1 Coherent-State Minimum)** (Section 4, p. 13):
 1. For all `u ∈ [-1, 1]` and `φ ∈ ℝ`,
@@ -69,7 +71,7 @@ theorem example_4_1_spin1_coherent_minimum :
       rw [this]; exact Real.sqrt_le_sqrt (by norm_num)
     have h5_pos : (0 : ℝ) < Real.sqrt 5 := by linarith
     constructor
-    · rw [div_le_iff₀ h5_pos]; linarith
+    · rw [le_div_iff₀ h5_pos]; linarith
     · rw [div_le_iff₀ h5_pos]; linarith
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro u hu φ
