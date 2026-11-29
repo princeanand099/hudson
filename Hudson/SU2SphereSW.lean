@@ -114,7 +114,7 @@ instance : ConnectedSpace Sphere2 := by
     isConnected_range continuous_spherePtS2_pair
   rw [hsurj.range_eq] at himg
   haveI : PreconnectedSpace Sphere2 := ⟨himg.isPreconnected⟩
-  exact ⟨himg.nonempty.to_subtype⟩
+  exact ⟨⟨spherePtS2 0 0⟩⟩
 
 /-! ### 1. `SU2` Action on `Sphere2` via `su2AdMat` -/
 
@@ -285,9 +285,9 @@ instance sphere2Mu_isOpenPosMeasure : Measure.IsOpenPosMeasure sphere2Mu := by
   have hbox_pos : 0 < sphereBoxMu (Set.Ioo (u0 - δ / 2) (u0 + δ / 2) ×ˢ Set.Ioo (φ0 - δ / 2) (φ0 + δ / 2)) := by
     rw [sphereBoxMu, Measure.prod_prod]
     have hsub1 : Set.Ioo (u0 - δ / 2) (u0 + δ / 2) ⊆ Set.Ioo (-1 : ℝ) 1 := fun u hu ↦
-      (hsub (p := (u, φ0)) ⟨hu, ⟨by linarith, by linarith⟩⟩).2.1
+      (hsub (a := (u, φ0)) ⟨hu, ⟨by linarith, by linarith⟩⟩).2.1
     have hsub2 : Set.Ioo (φ0 - δ / 2) (φ0 + δ / 2) ⊆ Set.Ioo (0 : ℝ) (2 * Real.pi) := fun φ hφ ↦
-      (hsub (p := (u0, φ)) ⟨⟨by linarith, by linarith⟩, hφ⟩).2.2
+      (hsub (a := (u0, φ)) ⟨⟨by linarith, by linarith⟩, hφ⟩).2.2
     rw [Measure.restrict_apply isOpen_Ioo.measurableSet, Set.inter_eq_left.mpr hsub1,
       Measure.restrict_apply isOpen_Ioo.measurableSet, Set.inter_eq_left.mpr hsub2,
       Real.volume_Ioo, Real.volume_Ioo]
@@ -683,7 +683,8 @@ lemma analyticOnNhd_sqrt_disk :
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y0
     exact (analyticAt_const.sub (h0.pow 2)).sub (h1.pow 2)
   have hlog_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.log (p y)) y0 :=
-    (analyticAt_id.log hp_pos).comp hp_ana
+    AnalyticAt.comp (f := Real.log) (g := p) (x := y0)
+      (analyticAt_id.log (x := p y0) hp_pos) hp_ana
   have hexp_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.exp ((1 / 2 : ℝ) * Real.log (p y))) y0 :=
     (analyticAt_const.mul hlog_ana).rexp
   have hsqrt_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.sqrt (p y)) y0 := by
@@ -695,22 +696,19 @@ lemma analyticOnNhd_sqrt_disk :
     have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
     have hpy : 0 < p y := by dsimp [p]; linarith
     rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hpy, mul_comm]
-  exact (Complex.ofRealCLM.analyticAt (Real.sqrt (p y0))).comp hsqrt_ana
+  exact AnalyticAt.comp (f := Complex.ofRealCLM) (g := fun y : Fin 2 → ℝ ↦ Real.sqrt (p y))
+    (x := y0) (Complex.ofRealCLM.analyticAt (Real.sqrt (p y0))) hsqrt_ana
 
 lemma spinHalfKernel_analytic_in_chart (n0 : Sphere2) (r c : Fin 2) :
     AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ spinHalfKernel 1 ((sphereHemiChart n0).symm y) r c)
       (sphereHemiChart n0).target := by
   have hopen : IsOpen (sphereHemiChart n0).target := OpenPartialHomeomorph.open_target _
-  have h0 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 0 : ℂ)) (sphereHemiChart n0).target := by
-    intro y _
-    have hproj : AnalyticAt ℝ (fun z : Fin 2 → ℝ ↦ z 0) y :=
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)).analyticAt y
-    exact AnalyticAt.comp (g := fun z : Fin 2 → ℝ ↦ z 0) (Complex.ofRealCLM.analyticAt (y 0)) hproj
-  have h1 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 1 : ℂ)) (sphereHemiChart n0).target := by
-    intro y _
-    have hproj : AnalyticAt ℝ (fun z : Fin 2 → ℝ ↦ z 1) y :=
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y
-    exact AnalyticAt.comp (g := fun z : Fin 2 → ℝ ↦ z 1) (Complex.ofRealCLM.analyticAt (y 1)) hproj
+  have h0 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 0 : ℂ)) (sphereHemiChart n0).target :=
+    fun y _ ↦ (Complex.ofRealCLM.comp
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2))).analyticAt y
+  have h1 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 1 : ℂ)) (sphereHemiChart n0).target :=
+    fun y _ ↦ (Complex.ofRealCLM.comp
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2))).analyticAt y
   have hsq : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) : ℂ))
       (sphereHemiChart n0).target := analyticOnNhd_sqrt_disk
   have hcoord : ∀ j : Fin 3, AnalyticOnNhd ℝ

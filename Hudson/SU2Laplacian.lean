@@ -162,6 +162,7 @@ noncomputable def rmulLinearIsometryEquiv (g : SU2) : Vec4 ≃ₗᵢ[ℝ] Vec4 w
     · linear_combination x 2 * hg
     · linear_combination x 3 * hg
   norm_map' x := by
+    change ‖qmulVec x g.1‖ = ‖x‖
     rw [norm_qmulVec, g.2, mul_one]
 
 /-- Right multiplication by any `g : SU2` preserves `su2Vol`. -/
@@ -565,6 +566,7 @@ lemma integral_su2DerivR_eq_zero {F : SU2 → ℝ} (hF : ContDiffOn ℝ 1 (su2Ex
     refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
       (F := fun t h ↦ F (h * su2ExpMap k t))
       (F' := fun t h ↦ su2DerivR k F (h * su2ExpMap k t))
+      (bound := fun _ ↦ max M 0)
       (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)
       ?_ ?_ ?_ ?_ ?_ ?_).2
     · exact Filter.Eventually.of_forall fun t ↦ (hcont_shift t).aestronglyMeasurable
@@ -598,6 +600,7 @@ lemma integral_su2DerivC_eq_zero {F : SU2 → ℂ} (hF : ContDiffOn ℝ 1 (su2Ex
     refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
       (F := fun t h ↦ F (h * su2ExpMap k t))
       (F' := fun t h ↦ su2DerivC k F (h * su2ExpMap k t))
+      (bound := fun _ ↦ max M 0)
       (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)
       ?_ ?_ ?_ ?_ ?_ ?_).2
     · exact Filter.Eventually.of_forall fun t ↦ (hcont_shift t).aestronglyMeasurable
@@ -691,8 +694,10 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
         have h1t : 0 < 1 + t ^ 2 := by positivity
         have hsq : Real.sqrt (1 + t ^ 2) = ‖z‖ / z.re := by
           have h1 : 1 + t ^ 2 = (‖z‖ / z.re) ^ 2 := by
-            rw [div_pow, Complex.sq_norm, Complex.normSq_apply]
-            dsimp [t]; field_simp [hz_re_pos.ne']; ring
+            have hnsq : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
+              rw [Complex.sq_norm, Complex.normSq_apply]; ring
+            rw [div_pow, hnsq]
+            dsimp [t]; field_simp [hz_re_pos.ne']
           rw [h1, Real.sqrt_sq (div_nonneg (norm_nonneg z) hz_re_pos.le)]
         apply Complex.ext
         · rw [mul_comm Complex.I, Complex.exp_mul_I]
@@ -714,8 +719,11 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
         have h1 : z = ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) *
             Complex.exp (Complex.I * ((su2ExtR α x - su2ExtR α x0 : ℝ) : ℂ)) := by
           change su2ExtC f x / w0 = _
-          rw [hfx, hfx0, mul_div_mul_comm, ← Complex.exp_sub]
-          push_cast; ring_nf
+          conv_lhs => rw [hfx, hfx0]
+          rw [mul_div_mul_comm, ← Complex.exp_sub]
+          congr 1
+          · push_cast; rfl
+          · congr 1; push_cast; ring
         have h3 : ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) *
             Complex.exp (Complex.I * ((su2ExtR α x - su2ExtR α x0 : ℝ) : ℂ)) =
             ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) *
@@ -735,10 +743,12 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
       rcases hexp_eq with ⟨k, hk⟩
       refine ⟨k, ?_⟩
       have hk_im := congr_arg Complex.im hk
-      simp only [Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im,
-        zero_mul, one_mul, zero_add, Complex.intCast_re, Complex.intCast_im] at hk_im
+      simp only [Complex.mul_im, Complex.mul_re, Complex.I_re, Complex.I_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat,
+        zero_mul, mul_zero, one_mul, mul_one, zero_add, add_zero, sub_zero,
+        Complex.intCast_re, Complex.intCast_im] at hk_im
       have h2pi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
-      field_simp [h2pi]
+      rw [div_eq_iff h2pi]
       linarith
     have h0_val : (su2ExtR α x0 - g x0) / (2 * Real.pi) = 0 := by
       simp [g, hratio_x0]
@@ -771,9 +781,12 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
         intro y hy
         rcases hsub_int hy with ⟨m, rfl⟩
         by_cases hm : m ≤ 0
-        · left; have : (m : ℝ) ≤ 0 := by exact_mod_cast hm; linarith
-        · right; have : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr (not_le.mp hm); linarith
-      rcases hsplit hcov ⟨0, hmem0, by norm_num⟩ ⟨(k : ℝ), by rwa [← hk], by linarith⟩ with ⟨y, _, hy1, hy2⟩
+        · left; have : (m : ℝ) ≤ 0 := by exact_mod_cast hm
+          show (m : ℝ) < 1 / 2; linarith
+        · right; have : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr (not_le.mp hm)
+          show (1 / 2 : ℝ) < (m : ℝ); linarith
+      rcases hsplit hcov ⟨0, hmem0, by show (0 : ℝ) < 1 / 2; norm_num⟩
+          ⟨(k : ℝ), by rwa [← hk], by show (1 / 2 : ℝ) < (k : ℝ); linarith⟩ with ⟨y, _, hy1, hy2⟩
       exact lt_asymm (Set.mem_Iio.mp hy1) (Set.mem_Ioi.mp hy2)
     · have hk_le : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt (lt_of_le_of_ne (not_lt.mp hk_pos) hk_ne)
       have hsplit2 := himg_pre (Set.Iio (-1 / 2 : ℝ)) (Set.Ioi (-1 / 2 : ℝ)) isOpen_Iio isOpen_Ioi
@@ -782,9 +795,12 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
         intro y hy
         rcases hsub_int hy with ⟨m, rfl⟩
         by_cases hm : m < 0
-        · left; have : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm; linarith
-        · right; have : (0 : ℝ) ≤ (m : ℝ) := by exact_mod_cast not_lt.mp hm; linarith
-      rcases hsplit2 hcov ⟨(k : ℝ), by rwa [← hk], by linarith⟩ ⟨0, hmem0, by norm_num⟩ with ⟨y, _, hy1, hy2⟩
+        · left; have : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm
+          show (m : ℝ) < -1 / 2; linarith
+        · right; have : (0 : ℝ) ≤ (m : ℝ) := by exact_mod_cast not_lt.mp hm
+          show (-1 / 2 : ℝ) < (m : ℝ); linarith
+      rcases hsplit2 hcov ⟨(k : ℝ), by rwa [← hk], by show (k : ℝ) < -1 / 2; linarith⟩
+          ⟨0, hmem0, by show (-1 / 2 : ℝ) < (0 : ℝ); norm_num⟩ with ⟨y, _, hy1, hy2⟩
       exact lt_asymm (Set.mem_Iio.mp hy1) (Set.mem_Ioi.mp hy2)
   exact hg_smooth.congr_of_eventuallyEq (Filter.eventually_of_mem (Metric.ball_mem_nhds x0 hδ_pos) heq_ball)
 
@@ -988,14 +1004,12 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
     · refine Finset.sum_eq_zero fun k _ ↦ ?_
       have hprod_smooth : ContDiffOn ℝ 1 (su2ExtR (fun q ↦ w q * su2DerivR k α q)) {x : Vec4 | x ≠ 0} := by
         refine ((hw.of_le (by norm_num)).mul (contDiffOn_su2ExtR_su2DerivR hα k)).congr fun x hx ↦ ?_
-        have hx' : x ≠ 0 := hx
-        simp [su2ExtR, hx']
+        simp [su2ExtR, hx]
       exact integral_su2DerivR_eq_zero hprod_smooth k
     · intro k _
       have hprod_smooth : ContDiffOn ℝ 1 (su2ExtR (fun q ↦ w q * su2DerivR k α q)) {x : Vec4 | x ≠ 0} := by
         refine ((hw.of_le (by norm_num)).mul (contDiffOn_su2ExtR_su2DerivR hα k)).congr fun x hx ↦ ?_
-        have hx' : x ≠ 0 := hx
-        simp [su2ExtR, hx']
+        simp [su2ExtR, hx]
       exact (continuous_su2DerivR hprod_smooth k).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
   const_of_gradNormSq_zero hα hgrad := su2_const_of_gradNormSq_zero hα hgrad
@@ -1039,12 +1053,7 @@ lemma su2DerivC_expectVal_fundRep (ψ : EuclideanSpace ℂ (Fin 2)) (B : Matrix 
   have hd_entry : ∀ r c : Fin 2,
       HasDerivAt (fun t : ℝ ↦ su2FundRep.toFun (su2ExpMap k t) r c) (su2Gen k r c) 0 := by
     intro r c
-    have hproj : Matrix (Fin 2) (Fin 2) ℂ →L[ℝ] ℂ :=
-      LinearMap.toContinuousLinearMap
-        { toFun := fun M ↦ M r c
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl }
-    exact hproj.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hd
+    exact hasDerivAt_pi.mp (hasDerivAt_pi.mp hd r) c
   have hprod : ∀ r c : Fin 2,
       HasDerivAt (fun t : ℝ ↦ (su2FundRep.toFun (h * su2ExpMap k t) * B) r c)
         ((su2FundRep.toFun h * su2Gen k * B) r c) 0 := by
