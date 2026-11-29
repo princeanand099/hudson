@@ -76,11 +76,11 @@ lemma eq_zero_of_sphereMuIntegral_eq_zero {twoJ : ℕ} {F : Sphere2 → ℝ}
       have hmem' : (u', φ') ∈ Metric.ball (u, φ) δ := by
         rw [Metric.mem_ball, Prod.dist_eq]
         have hdu : |u' - u| ≤ δ / 4 := abs_le.mpr
-          ⟨by dsimp [u1] at hu'; linarith [le_max_right (-1 : ℝ) (u - δ / 4)],
-           by dsimp [u2] at hu'; linarith [min_le_right (1 : ℝ) (u + δ / 4)]⟩
+          ⟨by linarith [hu'.1, le_max_right (-1 : ℝ) (u - δ / 4)],
+           by linarith [hu'.2, min_le_right (1 : ℝ) (u + δ / 4)]⟩
         have hdφ : |φ' - φ| ≤ δ / 4 := abs_le.mpr
-          ⟨by dsimp [φ1] at hφ'; linarith [le_max_right (0 : ℝ) (φ - δ / 4)],
-           by dsimp [φ2] at hφ'; linarith [min_le_right (2 * Real.pi) (φ + δ / 4)]⟩
+          ⟨by linarith [hφ'.1, le_max_right (0 : ℝ) (φ - δ / 4)],
+           by linarith [hφ'.2, min_le_right (2 * Real.pi) (φ + δ / 4)]⟩
         rw [Real.dist_eq, Real.dist_eq]
         exact max_lt (by linarith) (by linarith)
       exact hball hmem'
@@ -257,6 +257,7 @@ lemma isTrigPoly_mul {N1 N2 : ℕ} {f g : ℝ → ℂ} (hf : IsTrigPoly N1 f) (h
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     rw [Finset.mem_Icc] at hk
     symm
+    simp only [ite_mul, zero_mul]
     rw [← Finset.sum_filter]
     have hfilt : (Finset.Icc (-((N1 + N2 : ℕ) : ℤ)) ((N1 + N2 : ℕ) : ℤ)).filter
         (fun m ↦ m - k ∈ Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)) =
@@ -267,8 +268,8 @@ lemma isTrigPoly_mul {N1 N2 : ℕ} {f g : ℝ → ℂ} (hf : IsTrigPoly N1 f) (h
       · rintro ⟨_, h2⟩; exact ⟨m - k, h2, by omega⟩
       · rintro ⟨l, hl, rfl⟩; refine ⟨⟨by omega, by omega⟩, by omega, by omega⟩
     rw [hfilt, Finset.sum_map]
-    refine Finset.sum_congr rfl fun l hl ↦ by
-      simp only [Function.Embedding.coeFn_mk, add_sub_cancel_left, hl, ↓reduceIte]
+    refine Finset.sum_congr rfl fun l _ ↦ by
+      simp only [Function.Embedding.coeFn_mk, add_sub_cancel_left]
 
 lemma isTrigPoly_mono {N1 N2 : ℕ} {f : ℝ → ℂ} (hle : N1 ≤ N2) (hf : IsTrigPoly N1 f) :
     IsTrigPoly N2 f := by
@@ -310,10 +311,10 @@ lemma isTrigPoly_eval_greatCircle {M : ℕ} (P : MvPolynomial (Fin 3) ℂ)
     refine ⟨c, fun t ↦ ?_⟩
     dsimp only
     have hIcc : Finset.Icc (-((1 : ℕ) : ℤ)) ((1 : ℕ) : ℤ) = {-1, 0, 1} := by decide
-    rw [hIcc]
-    simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
-      c, show (-1 : ℤ) ≠ 1 by decide, show (0 : ℤ) ≠ 1 by decide, show (0 : ℤ) ≠ -1 by decide,
-      ↓reduceIte, zero_mul, add_zero]
+    rw [hIcc, Finset.sum_insert (by decide : (-1 : ℤ) ∉ ({0, 1} : Finset ℤ)),
+      Finset.sum_insert (by decide : (0 : ℤ) ∉ ({1} : Finset ℤ)), Finset.sum_singleton]
+    simp only [c, show (-1 : ℤ) ≠ 1 by decide, show (0 : ℤ) ≠ 1 by decide,
+      show (0 : ℤ) ≠ -1 by decide, ↓reduceIte, zero_mul, zero_add]
     simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, Complex.ofReal_add, Complex.ofReal_mul]
     rw [Complex.ofReal_cos, Complex.ofReal_sin, Complex.cos, Complex.sin]
     have h1' : Complex.exp (Complex.I * (-1 : ℤ) * (t : ℂ)) = Complex.exp (-(t : ℂ) * Complex.I) := by
@@ -604,14 +605,13 @@ lemma wignerFn_rankOneProj_continuous {twoJ : ℕ} {Δ : Sphere2 → SpinOp twoJ
   obtain ⟨P, _, hP⟩ := hΔ.poly_deg (rankOneProj ψ)
   have hcontP : ∀ Q : MvPolynomial (Fin 3) ℂ,
       Continuous (fun n : Sphere2 ↦ MvPolynomial.eval (fun i ↦ (n.1 i : ℂ)) Q) := by
-    have hcoord : Continuous (fun n : Sphere2 ↦ (fun i : Fin 3 ↦ (n.1 i : ℂ))) :=
-      continuous_pi fun i ↦ Complex.continuous_ofReal.comp
-        ((EuclideanSpace.proj i).continuous.comp continuous_subtype_val)
+    have hcoord : ∀ k : Fin 3, Continuous (fun n : Sphere2 ↦ (n.1 k : ℂ)) := fun k ↦
+      Complex.continuous_ofReal.comp ((EuclideanSpace.proj k).continuous.comp continuous_subtype_val)
     intro Q
     induction Q using MvPolynomial.induction_on with
-    | C a => simpa using continuous_const
-    | add p q ihp ihq => simpa using ihp.add ihq
-    | mul_X p k ihp => simpa using ihp.mul ((continuous_apply k).comp hcoord)
+    | C a => simp only [MvPolynomial.eval_C]; exact continuous_const
+    | add p q ihp ihq => simp only [map_add]; exact ihp.add ihq
+    | mul_X p k ihp => simp only [map_mul, MvPolynomial.eval_X]; exact ihp.mul (hcoord k)
   have hcontC : Continuous (fun n : Sphere2 ↦ wignerFn Δ (rankOneProj ψ) n) := by
     have heq : (fun n : Sphere2 ↦ wignerFn Δ (rankOneProj ψ) n) =
         fun n : Sphere2 ↦ MvPolynomial.eval (fun i ↦ (n.1 i : ℂ)) P := funext hP
@@ -639,11 +639,11 @@ lemma sphereMuIntegralC_ofReal (twoJ : ℕ) (F : Sphere2 → ℝ) (hF : Continuo
   have hinner : ∀ u : ℝ,
       ∫ φ in (0 : ℝ)..(2 * Real.pi), (F (spherePtS2 u φ) : ℂ) =
         ((∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ) : ℝ) : ℂ) := fun u ↦ by
+    have hc : Continuous (fun φ : ℝ ↦ F (spherePtS2 u φ)) :=
+      hpt.comp (Continuous.prodMk continuous_const continuous_id)
     have hcomm := Complex.ofRealCLM.intervalIntegral_comp_comm
-      ((hpt.comp (continuous_const.prodMk continuous_id)).intervalIntegrable
-        (μ := MeasureTheory.volume) 0 (2 * Real.pi))
-    simp only [Complex.ofRealCLM_apply] at hcomm
-    exact hcomm
+      (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
+    simpa [Complex.ofRealCLM_apply] using hcomm
   simp_rw [hinner]
   have houter_cont : Continuous (fun u ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) :=
     continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hpt
@@ -652,6 +652,35 @@ lemma sphereMuIntegralC_ofReal (twoJ : ℕ) (F : Sphere2 → ℝ) (hF : Continuo
   simp only [Complex.ofRealCLM_apply] at hcomm2
   rw [hcomm2]
   push_cast; ring
+
+private lemma continuous_rodriguesS2 (a : Sphere2) (θ : ℝ) : Continuous (rodriguesS2 a θ) := by
+  have hcoord : ∀ i : Fin 3, Continuous (fun x : Sphere2 ↦ x.1 i) := fun i ↦
+    (EuclideanSpace.proj i).continuous.comp continuous_subtype_val
+  have hpi : Continuous (fun x : Sphere2 ↦ fun i : Fin 3 ↦ rodriguesVec a θ x.1 i) := by
+    refine continuous_pi fun i ↦ ?_
+    fin_cases i
+    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+        Matrix.cons_val_zero]
+      exact ((continuous_const.mul (hcoord 0)).add (continuous_const.mul
+        ((continuous_const.mul (hcoord 2)).sub (continuous_const.mul (hcoord 1))))).add
+        ((continuous_const.mul (((continuous_const.mul (hcoord 0)).add
+          (continuous_const.mul (hcoord 1))).add (continuous_const.mul (hcoord 2)))).mul
+          continuous_const)
+    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+        Matrix.cons_val_one]
+      exact ((continuous_const.mul (hcoord 1)).add (continuous_const.mul
+        ((continuous_const.mul (hcoord 0)).sub (continuous_const.mul (hcoord 2))))).add
+        ((continuous_const.mul (((continuous_const.mul (hcoord 0)).add
+          (continuous_const.mul (hcoord 1))).add (continuous_const.mul (hcoord 2)))).mul
+          continuous_const)
+    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+        Matrix.cons_val]
+      exact ((continuous_const.mul (hcoord 2)).add (continuous_const.mul
+        ((continuous_const.mul (hcoord 1)).sub (continuous_const.mul (hcoord 0))))).add
+        ((continuous_const.mul (((continuous_const.mul (hcoord 0)).add
+          (continuous_const.mul (hcoord 1))).add (continuous_const.mul (hcoord 2)))).mul
+          continuous_const)
+  exact ((EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp hpi).subtype_mk _
 
 /-- **Theorem 1.1 (Spherical Hudson Theorem)** (Section 1, p. 2 & Section 4, p. 12):
 For every `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`), every `SU(2)`-covariant self-dual
@@ -670,7 +699,6 @@ theorem theorem_1_1_spherical_hudson
     ext r c
     simp only [rankOneProj, Matrix.of_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, φ]
     simp only [Finset.sum_mul, Finset.mul_sum, star_sum, star_mul']
-    rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
   have htr0 : (rankOneProj ψ * rankOneProj φ).trace = 0 := by
     unfold Matrix.trace Matrix.diag
@@ -696,9 +724,7 @@ theorem theorem_1_1_spherical_hudson
     have hcov := hΔ.covariant a0 (-Real.pi) n
     have hrot_neg : spinRot twoJ a0.1 (-Real.pi) = Uᴴ :=
       spinRot_neg_eq_conjTranspose twoJ a0.1 Real.pi
-    have hrot_pos : (spinRot twoJ a0.1 (-Real.pi))ᴴ = U := by
-      rw [hrot_neg, Matrix.conjTranspose_conjTranspose]
-    rw [hrot_neg, hrot_pos] at hcov
+    rw [hrot_neg, Matrix.conjTranspose_conjTranspose] at hcov
     calc (U * rankOneProj ψ * Uᴴ * Δ n).trace
         = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by
           rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_cycle]
@@ -716,27 +742,13 @@ theorem theorem_1_1_spherical_hudson
     rw [hWφ_eq n, hW_real n, hW_real (O n), Complex.ofReal_mul]
   rw [hprod_eq] at htracial
   have hcont_W : Continuous (wignerPureReal Δ ψ) := wignerFn_rankOneProj_continuous hΔ ψ
-  have hcont_O : Continuous O := by
-    refine Continuous.subtype_mk ?_ _
-    unfold rodriguesVec cross3 dot3 mkVec3
-    refine ((continuous_const.smul continuous_subtype_val).add
-      (continuous_const.smul ((EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp
-        (continuous_pi fun i ↦ ?_)))).add
-      (((continuous_const.mul ?_)).smul continuous_const)
-    · fin_cases i
-      · exact (continuous_const.mul ((EuclideanSpace.proj 2).continuous.comp continuous_subtype_val)).sub
-          (continuous_const.mul ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val))
-      · exact (continuous_const.mul ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val)).sub
-          (continuous_const.mul ((EuclideanSpace.proj 2).continuous.comp continuous_subtype_val))
-      · exact (continuous_const.mul ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val)).sub
-          (continuous_const.mul ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val))
-    · exact ((continuous_const.mul ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val)).add
-        (continuous_const.mul ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val))).add
-        (continuous_const.mul ((EuclideanSpace.proj 2).continuous.comp continuous_subtype_val))
-  rw [sphereMuIntegralC_ofReal twoJ _ (hcont_W.mul (hcont_W.comp hcont_O))] at htracial
+  have hcont_O : Continuous O := continuous_rodriguesS2 a0 (-Real.pi)
+  have hcont_prod : Continuous (fun n ↦ wignerPureReal Δ ψ n * wignerPureReal Δ ψ (O n)) :=
+    hcont_W.mul (hcont_W.comp hcont_O)
+  rw [sphereMuIntegralC_ofReal twoJ _ hcont_prod] at htracial
   have hint0 : sphereMuIntegral twoJ (fun n ↦ wignerPureReal Δ ψ n * wignerPureReal Δ ψ (O n)) = 0 :=
     Complex.ofReal_eq_zero.mp htracial
-  have hprod0 := eq_zero_of_sphereMuIntegral_eq_zero (hcont_W.mul (hcont_W.comp hcont_O))
+  have hprod0 := eq_zero_of_sphereMuIntegral_eq_zero hcont_prod
     (fun n ↦ mul_nonneg (hno n) (hno (O n))) hint0
   have hW_all_zero : ∀ n : Sphere2, wignerFn Δ (rankOneProj ψ) n = 0 := by
     by_cases hex : ∃ n0 : Sphere2, wignerPureReal Δ ψ n0 ≠ 0
@@ -747,23 +759,7 @@ theorem theorem_1_1_spherical_hudson
         have := rodriguesVec_add a0 (-Real.pi) Real.pi n.1
         rw [neg_add_cancel, rodriguesVec_zero] at this
         exact congr_fun (congr_arg WithLp.ofLp this) i
-      have hcont_Oinv : Continuous Oinv := by
-        refine Continuous.subtype_mk ?_ _
-        unfold rodriguesVec cross3 dot3 mkVec3
-        refine ((continuous_const.smul continuous_subtype_val).add
-          (continuous_const.smul ((EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp
-            (continuous_pi fun i ↦ ?_)))).add
-          (((continuous_const.mul ?_)).smul continuous_const)
-        · fin_cases i
-          · exact (continuous_const.mul ((EuclideanSpace.proj 2).continuous.comp continuous_subtype_val)).sub
-              (continuous_const.mul ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val))
-          · exact (continuous_const.mul ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val)).sub
-              (continuous_const.mul ((EuclideanSpace.proj 2).continuous.comp continuous_subtype_val))
-          · exact (continuous_const.mul ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val)).sub
-              (continuous_const.mul ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val))
-        · exact ((continuous_const.mul ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val)).add
-            (continuous_const.mul ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val))).add
-            (continuous_const.mul ((EuclideanSpace.proj 2).continuous.comp continuous_subtype_val))
+      have hcont_Oinv : Continuous Oinv := continuous_rodriguesS2 a0 Real.pi
       let V : Set Sphere2 := {n : Sphere2 | wignerPureReal Δ ψ (Oinv n) ≠ 0}
       have hV_open : IsOpen V := isOpen_ne.preimage (hcont_W.comp hcont_Oinv)
       have hV_ne : V.Nonempty := ⟨O n0, by
