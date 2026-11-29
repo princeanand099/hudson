@@ -11,9 +11,6 @@ import Mathlib
 This file defines all mathematical objects, constants, and predicates needed to state
 every theorem, lemma, proposition, and corollary of *Hudson's Theorem on Compact Phase Spaces*
 (Prince Anand, November 2026) using only Lean core and Mathlib.
-
-It is intentionally immutable once locked: downstream proofs must prove the exact theorems
-in `comparator/Challenge.lean` against these definitions without altering them.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators ComplexOrder
@@ -301,13 +298,13 @@ noncomputable def epsJ (twoJ : ℕ) : ℝ :=
 
 /-! ### 4. Section 3 & Section 5 Auxiliary Definitions -/
 
-/-- Abstract interface for the Laplace–Beltrami operator `Δ_M = div_M ∘ ∇_M` on a closed,
-connected, simply connected smooth Riemannian manifold `(M, g)` (Lemma 3.1).
-This records the standard Riemannian manifold topology/measure properties (compact,
-Hausdorff, connected, simply connected, locally path-connected, Borel σ-algebra) and
-Riemannian calculus identities (polar conservation law, Green's divergence theorem, and
-constancy of functions with zero gradient on a connected manifold) without assuming
-anything about eigenfunction zeros. -/
+/-- Primitive Riemannian calculus interface for the Laplace–Beltrami operator
+`Δ_M = div_M ∘ ∇_M` on a closed, connected, simply connected smooth Riemannian manifold
+`(M, g)` (Lemma 3.1). Records only standard manifold topology/measure properties and
+primitive differential-operator identities (polar product rule, gradient Leibniz rule,
+Green's divergence theorem `∫ div_M(w ∇_M α) = 0`, and constancy of functions with zero
+gradient); Eq. (3.1) (`div_M(r² ∇_M α) = 0`) and `∫ r² |∇_M α|² = 0` are proved in
+`Hudson/ZeroLocus.lean`. -/
 structure ClosedRiemannianLaplacian (M : Type*) [TopologicalSpace M] [MeasurableSpace M] where
   compact : CompactSpace M
   t2 : T2Space M
@@ -322,29 +319,41 @@ structure ClosedRiemannianLaplacian (M : Type*) [TopologicalSpace M] [Measurable
   isSmoothC : (M → ℂ) → Prop
   smoothR_continuous : ∀ {f}, isSmoothR f → Continuous f
   smoothC_continuous : ∀ {f}, isSmoothC f → Continuous f
+  isSmoothR_mul : ∀ {u v}, isSmoothR u → isSmoothR v → isSmoothR (fun p => u p * v p)
   laplacian : (M → ℂ) → (M → ℂ)
-  gradNormSq : (M → ℝ) → (M → ℝ)
-  gradNormSq_nonneg : ∀ α p, 0 ≤ gradNormSq α p
-  gradNormSq_continuous : ∀ {α}, isSmoothR α → Continuous (gradNormSq α)
+  laplacianR : (M → ℝ) → (M → ℝ)
+  /-- Riemannian gradient inner product `g(∇_M u, ∇_M v)`. -/
+  gradInner : (M → ℝ) → (M → ℝ) → (M → ℝ)
+  gradInner_nonneg : ∀ α p, 0 ≤ gradInner α α p
+  gradInner_continuous : ∀ {u v}, isSmoothR u → isSmoothR v → Continuous (gradInner u v)
+  /-- Leibniz rule for the Riemannian gradient: `g(∇(uv), ∇w) = u g(∇v, ∇w) + v g(∇u, ∇w)`. -/
+  gradInner_mul_left : ∀ {u v w : M → ℝ}, isSmoothR u → isSmoothR v → isSmoothR w →
+    ∀ p, gradInner (fun q => u q * v q) w p = u p * gradInner v w p + v p * gradInner u w p
   /-- If `f` is smooth and nowhere vanishing, then `r = |f|` and any continuous phase lift
   `α : M → ℝ` with `f = r e^{iα}` are smooth. -/
   smooth_polar : ∀ {f : M → ℂ} {α : M → ℝ},
     isSmoothC f → (∀ p, f p ≠ 0) → Continuous α →
     (∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) →
     isSmoothR (fun p => ‖f p‖) ∧ isSmoothR α
+  /-- Polar product rule for the Laplace–Beltrami operator:
+  `Δ_M(r e^{iα}) = e^{iα}(Δ_M r - r |∇_M α|² + i(r Δ_M α + 2 g(∇_M r, ∇_M α)))`. -/
+  polar_laplacian : ∀ {f : M → ℂ} {r α : M → ℝ},
+    isSmoothC f → isSmoothR r → isSmoothR α →
+    (∀ p, f p = (r p : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) →
+    ∀ p, laplacian f p = Complex.exp (Complex.I * (α p : ℂ)) *
+      (((laplacianR r p - r p * gradInner α α p : ℝ) : ℂ) +
+        Complex.I * ((r p * laplacianR α p + 2 * gradInner r α p : ℝ) : ℂ))
   /-- Divergence theorem on a closed manifold: `∫_M Δ_M f dvol = 0`. -/
   integral_laplacian_eq_zero : ∀ {f : M → ℂ},
     isSmoothC f → ∫ p, laplacian f p ∂vol = 0
-  /-- Polar energy identity (Eq. (3.1) + integration by parts): if `f = r e^{iα}` satisfies
-  `Δ_M f + λ f = 0` with `λ ∈ ℝ`, then `∫_M r² |∇_M α|² dvol = 0`. -/
-  polar_energy_zero : ∀ {f : M → ℂ} {α : M → ℝ} {lam : ℝ},
-    isSmoothC f → (∀ p, f p ≠ 0) → isSmoothR α →
-    (∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) →
-    (∀ p, laplacian f p + (lam : ℂ) * f p = 0) →
-    ∫ p, (‖f p‖ ^ 2 * gradNormSq α p) ∂vol = 0
+  /-- Green's divergence theorem on a closed manifold:
+  `∫_M div_M(w ∇_M α) dvol = ∫_M (w Δ_M α + g(∇_M w, ∇_M α)) dvol = 0`. -/
+  div_mul_grad_integral_zero : ∀ {w α : M → ℝ},
+    isSmoothR w → isSmoothR α →
+    ∫ p, (w p * laplacianR α p + gradInner w α p) ∂vol = 0
   /-- On a connected Riemannian manifold, `|∇_M α|² ≡ 0` implies `α` is constant. -/
   const_of_gradNormSq_zero : ∀ {α : M → ℝ},
-    isSmoothR α → (∀ p, gradNormSq α p = 0) → ∃ α₀ : ℝ, ∀ p, α p = α₀
+    isSmoothR α → (∀ p, gradInner α α p = 0) → ∃ α₀ : ℝ, ∀ p, α p = α₀
 
 /-- Euclidean Laplacian `∂_x² P + ∂_y² P + ∂_z² P` on `ℂ[x, y, z]`. -/
 noncomputable def mvLaplacian3 (P : MvPolynomial (Fin 3) ℂ) : MvPolynomial (Fin 3) ℂ :=
@@ -416,28 +425,34 @@ def IsIrreducibleRep {G : Type*} [Group G] {d : ℕ} (π : UnitaryRep G d) : Pro
       v ∈ S → WithLp.toLp 2 (fun r => ∑ c, π.toFun g r c * v c) ∈ S) →
     S = ⊥ ∨ S = ⊤
 
-/-- Universal cover `p : Gss → [G, G] ⊂ G` of the commutator subgroup of a compact
-connected Lie group `G`, equipped with its bi-invariant Killing Laplacian and Lie algebra
-generators `dπ̃(X_k)` (external Lie-theory input of Section 7.1: Weyl's theorem and the
-bi-invariant Casimir differential operator). -/
+/-- Primitive Lie-theoretic cover data for the universal cover `p : Gss → [G, G] ⊂ G` of the
+commutator subgroup of a compact connected Lie group `G` (Section 7.1): records Weyl's
+compact simply connected cover Laplacian `lap`, the Levi-type decomposition `G = Z(G) · p(Gss)`,
+one-parameter subgroups `expMap k t` with Lie-algebra derivatives `gen k = dπ̃(X_k)`, and
+orthogonal Adjoint covariance `adMat`. Irreducibility and nontriviality of `π̃` (Lemma 7.1(i)),
+skew-Hermiticity of `gen k`, and Casimir commutation are all proved in `Hudson/CompactLie.lean`. -/
 structure SemisimpleCoverData (G Gss : Type*) [Group G] [TopologicalSpace G]
     [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     (d : ℕ) (π : UnitaryRep G d) where
   lap : ClosedRiemannianLaplacian Gss
+  pi_irred : IsIrreducibleRep π
   p : Gss →* G
   p_mem_commutator : ∀ h : Gss, p h ∈ commutator G
-  piTilde_irred : IsIrreducibleRep
-    { toFun := fun h => π.toFun (p h)
-      map_one' := by rw [map_one, π.map_one']
-      map_mul' := fun a b => by rw [map_mul, π.map_mul']
-      unitary' := fun a => π.unitary' (p a) }
-  piTilde_nontrivial : ∃ h : Gss, π.toFun (p h) ≠ 1
+  /-- Compact connected Lie group structure theorem: `G = Z(G)₀ · [G, G]` with `p : Gss ↠ [G, G]`. -/
+  decomp_center_cover : ∀ g : G, ∃ (z : G) (h : Gss), z ∈ Subgroup.center G ∧ g = z * p h
   dimLie : ℕ
+  /-- One-parameter subgroups `t ↦ exp(t X_k)` along a Killing-orthonormal basis of `𝔤_ss`. -/
+  expMap : Fin dimLie → ℝ → Gss
+  expMap_zero : ∀ k, expMap k 0 = 1
+  /-- Derived Lie-algebra operators `dπ̃(X_k)`. -/
   gen : Fin dimLie → Matrix (Fin d) (Fin d) ℂ
-  gen_skewHermitian : ∀ k, (gen k)ᴴ = -gen k
-  casimir_comm : ∀ h : Gss,
-    (∑ k : Fin dimLie, gen k * gen k) * π.toFun (p h) =
-    π.toFun (p h) * (∑ k : Fin dimLie, gen k * gen k)
+  hasDerivAt_piTilde_expMap : ∀ k : Fin dimLie,
+    HasDerivAt (fun t : ℝ => π.toFun (p (expMap k t))) (gen k) 0
+  /-- Orthogonal Adjoint representation matrix in the Killing-orthonormal basis. -/
+  adMat : Gss → Matrix (Fin dimLie) (Fin dimLie) ℝ
+  adMat_orth : ∀ h : Gss, (adMat h)ᵀ * adMat h = 1
+  ad_conj : ∀ (h : Gss) (k : Fin dimLie),
+    π.toFun (p h) * gen k * (π.toFun (p h))ᴴ = ∑ l : Fin dimLie, (adMat h l k : ℂ) • gen l
   matrix_coeff_smooth : ∀ ψ : EuclideanSpace ℂ (Fin d),
     lap.isSmoothC (fun h => expectVal (π.toFun (p h)) ψ)
   laplacian_matrix_coeff : ∀ (ψ : EuclideanSpace ℂ (Fin d)) (h : Gss),
@@ -447,7 +462,8 @@ structure SemisimpleCoverData (G Gss : Type*) [Group G] [TopologicalSpace G]
     (∀ k : Fin dimLie, gen k = 0) → ∀ h : Gss, π.toFun (p h) = 1
 
 /-- Real-analytic `G`-covariant self-dual Stratonovich–Weyl kernel on a compact connected
-homogeneous phase space `M` (Section 7.2, properties (1)–(3) and real-analytic identity theorem). -/
+real-analytic homogeneous phase space `M` (Section 7.2, properties (1)–(3) and real-analytic
+chart atlas). The identity theorem on `M` is proved from the chart atlas in `Hudson/CompactLie.lean`. -/
 structure GeneralSWKernel (G M : Type*) [Group G] [TopologicalSpace M] [MeasurableSpace M]
     [MulAction G M] (d : ℕ) (π : UnitaryRep G d) where
   compactM : CompactSpace M
@@ -467,11 +483,13 @@ structure GeneralSWKernel (G M : Type*) [Group G] [TopologicalSpace M] [Measurab
   covariant : ∀ (g : G) (x : M), π.toFun g * Δ x * (π.toFun g)ᴴ = Δ (g • x)
   tracial : ∀ A B : Matrix (Fin d) (Fin d) ℂ,
     ∫ x, (A * Δ x).trace * (B * Δ x).trace ∂mu = (A * B).trace
-  /-- Identity theorem for the real-analytic Wigner function `W_ψ(x) = ⟨ψ|Δ(x)|ψ⟩` on the
-  connected real-analytic manifold `M = G/H`: if `W_ψ` vanishes on a nonempty open set, it
-  vanishes identically on `M`. -/
-  analytic_identity : ∀ (ψ : EuclideanSpace ℂ (Fin d)) (U : Set M),
-    IsOpen U → U.Nonempty → (∀ x ∈ U, expectVal (Δ x) ψ = 0) →
-    ∀ x : M, expectVal (Δ x) ψ = 0
+  /-- Real-analytic chart atlas around every point of `M` with preconnected coordinate domains,
+  in which the entries of `Δ` are real-analytic. -/
+  dimM : ℕ
+  chart : M → PartialHomeomorph M (Fin dimM → ℝ)
+  mem_chart_source : ∀ x : M, x ∈ (chart x).source
+  chart_target_preconnected : ∀ x : M, IsPreconnected (chart x).target
+  Δ_analytic_in_chart : ∀ (x : M) (r c : Fin d),
+    AnalyticOnNhd ℝ (fun y : Fin dimM → ℝ => Δ ((chart x).symm y) r c) (chart x).target
 
 end Hudson

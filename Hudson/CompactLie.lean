@@ -11,13 +11,17 @@ import Hudson.ZeroLocus
 # Universal Hudson Theorem for Compact Lie Groups (Section 7)
 
 This module proves the results of Section 7 of *Hudson's Theorem on Compact Phase Spaces*:
-1. `lemma_7_1_casimir_eigenfunction`: Schur's lemma on the quadratic Casimir operator `C_π̃`
-   and strict positivity `λ_π̃ > 0` of its eigenvalue.
-2. `theorem_1_4_universal_compact_hudson_a`: existence of an orthogonalizing element
-   `g ∈ [G, G]` with `⟨ψ|π(g)|ψ⟩ = 0`.
-3. `theorem_1_4_universal_compact_hudson_b`: universal pure-state Wigner negativity on any
-   compact connected homogeneous phase space carrying a real-analytic `G`-covariant self-dual
-   Stratonovich–Weyl kernel.
+1. `schur_scalar_of_comm`: Schur's lemma on `IsIrreducibleRep`.
+2. `piTilde_irred_of_center_cover` & `piTilde_nontrivial_of_dim_ge_two`: Lemma 7.1(i), derived
+   from irreducibility of `π`, `d ≥ 2`, and `G = Z(G) · p(Gss)`.
+3. `gen_skewHermitian_of_expMap` & `casimir_comm_of_ad_conj`: skew-Hermiticity of `dπ̃(X_k)`
+   from the unitary 1-parameter subgroup derivative, and Casimir commutation from Adjoint
+   orthogonality.
+4. `lemma_7_1_casimir_eigenfunction`: strict positivity `λ_π̃ > 0` of the Casimir eigenvalue.
+5. `theorem_1_4_universal_compact_hudson_a`: existence of `g ∈ [G, G]` with `⟨ψ|π(g)|ψ⟩ = 0`.
+6. `analytic_identity_of_charts`: real-analytic identity theorem on a connected manifold `M`
+   from the chart atlas in `GeneralSWKernel`.
+7. `theorem_1_4_universal_compact_hudson_b`: universal pure-state Wigner negativity on `M`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators
@@ -66,7 +70,190 @@ lemma schur_scalar_of_comm {G : Type*} [Group G] {d : ℕ} (hd : 0 < d)
   have hrc := congr_fun (congr_arg (fun v : EuclideanSpace ℂ (Fin d) ↦ (v : Fin d → ℂ)) hec) r
   simpa [fC, matMulVec, ec, Matrix.one_apply, eq_comm] using hrc
 
-/-! ### 2. Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover) -/
+/-! ### 2. Lemma 7.1(i): Irreducibility and Nontriviality of `π̃ = π ∘ p` -/
+
+/-- Pullback representation `π̃ = π ∘ p` on `Gss`. -/
+def piTildeRep {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
+    {d : ℕ} (π : UnitaryRep G d) (S : SemisimpleCoverData G Gss d π) :
+    UnitaryRep Gss d where
+  toFun := fun h ↦ π.toFun (S.p h)
+  map_one' := by rw [map_one, π.map_one']
+  map_mul' := fun a b ↦ by rw [map_mul, π.map_mul']
+  unitary' := fun a ↦ π.unitary' (S.p a)
+
+/-- Elements of `Subgroup.center G` act as scalars under an irreducible unitary representation. -/
+lemma center_acts_scalar {G : Type*} [Group G] {d : ℕ} (hd : 0 < d)
+    {π : UnitaryRep G d} (hirr : IsIrreducibleRep π)
+    {z : G} (hz : z ∈ Subgroup.center G) :
+    ∃ χ : ℂ, π.toFun z = χ • (1 : Matrix (Fin d) (Fin d) ℂ) := by
+  refine schur_scalar_of_comm hd hirr (fun g ↦ ?_)
+  rw [← π.map_mul', ← π.map_mul', Subgroup.mem_center_iff.mp hz g]
+
+/-- **Lemma 7.1(i) (Irreducibility)**: Since `G = Z(G) · p(Gss)` and `Z(G)` acts by scalars,
+any `π̃`-invariant subspace is `G`-invariant, so `π̃` is irreducible. -/
+lemma piTilde_irred_of_center_cover
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
+    {d : ℕ} (hd : 0 < d) (π : UnitaryRep G d) (S : SemisimpleCoverData G Gss d π) :
+    IsIrreducibleRep (piTildeRep π S) := by
+  intro U hU
+  apply S.pi_irred U
+  intro g v hv
+  obtain ⟨z, h, hz, rfl⟩ := S.decomp_center_cover g
+  obtain ⟨χ, hχ⟩ := center_acts_scalar hd S.pi_irred hz
+  have hv1 : matMulVec (π.toFun (S.p h)) v ∈ U := hU h v hv
+  have hv2 : matMulVec (π.toFun (z * S.p h)) v = χ • matMulVec (π.toFun (S.p h)) v := by
+    rw [π.map_mul', matMulVec_mul, hχ]
+    ext r
+    simp only [matMulVec_apply, PiLp.smul_apply, Matrix.smul_apply, Matrix.one_apply,
+      smul_eq_mul, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq,
+      Finset.mem_univ, ↓reduceIte]
+  change matMulVec (π.toFun (z * S.p h)) v ∈ U
+  rw [hv2]
+  exact U.smul_mem χ hv1
+
+/-- **Lemma 7.1(i) (Nontriviality)**: Since `dim ℋ = d ≥ 2` and `π` is irreducible,
+`π̃ = π ∘ p` cannot be trivial on `Gss` (otherwise every `π(g)` would be a scalar matrix,
+leaving every 1-dimensional subspace invariant). -/
+lemma piTilde_nontrivial_of_dim_ge_two
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
+    {d : ℕ} (hd : 2 ≤ d) (π : UnitaryRep G d) (S : SemisimpleCoverData G Gss d π) :
+    ∃ h : Gss, π.toFun (S.p h) ≠ 1 := by
+  by_contra htriv
+  push Not at htriv
+  have hd_pos : 0 < d := by omega
+  let e0 : EuclideanSpace ℂ (Fin d) :=
+    WithLp.toLp 2 (fun i ↦ if i = ⟨0, hd_pos⟩ then (1 : ℂ) else 0)
+  let L : Submodule ℂ (EuclideanSpace ℂ (Fin d)) := Submodule.span ℂ ({e0} : Set _)
+  have hL_inv : ∀ (g : G) (v : EuclideanSpace ℂ (Fin d)),
+      v ∈ L → WithLp.toLp 2 (fun r ↦ ∑ c, π.toFun g r c * v c) ∈ L := by
+    intro g v hv
+    obtain ⟨z, h, hz, rfl⟩ := S.decomp_center_cover g
+    obtain ⟨χ, hχ⟩ := center_acts_scalar hd_pos S.pi_irred hz
+    have hpg : π.toFun (z * S.p h) = χ • (1 : Matrix (Fin d) (Fin d) ℂ) := by
+      rw [π.map_mul', htriv h, Matrix.mul_one, hχ]
+    have hmul : WithLp.toLp 2 (fun r ↦ ∑ c, π.toFun (z * S.p h) r c * v c) = χ • v := by
+      ext r
+      simp only [hpg, Matrix.smul_apply, Matrix.one_apply, PiLp.smul_apply, smul_eq_mul,
+        mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+        ↓reduceIte]
+    rw [hmul]
+    exact L.smul_mem χ hv
+  rcases S.pi_irred L hL_inv with hbot | htop
+  · have he0_mem : e0 ∈ L := Submodule.subset_span (Set.mem_singleton e0)
+    rw [hbot, Submodule.mem_bot] at he0_mem
+    have h0 := congr_arg (fun v : EuclideanSpace ℂ (Fin d) ↦ v ⟨0, hd_pos⟩) he0_mem
+    simp [e0] at h0
+  · let e1 : EuclideanSpace ℂ (Fin d) :=
+      WithLp.toLp 2 (fun i ↦ if i = ⟨1, by omega⟩ then (1 : ℂ) else 0)
+    have he1_mem : e1 ∈ L := by rw [htop]; trivial
+    rw [Submodule.mem_span_singleton] at he1_mem
+    obtain ⟨c, hc⟩ := he1_mem
+    have h1 := congr_arg (fun v : EuclideanSpace ℂ (Fin d) ↦ v ⟨1, by omega⟩) hc
+    simp [e0, e1] at h1
+
+/-! ### 3. Skew-Hermiticity of `gen k` and Casimir Commutation -/
+
+/-- Differentiating `π̃(exp(t X_k))ᴴ * π̃(exp(t X_k)) = 1` at `t = 0` proves that every
+generator `gen k = dπ̃(X_k)` is skew-Hermitian: `(gen k)ᴴ = -gen k`. -/
+lemma gen_skewHermitian_of_expMap
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
+    {d : ℕ} (π : UnitaryRep G d) (S : SemisimpleCoverData G Gss d π) (k : Fin S.dimLie) :
+    (S.gen k)ᴴ = -S.gen k := by
+  let F : ℝ → Matrix (Fin d) (Fin d) ℂ := fun t ↦ π.toFun (S.p (S.expMap k t))
+  have hF0 : F 0 = 1 := by
+    dsimp [F]; rw [S.expMap_zero k, map_one, π.map_one']
+  have hF_entry : ∀ r c : Fin d, HasDerivAt (fun t : ℝ ↦ F t r c) (S.gen k r c) 0 := by
+    intro r c
+    let evalRC : Matrix (Fin d) (Fin d) ℂ →L[ℝ] ℂ :=
+      LinearMap.toContinuousLinearMap
+        { toFun := fun M ↦ M r c
+          map_add' := fun _ _ ↦ rfl
+          map_smul' := fun _ _ ↦ rfl }
+    exact evalRC.hasFDerivAt.comp_hasDerivAt 0 (S.hasDerivAt_piTilde_expMap k)
+  have hF_star : ∀ r c : Fin d,
+      HasDerivAt (fun t : ℝ ↦ star (F t r c)) (star (S.gen k r c)) 0 := by
+    intro r c
+    exact Complex.conjCLE.hasFDerivAt.comp_hasDerivAt 0 (hF_entry r c)
+  ext r c
+  have hsum_deriv : HasDerivAt
+      (fun t : ℝ ↦ ∑ m : Fin d, star (F t m r) * F t m c)
+      (∑ m : Fin d, (star (S.gen k m r) * F 0 m c + star (F 0 m r) * S.gen k m c)) 0 :=
+    HasDerivAt.sum fun m _ ↦ (hF_star m r).mul (hF_entry m c)
+  have hsum_const : (fun t : ℝ ↦ ∑ m : Fin d, star (F t m r) * F t m c) =
+      fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℂ) r c := by
+    funext t
+    have hu := congr_fun (congr_fun (π.unitary' (S.p (S.expMap k t))).2 r) c
+    simpa [F, Matrix.mul_apply, Matrix.conjTranspose_apply] using hu
+  rw [hsum_const] at hsum_deriv
+  have hzero := hsum_deriv.unique (hasDerivAt_const (0 : ℝ) ((1 : Matrix (Fin d) (Fin d) ℂ) r c))
+  rw [hF0] at hzero
+  simp only [Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul,
+    apply_ite star, star_one, star_zero, Finset.sum_add_distrib, Finset.sum_ite_eq,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hzero
+  simp only [Matrix.conjTranspose_apply, Matrix.neg_apply]
+  linear_combination hzero
+
+/-- Orthogonality of `Ad(h)` in the Killing-orthonormal basis implies that the quadratic
+Casimir operator `C = ∑ k, gen k * gen k` commutes with `π̃(h)` for all `h : Gss`. -/
+lemma casimir_comm_of_ad_conj
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
+    {d : ℕ} (π : UnitaryRep G d) (S : SemisimpleCoverData G Gss d π) (h : Gss) :
+    (∑ k : Fin S.dimLie, S.gen k * S.gen k) * π.toFun (S.p h) =
+    π.toFun (S.p h) * (∑ k : Fin S.dimLie, S.gen k * S.gen k) := by
+  let U := π.toFun (S.p h)
+  have hUUh : U * Uᴴ = 1 := (π.unitary' (S.p h)).1
+  have hUhU : Uᴴ * U = 1 := (π.unitary' (S.p h)).2
+  have had_right : S.adMat h * (S.adMat h)ᵀ = 1 := Matrix.mul_eq_one_comm.mp (S.adMat_orth h)
+  have hconjC : U * (∑ k : Fin S.dimLie, S.gen k * S.gen k) * Uᴴ =
+      ∑ k : Fin S.dimLie, S.gen k * S.gen k := by
+    calc U * (∑ k : Fin S.dimLie, S.gen k * S.gen k) * Uᴴ
+        = ∑ k : Fin S.dimLie, U * (S.gen k * S.gen k) * Uᴴ := by
+          rw [Finset.mul_sum, Finset.sum_mul]
+      _ = ∑ k : Fin S.dimLie, (U * S.gen k * Uᴴ) * (U * S.gen k * Uᴴ) := by
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          calc U * (S.gen k * S.gen k) * Uᴴ
+              = U * S.gen k * (Uᴴ * U) * S.gen k * Uᴴ := by
+                rw [hUhU, Matrix.mul_one, Matrix.mul_assoc]
+            _ = (U * S.gen k * Uᴴ) * (U * S.gen k * Uᴴ) := by simp only [Matrix.mul_assoc]
+      _ = ∑ k : Fin S.dimLie,
+            (∑ l₁ : Fin S.dimLie, (S.adMat h l₁ k : ℂ) • S.gen l₁) *
+            (∑ l₂ : Fin S.dimLie, (S.adMat h l₂ k : ℂ) • S.gen l₂) := by
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          rw [S.ad_conj h k]
+      _ = ∑ l₁ : Fin S.dimLie, ∑ l₂ : Fin S.dimLie,
+            ((∑ k : Fin S.dimLie, S.adMat h l₁ k * S.adMat h l₂ k : ℝ) : ℂ) •
+              (S.gen l₁ * S.gen l₂) := by
+          simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul]
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun l₁ _ ↦ ?_
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun l₂ _ ↦ ?_
+          rw [← Finset.sum_smul]
+          congr 1
+          push_cast
+          rfl
+      _ = ∑ l₁ : Fin S.dimLie, ∑ l₂ : Fin S.dimLie,
+            ((1 : Matrix (Fin S.dimLie) (Fin S.dimLie) ℝ) l₁ l₂ : ℂ) • (S.gen l₁ * S.gen l₂) := by
+          refine Finset.sum_congr rfl fun l₁ _ ↦ Finset.sum_congr rfl fun l₂ _ ↦ ?_
+          have h1 := congr_fun (congr_fun had_right l₁) l₂
+          simp only [Matrix.mul_apply, Matrix.transpose_apply] at h1
+          rw [h1]
+      _ = ∑ l₁ : Fin S.dimLie, S.gen l₁ * S.gen l₁ := by
+          refine Finset.sum_congr rfl fun l₁ _ ↦ ?_
+          simp only [Matrix.one_apply, apply_ite ((↑) : ℝ → ℂ), Complex.ofReal_one,
+            Complex.ofReal_zero, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq,
+            Finset.mem_univ, ↓reduceIte]
+  calc (∑ k : Fin S.dimLie, S.gen k * S.gen k) * U
+      = (U * (∑ k : Fin S.dimLie, S.gen k * S.gen k) * Uᴴ) * U := by rw [hconjC]
+    _ = U * (∑ k : Fin S.dimLie, S.gen k * S.gen k) * (Uᴴ * U) := by simp only [Matrix.mul_assoc]
+    _ = U * (∑ k : Fin S.dimLie, S.gen k * S.gen k) := by rw [hUhU, Matrix.mul_one]
+
+/-! ### 4. Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover) -/
 
 /-- **Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover)** (Section 7.1, Eq. (7.1)). -/
 theorem lemma_7_1_casimir_eigenfunction
@@ -82,7 +269,10 @@ theorem lemma_7_1_casimir_eigenfunction
             (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0 := by
   let C : Matrix (Fin d) (Fin d) ℂ := ∑ k : Fin S.dimLie, S.gen k * S.gen k
   have hd_pos : 0 < d := by omega
-  obtain ⟨μ, hμ⟩ := schur_scalar_of_comm hd_pos S.piTilde_irred S.casimir_comm
+  have hirr : IsIrreducibleRep (piTildeRep π S) := piTilde_irred_of_center_cover hd_pos π S
+  have hcomm : ∀ h : Gss, C * (piTildeRep π S).toFun h = (piTildeRep π S).toFun h * C :=
+    fun h ↦ casimir_comm_of_ad_conj π S h
+  obtain ⟨μ, hμ⟩ := schur_scalar_of_comm hd_pos hirr hcomm
   have hμ_eval : ∀ (ψ : EuclideanSpace ℂ (Fin d)), ‖ψ‖ = 1 →
       μ = -((∑ k : Fin S.dimLie, ‖matMulVec (S.gen k) ψ‖ ^ 2 : ℝ) : ℂ) := by
     intro ψ hψ
@@ -96,7 +286,7 @@ theorem lemma_7_1_casimir_eigenfunction
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       have hsq : S.gen k * S.gen k = -((S.gen k)ᴴ * S.gen k) := by
-        rw [S.gen_skewHermitian k, Matrix.neg_mul, neg_neg]
+        rw [gen_skewHermitian_of_expMap π S k, Matrix.neg_mul, neg_neg]
       rw [hsq, ← neg_one_smul ℂ, expectVal_smul, expectVal_conjTranspose_mul_self]
       push_cast; ring
     exact h1.symm.trans h2
@@ -138,7 +328,7 @@ theorem lemma_7_1_casimir_eigenfunction
       have hvec0 : matMulVec (S.gen k) ec = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hk0)
       have hr := congr_fun (congr_arg (fun v : EuclideanSpace ℂ (Fin d) ↦ (v : Fin d → ℂ)) hvec0) r
       simpa [matMulVec, ec] using hr
-    obtain ⟨h, hh⟩ := S.piTilde_nontrivial
+    obtain ⟨h, hh⟩ := piTilde_nontrivial_of_dim_ge_two hd π S
     exact hh (S.gen_zero_imp_trivial hall_zero h)
   refine ⟨lam, hlam_pos, fun ψ hψ ↦ ⟨?_, ?_⟩⟩
   · rw [map_one, π.map_one', expectVal_one_of_norm_one hψ]
@@ -149,7 +339,7 @@ theorem lemma_7_1_casimir_eigenfunction
     rw [hμ, hμ_eq, mul_smul_comm, Matrix.mul_one, expectVal_smul]
     ring
 
-/-! ### 3. Theorem 1.4(a) (Universal Compact-Phase-Space Orthogonality) -/
+/-! ### 5. Theorem 1.4(a) (Universal Compact-Phase-Space Orthogonality) -/
 
 /-- **Theorem 1.4(a) (Universal Compact-Phase-Space Orthogonality)** (Section 7.2, p. 26). -/
 theorem theorem_1_4_universal_compact_hudson_a
@@ -167,7 +357,7 @@ theorem theorem_1_4_universal_compact_hudson_a
     lemma_3_1_zero_locus_riemannian S.lap f lam (S.matrix_coeff_smooth ψ) hfnz hlam heig
   exact ⟨S.p h0, S.p_mem_commutator h0, hh0⟩
 
-/-! ### 4. Theorem 1.4(b) (Universal Compact-Phase-Space Hudson Theorem) -/
+/-! ### 6. Real-Analytic Identity Theorem from the Chart Atlas & Theorem 1.4(b) -/
 
 /-- Two closed sets covering a nonempty topological space cannot both have empty interior. -/
 lemma nonempty_interior_of_union_eq_univ_of_isClosed
@@ -176,7 +366,7 @@ lemma nonempty_interior_of_union_eq_univ_of_isClosed
     (hcov : A ∪ B = Set.univ) :
     (interior A).Nonempty ∨ (interior B).Nonempty := by
   by_contra h
-  push Not at h
+  push_neg at h
   obtain ⟨hA0, hB0⟩ := h
   have hAc_open : IsOpen Aᶜ := hA.isOpen_compl
   by_cases hAc : Aᶜ.Nonempty
@@ -195,6 +385,55 @@ lemma nonempty_interior_of_union_eq_univ_of_isClosed
     have hxA : x ∈ interior A := by rw [hAuniv]; trivial
     rw [hA0] at hxA
     exact hxA
+
+/-- **Real-Analytic Identity Theorem on `M`**: If `W_ψ(x) = ⟨ψ|Δ(x)|ψ⟩` vanishes on a nonempty
+open set `U ⊆ M`, then `W_ψ ≡ 0` on the connected real-analytic manifold `M`. -/
+lemma analytic_identity_of_charts
+    {G M : Type*} [Group G] [TopologicalSpace M] [MeasurableSpace M] [MulAction G M]
+    {d : ℕ} {π : UnitaryRep G d} (K : GeneralSWKernel G M d π)
+    (ψ : EuclideanSpace ℂ (Fin d)) (U : Set M)
+    (hU_open : IsOpen U) (hU_nonempty : U.Nonempty)
+    (hU_zero : ∀ x ∈ U, expectVal (K.Δ x) ψ = 0) :
+    ∀ x : M, expectVal (K.Δ x) ψ = 0 := by
+  haveI := K.connectedM
+  let W : M → ℂ := fun x ↦ expectVal (K.Δ x) ψ
+  let S : Set M := interior {p : M | W p = 0}
+  have hS_open : IsOpen S := isOpen_interior
+  have hU_sub : U ⊆ S := interior_maximal hU_zero hU_open
+  have hS_nonempty : S.Nonempty := hU_nonempty.mono hU_sub
+  have hS_closed : IsClosed S := by
+    rw [← closure_subset_iff_isClosed]
+    intro x hx
+    let e := K.chart x
+    have hx_src : x ∈ e.source := K.mem_chart_source x
+    obtain ⟨y0, hy0_src, hy0_S⟩ := mem_closure_iff.mp hx e.source e.open_source hx_src
+    let z0 := e y0
+    have hz0_tgt : z0 ∈ e.target := e.map_source hy0_src
+    have hW_ana : AnalyticOnNhd ℝ (fun z : Fin K.dimM → ℝ ↦ W (e.symm z)) e.target := by
+      unfold W expectVal
+      refine AnalyticOnNhd.finset_sum fun r _ ↦ AnalyticOnNhd.finset_sum fun c _ ↦ ?_
+      exact (analyticOnNhd_const.mul (K.Δ_analytic_in_chart x r c)).mul analyticOnNhd_const
+    let V : Set (Fin K.dimM → ℝ) := e.target ∩ e.symm ⁻¹' (e.source ∩ S)
+    have hV_open : IsOpen V :=
+      e.continuousOn_symm.isOpen_inter_preimage e.open_target (e.open_source.inter isOpen_interior)
+    have hz0_V : z0 ∈ V :=
+      ⟨hz0_tgt, by rw [Set.mem_preimage, e.left_inv hy0_src]; exact ⟨hy0_src, hy0_S⟩⟩
+    have hev : (fun z : Fin K.dimM → ℝ ↦ W (e.symm z)) =ᶠ[nhds z0] 0 := by
+      refine Filter.eventuallyEq_of_mem (hV_open.mem_nhds hz0_V) fun z hz ↦ ?_
+      have hmem : e.symm z ∈ S := hz.2.2
+      exact interior_subset hmem
+    have hEqOn := hW_ana.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+      (K.chart_target_preconnected x) hz0_tgt hev
+    have hsrc_sub : e.source ⊆ S := by
+      refine interior_maximal (fun p hp ↦ ?_) e.open_source
+      have h0 := hEqOn (e.map_source hp)
+      rw [e.left_inv hp] at h0
+      exact h0
+    exact hsrc_sub hx_src
+  have hS_univ : S = Set.univ := IsClopen.eq_univ ⟨hS_closed, hS_open⟩ hS_nonempty
+  intro x
+  have hxS : x ∈ S := by rw [hS_univ]; trivial
+  exact interior_subset hxS
 
 /-- **Theorem 1.4(b) (Universal Compact-Phase-Space Hudson Theorem)** (Section 7.2, p. 26). -/
 theorem theorem_1_4_universal_compact_hudson_b
@@ -239,7 +478,7 @@ theorem theorem_1_4_universal_compact_hudson_b
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
     rw [hinner, hg_orth, zero_mul]
   by_contra hnonneg
-  push Not at hnonneg
+  push_neg at hnonneg
   have hW_cont : Continuous (fun x : M ↦ expectVal (K.Δ x) ψ) := by
     unfold expectVal
     refine continuous_finset_sum _ fun r _ ↦ continuous_finset_sum _ fun c _ ↦ ?_
@@ -299,7 +538,7 @@ theorem theorem_1_4_universal_compact_hudson_b
         exact this
       exact ⟨g⁻¹ • x, hx'⟩
   have hall_zero : ∀ x : M, expectVal (K.Δ x) ψ = 0 :=
-    K.analytic_identity ψ (interior Z) isOpen_interior hintZ
+    analytic_identity_of_charts K ψ (interior Z) isOpen_interior hintZ
       (fun x hx ↦ show x ∈ Z from interior_subset hx)
   have hΔ_int : ∀ r c : Fin d, Integrable (fun x : M ↦ K.Δ x r c) K.mu := fun r c ↦
     (K.continuous_Δ r c).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)

@@ -9,12 +9,14 @@ import ChallengeDefs
 # The Zero-Locus Theorem for Laplacian Eigenfunctions (Lemma 3.1, Section 3.1)
 
 This module proves Lemma 3.1 of *Hudson's Theorem on Compact Phase Spaces*:
-1. `lemma_3_1_zero_locus_riemannian`: on a closed, connected, simply connected, locally
+1. `polar_conservation_law` (Eq. 3.1): `r² Δ_M α + g(∇_M(r²), ∇_M α) = 0` from the polar
+   product rule.
+2. `polar_energy_eq_zero`: `∫_M r² |∇_M α|² dvol = 0` from Eq. (3.1), the gradient Leibniz rule,
+   and Green's divergence theorem.
+3. `lemma_3_1_zero_locus_riemannian`: on a closed, connected, simply connected, locally
    path-connected Riemannian manifold `(M, g)` (modeled via `ClosedRiemannianLaplacian M`),
-   every non-identically-zero smooth complex eigenfunction `f : M → ℂ` with `Δ_g f + λ f = 0`
+   every non-identically-zero smooth complex eigenfunction `f : M → ℂ` with `Δ_M f + λ f = 0`
    (`λ > 0`) vanishes at some point `p₀ ∈ M`.
-2. `lemma_3_1_zero_locus_sphere`: specialization to non-zero homogeneous harmonic
-   polynomials `P ∈ ℂ[x, y, z]` of degree `j ≥ 1` on `S²`.
 -/
 
 open scoped BigOperators unitInterval
@@ -45,13 +47,12 @@ lemma eq_zero_of_integral_eq_zero_of_continuous_nonneg
   have hg_int : Integrable g μ :=
     hg_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g)
   have hle1 : ∫ q in U, (g p / 2) ∂μ ≤ ∫ q in U, g q ∂μ := by
-    apply setIntegral_mono_on (integrableOn_const (hs := hU_ne_top)) hg_int.integrableOn hU_meas
+    apply setIntegral_mono_on (integrableOn_const (Or.inr hU_ne_top.lt_top)) hg_int.integrableOn hU_meas
     intro q hq
     exact le_of_lt hq
   have hle2 : ∫ q in U, g q ∂μ ≤ ∫ q, g q ∂μ :=
     setIntegral_le_integral hg_int (Filter.Eventually.of_forall hg_nonneg)
-  rw [setIntegral_const, smul_eq_mul] at hle1
-  rw [hint] at hle2
+  rw [setIntegral_const, smul_eq_mul, hint] at hle1
   have hreal_pos : 0 < μ.real U := ENNReal.toReal_pos hU_pos.ne' hU_ne_top
   have hprod_pos : 0 < μ.real U * (g p / 2) := mul_pos hreal_pos (half_pos hpos)
   linarith
@@ -450,7 +451,62 @@ lemma exists_continuous_phase_lift
     _ = (‖f p‖ : ℂ) * Complex.exp ((α p : ℂ) * Complex.I) := by rw [← hα_exp p]
     _ = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ)) := by ring_nf
 
-/-! ### 3. Proof of Lemma 3.1 (General Riemannian Form) -/
+/-! ### 3. Polar Conservation Law (Eq. 3.1) and Polar Energy Identity -/
+
+/-- **Equation (3.1) (Polar Conservation Law)**: For a nowhere-vanishing smooth eigenfunction
+`f = r e^{iα}` of `Δ_M f + λ f = 0` (`λ ∈ ℝ`), the imaginary part of `e^{-iα}(Δ_M f + λ f) = 0`
+gives `r Δ_M α + 2 g(∇_M r, ∇_M α) = 0`, and multiplying by `r` yields the divergence law
+`div_M(r² ∇_M α) = r² Δ_M α + g(∇_M(r²), ∇_M α) = 0`. -/
+lemma polar_conservation_law
+    {M : Type*} [TopologicalSpace M] [MeasurableSpace M]
+    (L : ClosedRiemannianLaplacian M)
+    {f : M → ℂ} {r α : M → ℝ} {lam : ℝ}
+    (hf_smooth : L.isSmoothC f) (hr_smooth : L.isSmoothR r) (hα_smooth : L.isSmoothR α)
+    (hpolar : ∀ p, f p = (r p : ℂ) * Complex.exp (Complex.I * (α p : ℂ)))
+    (heig : ∀ p, L.laplacian f p + (lam : ℂ) * f p = 0) :
+    ∀ p, r p ^ 2 * L.laplacianR α p + L.gradInner (fun q ↦ r q * r q) α p = 0 := by
+  intro p
+  have hlap := L.polar_laplacian hf_smooth hr_smooth hα_smooth hpolar p
+  have he := heig p
+  rw [hlap, hpolar p] at he
+  have hfac : Complex.exp (Complex.I * (α p : ℂ)) *
+      (((L.laplacianR r p - r p * L.gradInner α α p + lam * r p : ℝ) : ℂ) +
+        Complex.I * ((r p * L.laplacianR α p + 2 * L.gradInner r α p : ℝ) : ℂ)) = 0 := by
+    push_cast
+    linear_combination he
+  have hinner : ((L.laplacianR r p - r p * L.gradInner α α p + lam * r p : ℝ) : ℂ) +
+      Complex.I * ((r p * L.laplacianR α p + 2 * L.gradInner r α p : ℝ) : ℂ) = 0 :=
+    (mul_eq_zero.mp hfac).resolve_left (Complex.exp_ne_zero _)
+  have him : r p * L.laplacianR α p + 2 * L.gradInner r α p = 0 := by
+    have h := congr_arg Complex.im hinner
+    simpa using h
+  have hleib := L.gradInner_mul_left hr_smooth hr_smooth hα_smooth p
+  rw [hleib]
+  linear_combination r p * him
+
+/-- **Polar Energy Identity**: Integrating `div_M((α r²) ∇_M α) = α div_M(r² ∇_M α) + r² |∇_M α|²`
+over the closed manifold `M` using Green's divergence theorem and Eq. (3.1) yields
+`∫_M r² |∇_M α|² dvol = 0`. -/
+lemma polar_energy_eq_zero
+    {M : Type*} [TopologicalSpace M] [MeasurableSpace M]
+    (L : ClosedRiemannianLaplacian M)
+    {f : M → ℂ} {r α : M → ℝ} {lam : ℝ}
+    (hf_smooth : L.isSmoothC f) (hr_smooth : L.isSmoothR r) (hα_smooth : L.isSmoothR α)
+    (hpolar : ∀ p, f p = (r p : ℂ) * Complex.exp (Complex.I * (α p : ℂ)))
+    (heig : ∀ p, L.laplacian f p + (lam : ℂ) * f p = 0) :
+    ∫ p, r p ^ 2 * L.gradInner α α p ∂L.vol = 0 := by
+  have hr2_smooth : L.isSmoothR (fun q ↦ r q * r q) := L.isSmoothR_mul hr_smooth hr_smooth
+  have hw_smooth : L.isSmoothR (fun q ↦ α q * (r q * r q)) := L.isSmoothR_mul hα_smooth hr2_smooth
+  have hgreen := L.div_mul_grad_integral_zero hw_smooth hα_smooth
+  have hcons := polar_conservation_law L hf_smooth hr_smooth hα_smooth hpolar heig
+  have hpt : ∀ p, (α p * (r p * r p)) * L.laplacianR α p +
+      L.gradInner (fun q ↦ α q * (r q * r q)) α p = r p ^ 2 * L.gradInner α α p := by
+    intro p
+    rw [L.gradInner_mul_left hα_smooth hr2_smooth hα_smooth p]
+    linear_combination α p * hcons p
+  simpa [hpt] using hgreen
+
+/-! ### 4. Proof of Lemma 3.1 (General Riemannian Form) -/
 
 /-- **Lemma 3.1 (Zero-Locus Theorem on Closed Simply Connected Riemannian Manifolds)**
 (Section 3.1, p. 8). -/
@@ -477,16 +533,16 @@ theorem lemma_3_1_zero_locus_riemannian
   push Not at hno
   have hf_cont : Continuous f := L.smoothC_continuous hf_smooth
   obtain ⟨α, hα_cont, hpolar⟩ := exists_continuous_phase_lift hf_cont hno
-  obtain ⟨_, hα_smooth⟩ := L.smooth_polar hf_smooth hno hα_cont hpolar
-  have hpolar_zero : ∫ p, ‖f p‖ ^ 2 * L.gradNormSq α p ∂L.vol = 0 :=
-    L.polar_energy_zero hf_smooth hno hα_smooth hpolar heig
-  have hg_cont : Continuous (fun p ↦ ‖f p‖ ^ 2 * L.gradNormSq α p) :=
-    (hf_cont.norm.pow 2).mul (L.gradNormSq_continuous hα_smooth)
-  have hg_nonneg : ∀ p, 0 ≤ ‖f p‖ ^ 2 * L.gradNormSq α p :=
-    fun p ↦ mul_nonneg (sq_nonneg _) (L.gradNormSq_nonneg α p)
-  have hprod0 : ∀ p, ‖f p‖ ^ 2 * L.gradNormSq α p = 0 :=
+  obtain ⟨hr_smooth, hα_smooth⟩ := L.smooth_polar hf_smooth hno hα_cont hpolar
+  have hpolar_zero : ∫ p, ‖f p‖ ^ 2 * L.gradInner α α p ∂L.vol = 0 :=
+    polar_energy_eq_zero L hf_smooth hr_smooth hα_smooth hpolar heig
+  have hg_cont : Continuous (fun p ↦ ‖f p‖ ^ 2 * L.gradInner α α p) :=
+    (hf_cont.norm.pow 2).mul (L.gradInner_continuous hα_smooth hα_smooth)
+  have hg_nonneg : ∀ p, 0 ≤ ‖f p‖ ^ 2 * L.gradInner α α p :=
+    fun p ↦ mul_nonneg (sq_nonneg _) (L.gradInner_nonneg α p)
+  have hprod0 : ∀ p, ‖f p‖ ^ 2 * L.gradInner α α p = 0 :=
     eq_zero_of_integral_eq_zero_of_continuous_nonneg hg_cont hg_nonneg hpolar_zero
-  have hgrad0 : ∀ p, L.gradNormSq α p = 0 := fun p ↦
+  have hgrad0 : ∀ p, L.gradInner α α p = 0 := fun p ↦
     (mul_eq_zero.mp (hprod0 p)).resolve_left (pow_ne_zero 2 (norm_ne_zero_iff.mpr (hno p)))
   obtain ⟨α0, hα0⟩ := L.const_of_gradNormSq_zero hα_smooth hgrad0
   have hlap_eq : L.laplacian f = fun p ↦ (-(lam : ℂ)) * f p := by
@@ -499,18 +555,13 @@ theorem lemma_3_1_zero_locus_riemannian
   have hf_int_zero : ∫ p, f p ∂L.vol = 0 := (mul_eq_zero.mp hlap_int0).resolve_left hlam_ne
   have hrot : ∀ p, Complex.exp (-Complex.I * (α0 : ℂ)) * f p = (‖f p‖ : ℂ) := by
     intro p
-    have hp := hpolar p
-    rw [hα0 p] at hp
-    calc Complex.exp (-Complex.I * (α0 : ℂ)) * f p
-        = Complex.exp (-Complex.I * (α0 : ℂ)) *
-            ((‖f p‖ : ℂ) * Complex.exp (Complex.I * (α0 : ℂ))) := by
-          conv_lhs => rw [hp]
-      _ = (‖f p‖ : ℂ) *
-            (Complex.exp (-Complex.I * (α0 : ℂ)) * Complex.exp (Complex.I * (α0 : ℂ))) := by ring
+    rw [hpolar p, hα0 p]
+    calc Complex.exp (-Complex.I * (α0 : ℂ)) * ((‖f p‖ : ℂ) * Complex.exp (Complex.I * (α0 : ℂ)))
+        = (‖f p‖ : ℂ) * (Complex.exp (-Complex.I * (α0 : ℂ)) * Complex.exp (Complex.I * (α0 : ℂ))) := by
+          ring
       _ = (‖f p‖ : ℂ) * Complex.exp ((-Complex.I * (α0 : ℂ)) + (Complex.I * (α0 : ℂ))) := by
           rw [← Complex.exp_add]
-      _ = (‖f p‖ : ℂ) := by
-          rw [neg_mul, neg_add_cancel, Complex.exp_zero, mul_one]
+      _ = (‖f p‖ : ℂ) := by simp
   have hint_norm_zero : ∫ p, (‖f p‖ : ℂ) ∂L.vol = 0 := by
     calc ∫ p, (‖f p‖ : ℂ) ∂L.vol
         = ∫ p, Complex.exp (-Complex.I * (α0 : ℂ)) * f p ∂L.vol := by
@@ -518,10 +569,10 @@ theorem lemma_3_1_zero_locus_riemannian
       _ = Complex.exp (-Complex.I * (α0 : ℂ)) * ∫ p, f p ∂L.vol := integral_const_mul _ _
       _ = 0 := by rw [hf_int_zero, mul_zero]
   have hint_norm_real_zero : ∫ p, ‖f p‖ ∂L.vol = 0 := by
-    have hnorm_int : Integrable (fun p ↦ (‖f p‖ : ℂ)) L.vol :=
+    have hintC : Integrable (fun p : M ↦ (‖f p‖ : ℂ)) L.vol :=
       (Complex.continuous_ofReal.comp hf_cont.norm).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-    have hre := Complex.reCLM.integral_comp_comm hnorm_int
+    have hre := Complex.reCLM.integral_comp_comm hintC
     simp only [Complex.reCLM_apply, Complex.ofReal_re] at hre
     rw [hre, hint_norm_zero, Complex.zero_re]
   have hint_pos : 0 < ∫ p, ‖f p‖ ∂L.vol :=
