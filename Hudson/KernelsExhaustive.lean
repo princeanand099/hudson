@@ -164,31 +164,18 @@ theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp two
         omega
     have hp_eval : ∀ k : Fin (twoJ + 1), Polynomial.eval (spinM twoJ k) p = d k := fun k ↦
       Lagrange.eval_interpolate_at_node d hinj (Finset.mem_univ k)
-    obtain ⟨a, ha⟩ := discPoly_span_of_deg_le (twoJ := twoJ) le_rfl p hp_deg
-    have hac : ∀ l : Fin (twoJ + 1), a l = c l := by
+    have ha := discPoly_span_of_deg_le (twoJ := twoJ) le_rfl p hp_deg
+    have hac : ∀ l : Fin (twoJ + 1), discIP twoJ p (discPoly twoJ l) = c l := by
       intro l
-      have h1 : ∑ k : Fin (twoJ + 1), Polynomial.eval (spinM twoJ k) (discPoly twoJ l) *
-          Polynomial.eval (spinM twoJ k) p = a l := by
-        rw [ha]
-        simp only [Polynomial.eval_finset_sum, Polynomial.eval_smul, smul_eq_mul, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        have hterm : ∀ l' : Fin (twoJ + 1),
-            ∑ k : Fin (twoJ + 1), Polynomial.eval (spinM twoJ k) (discPoly twoJ l) *
-              (a l' * Polynomial.eval (spinM twoJ k) (discPoly twoJ l')) =
-            a l' * (if l = l' then 1 else 0) := by
-          intro l'
-          rw [← discPoly_orthonormal twoJ l l']
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k _ ↦ by ring
-        simp_rw [hterm]
-        simp
-      rw [← h1]
-      dsimp [c]
-      refine Finset.sum_congr rfl fun k _ ↦ by rw [hp_eval k]
+      unfold discIP; dsimp [c]
+      refine Finset.sum_congr rfl fun k' _ ↦ ?_
+      rw [hp_eval k', mul_comm]
     intro k
-    rw [← hp_eval k, ha]
-    simp only [Polynomial.eval_finset_sum, Polynomial.eval_smul, smul_eq_mul]
-    refine Finset.sum_congr rfl fun l _ ↦ by rw [hac l]
+    rw [← hp_eval k, ← ha]
+    simp only [Polynomial.eval_finset_sum, Polynomial.eval_ite, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_zero]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [if_pos (Nat.le_of_lt_succ l.isLt), hac l]
   have hΔ_ez : Δ ezS2 = ∑ l : Fin (twoJ + 1),
       (c l : ℂ) • evalRealPolyOp (discPoly twoJ l) (spinJz twoJ) := by
     ext r c'
@@ -246,7 +233,8 @@ theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp two
             have hl'_eig : adCasimir (tensorONB twoJ ⟨l', k'⟩) =
                 ((l'.val * (l'.val + 1) : ℕ) : ℂ) • tensorONB twoJ ⟨l', k'⟩ := by
               unfold tensorONB
-              rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm]
+              dsimp only
+              rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm]; push_cast; rfl
             rw [hY, hl'_eig, Matrix.conjTranspose_smul, Matrix.mul_smul, Matrix.smul_mul,
               Matrix.trace_smul, Matrix.trace_smul, smul_eq_mul, smul_eq_mul] at hA
             have hstar : star (((l'.val * (l'.val + 1) : ℕ) : ℂ)) = ((l'.val * (l'.val + 1) : ℕ) : ℂ) := by
@@ -281,7 +269,7 @@ theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp two
             congr 1
             have h1 : adCasimir (tensorONB twoJ ⟨l, k⟩) =
                 ((l.val * (l.val + 1) : ℕ) : ℂ) • tensorONB twoJ ⟨l, k⟩ := by
-              unfold tensorONB; dsimp only; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm]
+              unfold tensorONB; dsimp only; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm]; push_cast; rfl
             rw [h1, smul_comm]
         exact hsum Finset.univ
       have hUPl : Pl (U * Pl X * Uᴴ) = U * Pl X * Uᴴ := by
@@ -312,7 +300,7 @@ theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp two
             rw [hU_neg, hU_neg', adCasimir_conj a (-θ)]
             have hl_eig : adCasimir (tensorONB twoJ ⟨l, k⟩) =
                 ((l.val * (l.val + 1) : ℕ) : ℂ) • tensorONB twoJ ⟨l, k⟩ := by
-              unfold tensorONB; dsimp only; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm]
+              unfold tensorONB; dsimp only; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm]; push_cast; rfl
             rw [hl_eig, Matrix.mul_smul, Matrix.smul_mul]
           have hY_eq := hPl_in _ hY_eig
           rw [← hY_eq]
@@ -380,7 +368,7 @@ theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp two
       · rw [hΔ_ez]
         simp only [Finset.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul, smul_eq_mul]
         rw [Finset.sum_eq_single l]
-        · rw [hQ_onb l, tensorONB_orthonormal, if_pos rfl, mul_one, hkl_onb]
+        · rw [hQ_onb l, tensorONB_orthonormal, if_pos rfl, mul_one, hkl_onb, Complex.real_smul]
         · intro l' _ hl'
           rw [hQ_onb l', tensorONB_orthonormal, if_neg (by intro h; exact hl' (by cases h; rfl)),
             mul_zero]

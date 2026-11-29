@@ -6,7 +6,6 @@ Authors: Prince Anand
 import ChallengeDefs
 import Hudson.Basic
 import Hudson.RotHelpers
-import Hudson.CompactLie
 import Hudson.HarmonicBounds
 import Hudson.PiRotation
 import Hudson.SphereIntegral
@@ -95,11 +94,9 @@ lemma eq_zero_of_sphereMuIntegral_eq_zero {twoJ : ℕ} {F : Sphere2 → ℝ}
         have h0le : 0 ≤ φ1 := le_max_left _ _
         have hle2pi : φ2 ≤ 2 * Real.pi := min_le_left _ _
         have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-          (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ1)
-          (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 (2 * Real.pi))
+          (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ1) (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 (2 * Real.pi))
         have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-          (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 φ2)
-          (hc.intervalIntegrable (μ := MeasureTheory.volume) φ2 (2 * Real.pi))
+          (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 φ2) (hc.intervalIntegrable (μ := MeasureTheory.volume) φ2 (2 * Real.pi))
         have ha : 0 ≤ ∫ φ' in (0 : ℝ)..φ1, F (spherePtS2 u' φ') :=
           intervalIntegral.integral_nonneg h0le fun _ _ ↦ hF_nonneg _
         have hb : 0 ≤ ∫ φ' in φ2..(2 * Real.pi), F (spherePtS2 u' φ') :=
@@ -111,8 +108,7 @@ lemma eq_zero_of_sphereMuIntegral_eq_zero {twoJ : ℕ} {F : Sphere2 → ℝ}
         rw [smul_eq_mul] at hconst
         rw [← hconst]
         exact intervalIntegral.integral_mono_on hφ_lt.le
-          (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _)
-          (hc.intervalIntegrable (μ := MeasureTheory.volume) _ _)
+          (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _) (hc.intervalIntegrable (μ := MeasureTheory.volume) _ _)
           fun φ' hφ' ↦ (hbox_gt u' hu' φ' hφ').le
       linarith
     have houter_cont : Continuous (fun u' ↦ ∫ φ' in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u' φ')) :=
@@ -124,11 +120,9 @@ lemma eq_zero_of_sphereMuIntegral_eq_zero {twoJ : ℕ} {F : Sphere2 → ℝ}
       have hm1le : -1 ≤ u1 := le_max_left _ _
       have hle1 : u2 ≤ 1 := min_le_left _ _
       have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) u1)
-        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u1 1)
+        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) u1) (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u1 1)
       have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u1 u2)
-        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u2 1)
+        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u1 u2) (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u2 1)
       have ha : 0 ≤ ∫ u' in (-1 : ℝ)..u1, ∫ φ' in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u' φ') :=
         intervalIntegral.integral_nonneg hm1le fun u' _ ↦ houter_nonneg u'
       have hb : 0 ≤ ∫ u' in u2..1, ∫ φ' in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u' φ') :=
@@ -140,8 +134,7 @@ lemma eq_zero_of_sphereMuIntegral_eq_zero {twoJ : ℕ} {F : Sphere2 → ℝ}
         rw [smul_eq_mul] at hconst
         rw [← hconst]
         exact intervalIntegral.integral_mono_on hu_lt.le
-          (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _)
-          (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) _ _)
+          (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _) (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) _ _)
           fun u' hu' ↦ hinner_ge u' hu'
       linarith
     have hprod_pos : 0 < (u2 - u1) * ((φ2 - φ1) * (F (spherePtS2 u φ) / 2)) :=
@@ -265,7 +258,7 @@ lemma isTrigPoly_mul {N1 N2 : ℕ} {f g : ℝ → ℂ} (hf : IsTrigPoly N1 f) (h
     rw [← Finset.sum_filter]
     have hfilt : (Finset.Icc (-((N1 + N2 : ℕ) : ℤ)) ((N1 + N2 : ℕ) : ℤ)).filter
         (fun m ↦ m - k ∈ Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)) =
-        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, add_right_injective k⟩ := by
+        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, fun _ _ h ↦ by omega⟩ := by
       ext m
       simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_map, Function.Embedding.coeFn_mk]
       constructor
@@ -327,6 +320,7 @@ lemma isTrigPoly_eval_greatCircle {M : ℕ} (P : MvPolynomial (Fin 3) ℂ)
       congr 1; push_cast; ring
     rw [h1', h2']
     field_simp [Complex.I_ne_zero]
+    rw [Complex.I_sq]
     ring
   have hmon : ∀ (d : Fin 3 →₀ ℕ) (c0 : ℂ), d.sum (fun _ e ↦ e) ≤ M →
       IsTrigPoly M (fun t : ℝ ↦
@@ -701,7 +695,7 @@ theorem theorem_1_1_spherical_hudson
     rw [hrot_neg, Matrix.conjTranspose_conjTranspose] at hcov
     calc (U * rankOneProj ψ * Uᴴ * Δ n).trace
         = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by
-          rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_comm]
+          rw [Matrix.mul_assoc, Matrix.trace_mul_comm]
           simp [Matrix.mul_assoc]
       _ = (rankOneProj ψ * Δ (O n)).trace := by rw [hcov]
   have hW_real : ∀ n : Sphere2, wignerFn Δ (rankOneProj ψ) n = (wignerPureReal Δ ψ n : ℂ) := by

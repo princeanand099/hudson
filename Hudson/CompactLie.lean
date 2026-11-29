@@ -114,7 +114,8 @@ lemma piTilde_irred_of_center_cover
   exact U.smul_mem χ hv1
 
 /-- **Lemma 7.1(i) (Nontriviality)**: Since `dim ℋ = d ≥ 2` and `π` is irreducible,
-`π̃ = π ∘ p` cannot be trivial on `Gss`. -/
+`π̃ = π ∘ p` cannot be trivial on `Gss` (otherwise every `π(g)` would be a scalar matrix,
+leaving every 1-dimensional subspace invariant). -/
 lemma piTilde_nontrivial_of_dim_ge_two
     {G Gss : Type*} [Group G] [TopologicalSpace G]
     [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
@@ -221,8 +222,18 @@ lemma casimir_comm_of_ad_conj
       _ = ∑ l₁ : Fin S.dimLie, ∑ l₂ : Fin S.dimLie,
             ((∑ k : Fin S.dimLie, S.adMat h l₁ k * S.adMat h l₂ k : ℝ) : ℂ) •
               (S.gen l₁ * S.gen l₂) := by
-          simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul,
-            Finset.smul_sum]
+          have hexp : ∀ k : Fin S.dimLie,
+              (∑ l₁ : Fin S.dimLie, (S.adMat h l₁ k : ℂ) • S.gen l₁) *
+              (∑ l₂ : Fin S.dimLie, (S.adMat h l₂ k : ℂ) • S.gen l₂) =
+              ∑ l₁ : Fin S.dimLie, ∑ l₂ : Fin S.dimLie,
+                ((S.adMat h l₁ k : ℂ) * (S.adMat h l₂ k : ℂ)) • (S.gen l₁ * S.gen l₂) := by
+            intro k
+            rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun l₁ _ ↦ ?_
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun l₂ _ ↦ ?_
+            rw [smul_mul_assoc, mul_smul_comm, smul_smul]
+          simp_rw [hexp]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun l₁ _ ↦ ?_
           rw [Finset.sum_comm]
@@ -399,18 +410,19 @@ lemma analytic_identity_of_charts
     intro x hx
     let e := K.chart x
     have hx_src : x ∈ e.source := K.mem_chart_source x
-    obtain ⟨y0, hy0_src, hy0_S⟩ := mem_closure_iff.mp hx e.source e.isOpen_source hx_src
+    have he_open_src : IsOpen e.source := OpenPartialHomeomorph.open_source e
+    have he_open_tgt : IsOpen e.target := OpenPartialHomeomorph.open_target e
+    obtain ⟨y0, hy0_src, hy0_S⟩ := mem_closure_iff.mp hx e.source he_open_src hx_src
     let z0 := e y0
     have hz0_tgt : z0 ∈ e.target := e.map_source hy0_src
     have hW_ana : AnalyticOnNhd ℝ (fun z : Fin K.dimM → ℝ ↦ W (e.symm z)) e.target := by
       unfold W expectVal
-      have hsum_ana : ∀ {ι : Type*} (t : Finset ι) (f : ι → (Fin K.dimM → ℝ) → ℂ),
+      have hsum_ana : ∀ (t : Finset (Fin d)) (f : Fin d → (Fin K.dimM → ℝ) → ℂ),
           (∀ i ∈ t, AnalyticOnNhd ℝ (f i) e.target) →
           AnalyticOnNhd ℝ (fun z ↦ ∑ i ∈ t, f i z) e.target := by
-        intro ι t f hf
-        classical
+        intro t f hf
         induction t using Finset.induction_on with
-        | empty => simpa using analyticOnNhd_const (𝕜 := ℝ) (c := (0 : ℂ)) (s := e.target)
+        | empty => simpa using analyticOnNhd_const (𝕜 := ℝ) (v := (0 : ℂ)) (s := e.target)
         | insert a t ha ih =>
           have h1 : (fun z ↦ ∑ i ∈ insert a t, f i z) = fun z ↦ f a z + ∑ i ∈ t, f i z := by
             funext z; exact Finset.sum_insert ha
@@ -421,17 +433,17 @@ lemma analytic_identity_of_charts
       exact (analyticOnNhd_const.mul (K.Δ_analytic_in_chart x r c)).mul analyticOnNhd_const
     let V : Set (Fin K.dimM → ℝ) := e.target ∩ e.symm ⁻¹' (e.source ∩ S)
     have hV_open : IsOpen V :=
-      e.continuousOn_symm.isOpen_inter_preimage e.isOpen_target (e.isOpen_source.inter isOpen_interior)
+      e.continuousOn_symm.isOpen_inter_preimage he_open_tgt (he_open_src.inter isOpen_interior)
     have hz0_V : z0 ∈ V :=
       ⟨hz0_tgt, by rw [Set.mem_preimage, e.left_inv hy0_src]; exact ⟨hy0_src, hy0_S⟩⟩
     have hev : (fun z : Fin K.dimM → ℝ ↦ W (e.symm z)) =ᶠ[nhds z0] 0 := by
       refine Filter.eventuallyEq_of_mem (hV_open.mem_nhds hz0_V) fun z hz ↦ ?_
       have hmem : e.symm z ∈ S := hz.2.2
-      exact (interior_subset hmem : W (e.symm z) = 0)
+      exact interior_subset (s := {p | W p = 0}) hmem
     have hEqOn := hW_ana.eqOn_zero_of_preconnected_of_eventuallyEq_zero
       (K.chart_target_preconnected x) hz0_tgt hev
     have hsrc_sub : e.source ⊆ S := by
-      refine interior_maximal (fun p hp ↦ ?_) e.isOpen_source
+      refine interior_maximal (fun p hp ↦ ?_) he_open_src
       have h0 : W (e.symm (e p)) = 0 := hEqOn (e.map_source hp)
       rw [e.left_inv hp] at h0
       exact h0
@@ -439,7 +451,7 @@ lemma analytic_identity_of_charts
   have hS_univ : S = Set.univ := IsClopen.eq_univ ⟨hS_closed, hS_open⟩ hS_nonempty
   intro x
   have hxS : x ∈ S := by rw [hS_univ]; trivial
-  exact (interior_subset hxS : W x = 0)
+  exact interior_subset (s := {p | W p = 0}) hxS
 
 /-- **Theorem 1.4(b) (Universal Compact-Phase-Space Hudson Theorem)** (Section 7.2, p. 26). -/
 theorem theorem_1_4_universal_compact_hudson_b
