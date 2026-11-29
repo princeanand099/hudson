@@ -70,13 +70,13 @@ lemma spinHalfKernel_eq_generalSWKernel (s : ℝ) (hs : s = 1 ∨ s = -1) :
     have horth0 := discPoly_orthonormal 1 1 0
     rw [if_neg (by decide : (1 : Fin 2) ≠ 0), hp0, hq_def, hq_form] at horth0
     unfold discIP at horth0
-    simp only [Fin.sum_univ_two, spinM, Polynomial.eval_add, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_X] at horth0
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, Fin.succ_zero_eq_one,
+      spinM, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X] at horth0
     have hnorm1 := discPoly_orthonormal 1 1 1
     rw [if_pos rfl, hq_def, hq_form] at hnorm1
     unfold discIP at hnorm1
-    simp only [Fin.sum_univ_two, spinM, Polynomial.eval_add, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_X] at hnorm1
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, Fin.succ_zero_eq_one,
+      spinM, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X] at hnorm1
     have hrt2_pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
     have hrt2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
     have hc0 : q.coeff 0 = 0 := by
@@ -117,7 +117,7 @@ lemma spinHalfKernel_eq_generalSWKernel (s : ℝ) (hs : s = 1 ∨ s = -1) :
     Nat.cast_one, Nat.cast_zero, one_mul]
   rw [show (Real.sqrt ((2 * (0 : ℝ) + 1) / ((1 : ℝ) + 1)) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) = (1 / 2 : ℂ) by
         simpa using h1,
-      show ((s * Real.sqrt ((2 * (1 : ℝ) + 1) / ((1 : ℝ) + 1)) : ℝ) : ℂ) * (Real.sqrt 2 : ℂ) =
+      show ((s * Real.sqrt ((2 + 1) / ((1 : ℝ) + 1)) : ℝ) : ℂ) * (Real.sqrt 2 : ℂ) =
         ((s * Real.sqrt 3 : ℝ) : ℂ) by simpa using h2]
 
 theorem spinHalfKernel_isSWKernel (s : ℝ) (hs : s = 1 ∨ s = -1) :
@@ -164,7 +164,9 @@ lemma canonicalSpin1Kernel_eq_generalSWKernel :
     have hc1 : q.coeff 1 = 1 / Real.sqrt 2 := by
       rw [hc0] at hnorm1; norm_num at hnorm1
       have hsq : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by rw [div_pow, one_pow, hrt2_sq]
-      nlinarith [hsq, hrt2_pos, hc1_pos]
+      have hinv_pos : 0 < 1 / Real.sqrt 2 := by positivity
+      have hsq_eq : q.coeff 1 ^ 2 = (1 / Real.sqrt 2) ^ 2 := by nlinarith [hsq, hnorm1]
+      nlinarith [hsq_eq, hinv_pos, hc1_pos]
     rw [hq_form, hc0, hc1, map_zero, add_zero]
   have hp2 : discPoly 2 2 = Polynomial.C (Real.sqrt 6 / 2) * Polynomial.X ^ 2 -
       Polynomial.C (Real.sqrt 6 / 3) := by
@@ -215,7 +217,7 @@ lemma canonicalSpin1Kernel_eq_generalSWKernel :
     rw [show -(2 / 3 : ℝ) * (Real.sqrt 6 / 2) = -(Real.sqrt 6 / 3) by ring, map_neg, ← sub_eq_add_neg]
   funext n
   unfold canonicalSpin1Kernel generalSWKernel
-  rw [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, Fin.succ_zero_eq_one, Fin.succ_one_eq_two]
+  rw [Fin.sum_univ_three]
   simp only [ε, Fin.val_zero, Fin.val_one, Fin.val_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val, hp0, hp1, hp2, evalRealPolyOp, Polynomial.map_sub, Polynomial.map_mul,
     Polynomial.map_pow, Polynomial.map_C, Polynomial.map_X, map_sub, map_mul, map_pow,
@@ -264,7 +266,10 @@ lemma canonicalSpin1Kernel_eq_generalSWKernel :
   ext r c
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Complex.real_smul,
     mul_one, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, one_mul]
-  rw [h1, h2, h3a, h3b]
+  rw [show (Real.sqrt ((2 * (0 : ℝ) + 1) / (2 + 1)) : ℂ) * ((1 / Real.sqrt 3 : ℝ) : ℂ) = (1 / 3 : ℂ) by simpa using h1,
+      show (Real.sqrt ((2 + 1) / (2 + 1)) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) = ((1 / Real.sqrt 2 : ℝ) : ℂ) by simpa using h2,
+      show (Real.sqrt ((2 * 2 + 1) / (2 + 1)) : ℂ) * ((Real.sqrt 6 / 2 : ℝ) : ℂ) = ((Real.sqrt 10 / 2 : ℝ) : ℂ) by simpa using h3a,
+      show (Real.sqrt ((2 * 2 + 1) / (2 + 1)) : ℂ) * ((Real.sqrt 6 / 3 : ℝ) : ℂ) = ((Real.sqrt 10 / 3 : ℝ) : ℂ) by simpa using h3b]
   push_cast; ring
 
 theorem canonicalSpin1Kernel_isSWKernel :

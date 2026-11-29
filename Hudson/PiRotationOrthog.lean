@@ -243,7 +243,7 @@ lemma orbLp_top_pow (j : ℕ) : orbLp ((X 0 + C Complex.I * X 1) ^ j) = 0 := by
       · have h1 : m - 1 + 1 = m := Nat.sub_add_cancel (Nat.pos_of_ne_zero hm)
         have hpow : (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ (m - 1) * (X 0 + C Complex.I * X 1) =
             (X 0 + C Complex.I * X 1) ^ m := by rw [← pow_succ, h1]
-        rw [Nat.cast_add, Nat.cast_one, map_add, map_one]
+        rw [Nat.cast_add, Nat.cast_one, MvPolynomial.C_add, MvPolynomial.C_1]
         linear_combination (C (m : ℂ) * pderiv i (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ)) * hpow
   rw [hd 0 j, hd 1 j, hd 2 j]
   split_ifs with hj
@@ -271,7 +271,7 @@ lemma mvLaplacian3_top_pow (j : ℕ) : mvLaplacian3 ((X 0 + C Complex.I * X 1) ^
       · have h1 : m - 1 + 1 = m := Nat.sub_add_cancel (Nat.pos_of_ne_zero hm)
         have hpow : (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ (m - 1) * (X 0 + C Complex.I * X 1) =
             (X 0 + C Complex.I * X 1) ^ m := by rw [← pow_succ, h1]
-        rw [Nat.cast_add, Nat.cast_one, map_add, map_one]
+        rw [Nat.cast_add, Nat.cast_one, MvPolynomial.C_add, MvPolynomial.C_1]
         linear_combination (C (m : ℂ) * pderiv i (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ)) * hpow
   have hlin0 : pderiv 0 (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) = 1 := by
     simp [Derivation.leibniz, pderiv_X_self, pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0)]
@@ -349,7 +349,8 @@ lemma eq_zero_of_orbLz_eigenvalue_gt {j : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
     have hdeg : d 0 + d 1 + d 2 = j := by
       have h := hQ (MvPolynomial.mem_support_iff.mp hd)
       simp only [Finsupp.weight_apply, Finsupp.linearCombination_apply, Pi.one_apply, smul_eq_mul,
-        mul_one, Finsupp.sum_fintype, Fin.sum_univ_three] at h
+        mul_one] at h
+      rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at h
       exact h
     rw [monomial_fin3_eq, map_mul, map_mul, map_mul, map_pow, map_pow, map_pow]
     have h0 : (Φ (X 0)).IsHomogeneous 1 := by
@@ -378,7 +379,8 @@ lemma eq_zero_of_orbLz_eigenvalue_gt {j : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
     simp only [Ψ, MvPolynomial.aeval_X, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     rw [orbLz_C_mul, orbLz_mul, orbLz_mul, orbLz_pow, orbLz_pow, orbLz_pow,
-      orbLz_linear_u, orbLz_linear_v, orbLz_X2, mul_zero, add_zero]
+      orbLz_linear_u, orbLz_linear_v, orbLz_X2]
+    simp only [mul_zero, add_zero]
     have hu : (X 0 + C Complex.I * X 1) ^ (d 0 - 1) * (X 0 + C Complex.I * X 1) =
         if d 0 = 0 then (X 0 + C Complex.I * X 1) else (X 0 + C Complex.I * X 1) ^ d 0 := by
       split_ifs with h0
@@ -433,7 +435,8 @@ lemma eq_zero_of_orbLz_eigenvalue_gt {j : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
         have hdeg : d 0 + d 1 + d 2 = j := by
           have h := hR_hom hne
           simp only [Finsupp.weight_apply, Finsupp.linearCombination_apply, Pi.one_apply, smul_eq_mul,
-            mul_one, Finsupp.sum_fintype, Fin.sum_univ_three] at h
+            mul_one] at h
+          rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at h
           exact h
         have habs : |(d 0 : ℤ) - (d 1 : ℤ)| ≤ (j : ℤ) := by
           rw [abs_le]; constructor <;> omega
@@ -952,7 +955,7 @@ private lemma spinRot_rodrigues_conj (twoJ : ℕ) (b : Sphere2) (θ : ℝ) (a : 
     have hs := HasDerivAt.sum (u := Finset.univ) fun k _ ↦
       (hasDerivAt_spinRot_neg_entry twoJ (rodriguesVec b θ a) t r k).mul_const (U k l)
     refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ by simp [Finset.sum_apply])).congr_deriv ?_
-    simp [Matrix.mul_apply]
+    exact (Matrix.mul_apply _ _ _ _).symm
   have hB_deriv : ∀ (t : ℝ) (l c : Fin (twoJ + 1)),
       HasDerivAt (fun s ↦ B s l c)
         ((spinRot twoJ a t * ((-Complex.I) • spinDotJ twoJ a) * Uᴴ) l c) t := by
@@ -964,7 +967,7 @@ private lemma spinRot_rodrigues_conj (twoJ : ℕ) (b : Sphere2) (θ : ℝ) (a : 
     have hs := HasDerivAt.sum (u := Finset.univ) fun m _ ↦
       (hasDerivAt_spinRot_entry twoJ a t l m).mul_const (Uᴴ m c)
     refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ by simp [Finset.sum_apply])).congr_deriv ?_
-    simp [Matrix.mul_apply]
+    exact (Matrix.mul_apply _ _ _ _).symm
   have hG_deriv : ∀ t : ℝ, ∀ r c : Fin (twoJ + 1), HasDerivAt (fun s ↦ G s r c) 0 t := by
     intro t r c
     have hfn : (fun s : ℝ ↦ G s r c) = fun s ↦ ∑ l : Fin (twoJ + 1), A s r l * B s l c := by
@@ -988,7 +991,7 @@ private lemma spinRot_rodrigues_conj (twoJ : ℕ) (b : Sphere2) (θ : ℝ) (a : 
           _ = U * spinDotJ twoJ a * (Uᴴ * U) := by noncomm_ring
           _ = U * spinDotJ twoJ a := by rw [hU_mul', mul_one]
       dsimp [A, B]
-      simp only [Matrix.mul_smul, Matrix.smul_mul, neg_smul]
+      simp only [Matrix.mul_smul, Matrix.smul_mul, neg_smul, neg_mul, mul_neg, Matrix.neg_mul, Matrix.mul_neg]
       rw [show spinRot twoJ (rodriguesVec b θ a) (-t) * spinDotJ twoJ (rodriguesVec b θ a) * U * (spinRot twoJ a t * Uᴴ) =
           spinRot twoJ (rodriguesVec b θ a) (-t) * (spinDotJ twoJ (rodriguesVec b θ a) * U) * (spinRot twoJ a t * Uᴴ) by
             noncomm_ring,
@@ -1327,7 +1330,8 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         have hconst := intervalIntegral.integral_const (a := (0 : ℝ)) (b := 2 * Real.pi) (hfun αm)
         rw [sub_zero, smul_eq_mul] at hconst
         have hle := intervalIntegral.integral_mono_on (by positivity)
-          (continuous_const.intervalIntegrable _ _) (hfun_cont.intervalIntegrable _ _)
+          (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _)
+          (hfun_cont.intervalIntegrable (μ := MeasureTheory.volume) _ _)
           fun α hα ↦ hαm hα
         rw [hconst, hint_zero] at hle
         have : 0 < 2 * Real.pi * hfun αm := by positivity
@@ -1338,7 +1342,8 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         have hconst := intervalIntegral.integral_const (a := (0 : ℝ)) (b := 2 * Real.pi) (hfun αM)
         rw [sub_zero, smul_eq_mul] at hconst
         have hle := intervalIntegral.integral_mono_on (by positivity)
-          (hfun_cont.intervalIntegrable _ _) (continuous_const.intervalIntegrable _ _)
+          (hfun_cont.intervalIntegrable (μ := MeasureTheory.volume) _ _)
+          (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _)
           fun α hα ↦ hαM hα
         rw [hconst, hint_zero] at hle
         have : 2 * Real.pi * hfun αM < 0 := mul_neg_of_pos_of_neg (by positivity) hM_neg
@@ -1375,11 +1380,11 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
               (∑ c, star (U c k) * ψ c) := by
             refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
             simp only [Finset.sum_mul, Finset.mul_sum]
+            rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
         _ = _ := by
             refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
             simp only [Finset.sum_mul, Finset.mul_sum]
-            rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
     rw [hstep, expectVal_hermitian_eq_re' (hherm (eqAxis α0)) φ]
     change (hfun α0 : ℂ) = 0
