@@ -47,12 +47,13 @@ lemma eq_zero_of_integral_eq_zero_of_continuous_nonneg
   have hg_int : Integrable g μ :=
     hg_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g)
   have hle1 : ∫ q in U, (g p / 2) ∂μ ≤ ∫ q in U, g q ∂μ := by
-    apply setIntegral_mono_on (integrableOn_const (Or.inr hU_ne_top.lt_top)) hg_int.integrableOn hU_meas
+    apply setIntegral_mono_on (integrableOn_const hU_ne_top) hg_int.integrableOn hU_meas
     intro q hq
     exact le_of_lt hq
   have hle2 : ∫ q in U, g q ∂μ ≤ ∫ q, g q ∂μ :=
     setIntegral_le_integral hg_int (Filter.Eventually.of_forall hg_nonneg)
-  rw [setIntegral_const, smul_eq_mul, hint] at hle1
+  rw [setIntegral_const, smul_eq_mul] at hle1
+  rw [hint] at hle2
   have hreal_pos : 0 < μ.real U := ENNReal.toReal_pos hU_pos.ne' hU_ne_top
   have hprod_pos : 0 < μ.real U * (g p / 2) := mul_pos hreal_pos (half_pos hpos)
   linarith
@@ -472,7 +473,7 @@ lemma polar_conservation_law
   have hfac : Complex.exp (Complex.I * (α p : ℂ)) *
       (((L.laplacianR r p - r p * L.gradInner α α p + lam * r p : ℝ) : ℂ) +
         Complex.I * ((r p * L.laplacianR α p + 2 * L.gradInner r α p : ℝ) : ℂ)) = 0 := by
-    push_cast
+    push_cast at he ⊢
     linear_combination he
   have hinner : ((L.laplacianR r p - r p * L.gradInner α α p + lam * r p : ℝ) : ℂ) +
       Complex.I * ((r p * L.laplacianR α p + 2 * L.gradInner r α p : ℝ) : ℂ) = 0 :=
@@ -555,7 +556,9 @@ theorem lemma_3_1_zero_locus_riemannian
   have hf_int_zero : ∫ p, f p ∂L.vol = 0 := (mul_eq_zero.mp hlap_int0).resolve_left hlam_ne
   have hrot : ∀ p, Complex.exp (-Complex.I * (α0 : ℂ)) * f p = (‖f p‖ : ℂ) := by
     intro p
-    rw [hpolar p, hα0 p]
+    have hp := hpolar p
+    rw [hα0 p] at hp
+    conv_lhs => rw [hp]
     calc Complex.exp (-Complex.I * (α0 : ℂ)) * ((‖f p‖ : ℂ) * Complex.exp (Complex.I * (α0 : ℂ)))
         = (‖f p‖ : ℂ) * (Complex.exp (-Complex.I * (α0 : ℂ)) * Complex.exp (Complex.I * (α0 : ℂ))) := by
           ring
