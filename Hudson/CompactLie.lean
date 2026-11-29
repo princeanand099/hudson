@@ -410,8 +410,8 @@ lemma analytic_identity_of_charts
     intro x hx
     let e := K.chart x
     have hx_src : x ∈ e.source := K.mem_chart_source x
-    have he_open_src : IsOpen e.source := OpenPartialHomeomorph.open_source e
-    have he_open_tgt : IsOpen e.target := OpenPartialHomeomorph.open_target e
+    have he_open_src : IsOpen e.source := e.open_source
+    have he_open_tgt : IsOpen e.target := e.open_target
     obtain ⟨y0, hy0_src, hy0_S⟩ := mem_closure_iff.mp hx e.source he_open_src hx_src
     let z0 := e y0
     have hz0_tgt : z0 ∈ e.target := e.map_source hy0_src

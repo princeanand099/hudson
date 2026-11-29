@@ -258,7 +258,7 @@ lemma isTrigPoly_mul {N1 N2 : ℕ} {f g : ℝ → ℂ} (hf : IsTrigPoly N1 f) (h
     rw [← Finset.sum_filter]
     have hfilt : (Finset.Icc (-((N1 + N2 : ℕ) : ℤ)) ((N1 + N2 : ℕ) : ℤ)).filter
         (fun m ↦ m - k ∈ Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)) =
-        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, fun _ _ h ↦ by omega⟩ := by
+        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, fun _ _ h ↦ add_left_cancel h⟩ := by
       ext m
       simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_map, Function.Embedding.coeFn_mk]
       constructor
@@ -320,7 +320,6 @@ lemma isTrigPoly_eval_greatCircle {M : ℕ} (P : MvPolynomial (Fin 3) ℂ)
       congr 1; push_cast; ring
     rw [h1', h2']
     field_simp [Complex.I_ne_zero]
-    rw [Complex.I_sq]
     ring
   have hmon : ∀ (d : Fin 3 →₀ ℕ) (c0 : ℂ), d.sum (fun _ e ↦ e) ≤ M →
       IsTrigPoly M (fun t : ℝ ↦
@@ -378,6 +377,7 @@ lemma isTrigPoly_eq_zero_of_vanish_Ioo {N : ℕ} {q : ℝ → ℂ} (hq : IsTrigP
     rw [hc t, norm_trigToPoly_eval_eq]
   have hR_zero : R = 0 := by
     by_contra hR_ne
+    -- Pick `R.roots.card + 1` distinct points in `(0, min ε 1)`.
     let m : ℕ := R.roots.card + 1
     let δ : ℝ := min ε 1
     have hδ : 0 < δ := lt_min hε zero_lt_one
@@ -458,6 +458,7 @@ lemma isSphericalPoly_eq_zero_of_vanish_open {M : ℕ} {F : Sphere2 → ℂ}
   obtain ⟨n1, hn1⟩ := hU_nonempty
   obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp hU_open n1 hn1
   intro n2
+  -- Find a unit vector `u ⊥ n1` such that `n2` lies on the great circle `cos t • n1 + sin t • u`.
   have hex : ∃ (u : Sphere2) (t2 : ℝ), dot3 n1.1 u.1 = 0 ∧
       n2.1 = Real.cos t2 • n1.1 + Real.sin t2 • u.1 := by
     let c : ℝ := dot3 n2.1 n1.1
@@ -476,7 +477,8 @@ lemma isSphericalPoly_eq_zero_of_vanish_open {M : ℕ} {F : Sphere2 → ℂ}
       simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
       nlinarith
     by_cases hw0 : ‖w‖ = 0
-    · obtain ⟨b, θ, hbz⟩ := exists_rodrigues_ez_eq n1
+    · -- `n2 = ±n1`: pick any unit vector `u ⊥ n1`.
+      obtain ⟨b, θ, hbz⟩ := exists_rodrigues_ez_eq n1
       let u : Sphere2 := ⟨rodriguesVec b θ exS2.1, norm_rodriguesVec b θ exS2⟩
       have hu_orth : dot3 n1.1 u.1 = 0 := by
         rw [← hbz, rodriguesVec_dot3]; unfold dot3 ezS2 exS2 mkVec3; norm_num
@@ -530,6 +532,7 @@ lemma isSphericalPoly_eq_zero_of_vanish_open {M : ℕ} {F : Sphere2 → ℂ}
   let q : ℝ → ℂ := fun t ↦
     MvPolynomial.eval (fun i ↦ ((Real.cos t • n1.1 + Real.sin t • u.1) i : ℂ)) P
   have hq_trig : IsTrigPoly M q := isTrigPoly_eval_greatCircle P hdeg n1.1 u.1
+  -- For `t ∈ (-ε, ε)` small, `γ(t) ∈ U`, so `q t = 0`.
   let ε : ℝ := min (δ / 2) 1
   have hε : 0 < ε := lt_min (half_pos hδ_pos) zero_lt_one
   have hvan_q : ∀ t ∈ Set.Ioo (-ε) ε, q t = 0 := by
@@ -660,9 +663,11 @@ theorem theorem_1_1_spherical_hudson
     ∃ n : Sphere2, wignerPureReal Δ ψ n < 0 := by
   by_contra hno
   push Not at hno
+  -- Step 1: By Proposition 3.3, find `a0 ∈ S²` with `⟨ψ | spinPiRot a0 | ψ⟩ = 0`.
   obtain ⟨a0, ha0⟩ := proposition_3_3_universal_pi_rotation_orthogonality twoJ htwoJ ψ hψ
   let U : SpinOp twoJ := spinPiRot twoJ a0
   let φ : SpinHilbert twoJ := WithLp.toLp 2 (fun r ↦ ∑ c, U r c * ψ c)
+  -- Step 2: `rankOneProj φ = U * rankOneProj ψ * Uᴴ` and `Tr(rankOneProj ψ * rankOneProj φ) = 0`.
   have hPφ_eq : rankOneProj φ = U * rankOneProj ψ * Uᴴ := by
     ext r c
     simp only [rankOneProj, Matrix.of_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, φ]
@@ -684,6 +689,7 @@ theorem theorem_1_1_spherical_hudson
         refine Finset.sum_congr rfl fun c _ ↦ by ring
       rw [heq]; exact ha0
     rw [hinner0, mul_zero]
+  -- Step 3: Covariance relates `W_φ(n)` to `W_ψ(O n)` where `O = rodriguesS2 a0 (-π)`.
   let O : Sphere2 → Sphere2 := rodriguesS2 a0 (-Real.pi)
   have hWφ_eq : ∀ n : Sphere2, wignerFn Δ (rankOneProj φ) n = wignerFn Δ (rankOneProj ψ) (O n) := by
     intro n
@@ -694,10 +700,11 @@ theorem theorem_1_1_spherical_hudson
       spinRot_neg_eq_conjTranspose twoJ a0.1 Real.pi
     rw [hrot_neg, Matrix.conjTranspose_conjTranspose] at hcov
     calc (U * rankOneProj ψ * Uᴴ * Δ n).trace
-        = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by
-          rw [Matrix.mul_assoc, Matrix.trace_mul_comm]
-          simp [Matrix.mul_assoc]
+        = (U * (rankOneProj ψ * (Uᴴ * Δ n))).trace := by simp only [Matrix.mul_assoc]
+      _ = (rankOneProj ψ * (Uᴴ * Δ n) * U).trace := Matrix.trace_mul_comm _ _
+      _ = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by simp only [Matrix.mul_assoc]
       _ = (rankOneProj ψ * Δ (O n)).trace := by rw [hcov]
+  -- Step 4: Traciality gives `∫ W_ψ(n) W_ψ(O n) dμ(n) = 0`.
   have hW_real : ∀ n : Sphere2, wignerFn Δ (rankOneProj ψ) n = (wignerPureReal Δ ψ n : ℂ) := by
     intro n
     rw [wignerFn_rankOneProj_eq_expectVal]
@@ -718,6 +725,7 @@ theorem theorem_1_1_spherical_hudson
     Complex.ofReal_eq_zero.mp htracial
   have hprod0 := eq_zero_of_sphereMuIntegral_eq_zero hcont_prod
     (fun n ↦ mul_nonneg (hno n) (hno (O n))) hint0
+  -- Step 5: Either `W_ψ ≡ 0` or `W_ψ` vanishes on a nonempty open set `O '' {W_ψ ≠ 0}`.
   have hW_all_zero : ∀ n : Sphere2, wignerFn Δ (rankOneProj ψ) n = 0 := by
     by_cases hex : ∃ n0 : Sphere2, wignerPureReal Δ ψ n0 ≠ 0
     · obtain ⟨n0, hn0⟩ := hex
@@ -747,6 +755,7 @@ theorem theorem_1_1_spherical_hudson
       exact isSphericalPoly_eq_zero_of_vanish_open (hΔ.poly_deg (rankOneProj ψ)) hV_open hV_ne hvanV
     · push Not at hex
       intro n; rw [hW_real n, hex n, Complex.ofReal_zero]
+  -- Step 6: Contradiction with `Tr((|ψ⟩⟨ψ|)²) = 1`.
   have htr1 := hΔ.tracial (rankOneProj ψ) (rankOneProj ψ)
   have hzero_int : sphereMuIntegralC twoJ
       (fun n ↦ wignerFn Δ (rankOneProj ψ) n * wignerFn Δ (rankOneProj ψ) n) = 0 := by
