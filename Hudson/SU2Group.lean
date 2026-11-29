@@ -30,6 +30,11 @@ abbrev Vec4 := EuclideanSpace ℝ (Fin 4)
 noncomputable def mkVec4 (a b c d : ℝ) : Vec4 :=
   WithLp.toLp 2 (![a, b, c, d] : Fin 4 → ℝ)
 
+lemma mkVec4_0 (a b c d : ℝ) : mkVec4 a b c d 0 = a := rfl
+lemma mkVec4_1 (a b c d : ℝ) : mkVec4 a b c d 1 = b := rfl
+lemma mkVec4_2 (a b c d : ℝ) : mkVec4 a b c d 2 = c := rfl
+lemma mkVec4_3 (a b c d : ℝ) : mkVec4 a b c d 3 = d := rfl
+
 lemma norm_sq_vec4 (v : Vec4) : ‖v‖ ^ 2 = v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 + v 3 ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
   simp [Fin.sum_univ_four, Real.norm_eq_abs, sq_abs]
@@ -965,17 +970,33 @@ lemma hasDerivAt_su2FundRep_expMap (k : Fin 3) :
       · rfl
       · norm_num
     simpa using h1.ofReal_comp
+  have hsinI : HasDerivAt (fun t : ℝ ↦ (Real.sin (t / 2) : ℂ) * Complex.I) (Complex.I / 2) 0 := by
+    simpa [div_eq_mul_inv, mul_comm] using hsin.mul_const Complex.I
+  have hnsinI : HasDerivAt (fun t : ℝ ↦ -((Real.sin (t / 2) : ℂ) * Complex.I)) (-Complex.I / 2) 0 := by
+    simpa [neg_div] using hsinI.neg
+  have hnsin : HasDerivAt (fun t : ℝ ↦ -(Real.sin (t / 2) : ℂ)) (-1 / 2 : ℂ) 0 := by
+    simpa [neg_div] using hsin.neg
+  have hcos_add_sinI : HasDerivAt (fun t : ℝ ↦ (Real.cos (t / 2) : ℂ) + (Real.sin (t / 2) : ℂ) * Complex.I)
+      (Complex.I / 2) 0 := by
+    simpa using hcos.add hsinI
+  have hcos_sub_sinI : HasDerivAt (fun t : ℝ ↦ (Real.cos (t / 2) : ℂ) - (Real.sin (t / 2) : ℂ) * Complex.I)
+      (-Complex.I / 2) 0 := by
+    simpa [neg_div] using hcos.sub hsinI
   rw [su2Gen_eq_of k]
   refine hasDerivAt_pi.mpr fun r ↦ hasDerivAt_pi.mpr fun c ↦ ?_
   fin_cases k <;> fin_cases r <;> fin_cases c <;>
-  · simp [su2FundRep, su2FundMat, su2ExpMap, mkVec4]
+  · simp only [su2FundRep, su2FundMat, su2ExpMap, mkVec4_0, mkVec4_1, mkVec4_2, mkVec4_3,
+      Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.tail_cons,
+      Fin.zero_eta, Fin.mk_one, Fin.isValue,
+      Complex.ofReal_zero, zero_mul, add_zero, sub_zero, zero_sub, zero_add, neg_zero]
     first
     | exact hcos
-    | (convert (hsin.mul_const Complex.I).neg using 1; ring)
-    | (convert hsin using 1; ring)
-    | (convert hsin.neg using 1; ring)
-    | (convert hcos.add (hsin.mul_const Complex.I) using 1; ring)
-    | (convert hcos.sub (hsin.mul_const Complex.I) using 1; ring)
+    | exact hsin
+    | exact hnsin
+    | exact hsinI
+    | exact hnsinI
+    | exact hcos_add_sinI
+    | exact hcos_sub_sinI
     | exact hasDerivAt_const (0 : ℝ) (0 : ℂ)
 
 /-- Orthogonal `3 × 3` Adjoint matrix `Ad(h) ∈ SO(3)` of `h ∈ SU2`. -/
