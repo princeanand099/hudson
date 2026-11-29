@@ -382,7 +382,7 @@ private lemma integral_inv_sqrt_one_sub_sq (a b : ℝ) (ha : -1 < a) (hab : a �
     (f := Real.arcsin)
     (fun s hs ↦ by
       rw [Set.uIcc_of_le hab] at hs
-      have hd := Real.hasDerivAt_arcsin (by linarith [ha, hs.1]) (by linarith [hb, hs.2])
+      have hd := Real.hasDerivAt_arcsin (x := s) (by linarith [ha, hs.1]) (by linarith [hb, hs.2])
       simpa [one_div] using hd)
     (hcont.intervalIntegrable_of_Icc hab)
 
@@ -549,36 +549,101 @@ private lemma sp_step3
   exact (hγ_deriv u hu).congr_of_eventuallyEq
     (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hu) hα_eq_γ)
 
-set_option maxHeartbeats 1600000 in
+private lemma sp_step4_u_bound
+    (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (m C : ℝ)
+    (hm_pos : 0 < m) (hC_nonneg : 0 ≤ C)
+    (hg_ge : ∀ s ∈ Set.Icc (-1 : ℝ) 1, m ≤ ‖spG P s 0‖)
+    (hC_bound : ∀ s ∈ Set.Icc (-1 : ℝ) 1,
+      ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ ≤ C * Real.sqrt (1 - s ^ 2))
+    (u : ℝ) (hu : u ∈ Set.Ioo (-1 : ℝ) 1) :
+    |∫ s in (0 : ℝ)..u, spAlphaU j P s 0| ≤ (C / m) * (Real.pi / 2) := by
+  have hle_pt : ∀ s ∈ Set.uIoc (0 : ℝ) u,
+      ‖spAlphaU j P s 0‖ ≤ (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by
+    intro s hs
+    have hs_in : s ∈ Set.Ioo (-1 : ℝ) 1 := by
+      rcases le_total 0 u with h0u | hu0
+      · rw [Set.uIoc_of_le h0u] at hs; exact ⟨by linarith [hs.1], lt_of_le_of_lt hs.2 hu.2⟩
+      · rw [Set.uIoc_of_ge hu0] at hs; exact ⟨lt_of_lt_of_le hu.1 hs.1.le, by linarith [hs.2]⟩
+    have h1s_pos : 0 < 1 - s ^ 2 := by nlinarith [hs_in.1, hs_in.2]
+    have hrt_pos : 0 < Real.sqrt (1 - s ^ 2) := Real.sqrt_pos.mpr h1s_pos
+    have hgn : m ≤ ‖spG P s 0‖ := hg_ge s ⟨hs_in.1.le, hs_in.2.le⟩
+    have hmu := hC_bound s ⟨hs_in.1.le, hs_in.2.le⟩
+    have him_le : |spAlphaU j P s 0| ≤ ‖spGu j P s 0 / spG P s 0‖ := Complex.abs_im_le_norm _
+    rw [Real.norm_eq_abs]
+    refine him_le.trans ?_
+    rw [norm_div]
+    dsimp [spGu]
+    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos h1s_pos]
+    have hrt_sq : Real.sqrt (1 - s ^ 2) ^ 2 = 1 - s ^ 2 := Real.sq_sqrt h1s_pos.le
+    have hgu_le : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2) ≤
+        C / Real.sqrt (1 - s ^ 2) := by
+      rw [div_le_div_iff₀ h1s_pos hrt_pos]
+      nlinarith [hmu, hrt_sq]
+    calc (‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2)) / ‖spG P s 0‖
+        ≤ (C / Real.sqrt (1 - s ^ 2)) / m :=
+          div_le_div₀ (by positivity) hgu_le hm_pos hgn
+      _ = (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by ring
+  rcases le_total 0 u with h0u | hu0
+  · have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume 0 u := by
+      have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc 0 u) :=
+        continuousOn_const.mul (continuousOn_const.div
+          (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
+          fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.2])).ne')
+      exact hc.intervalIntegrable_of_Icc h0u
+    have hle := intervalIntegral.norm_integral_le_of_norm_le h0u
+      (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_le h0u])) hint_g
+    rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul,
+      integral_inv_sqrt_one_sub_sq 0 u (by norm_num) h0u hu.2, Real.arcsin_zero, sub_zero] at hle
+    exact hle.trans (mul_le_mul_of_nonneg_left (Real.arcsin_le_pi_div_two u) (by positivity))
+  · have hsymm : |∫ s in (0 : ℝ)..u, spAlphaU j P s 0| = |∫ s in u..0, spAlphaU j P s 0| := by
+      rw [intervalIntegral.integral_symm, abs_neg]
+    rw [hsymm]
+    have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume u 0 := by
+      have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc u 0) :=
+        continuousOn_const.mul (continuousOn_const.div
+          (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
+          fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.1])).ne')
+      exact hc.intervalIntegrable_of_Icc hu0
+    have hle := intervalIntegral.norm_integral_le_of_norm_le hu0
+      (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_ge hu0])) hint_g
+    rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul,
+      integral_inv_sqrt_one_sub_sq u 0 hu.1 hu0 (by norm_num), Real.arcsin_zero, zero_sub] at hle
+    have hneg : -Real.arcsin u ≤ Real.pi / 2 := by linarith [Real.neg_pi_div_two_le_arcsin u]
+    exact hle.trans (mul_le_mul_of_nonneg_left hneg (by positivity))
+
+private lemma sp_step4_phi_bound
+    (P : MvPolynomial (Fin 3) ℂ) (Mφ : ℝ) (hMφ_nn : 0 ≤ Mφ)
+    (hmax : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
+      |spAlphaPhi P u t| ≤ Mφ)
+    (u : ℝ) (hu : u ∈ Set.Ioo (-1 : ℝ) 1) (φ : ℝ) (hφ : φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi)) :
+    |∫ t in (0 : ℝ)..φ, spAlphaPhi P u t| ≤ (2 * Real.pi) * Mφ := by
+  have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := Mφ)
+    (f := fun t ↦ spAlphaPhi P u t) (fun t ht ↦ by
+      rw [Set.uIoc_of_le hφ.1] at ht
+      simpa [Real.norm_eq_abs] using hmax u ⟨hu.1.le, hu.2.le⟩ t ⟨ht.1.le, ht.2.trans hφ.2⟩)
+  rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg hφ.1] at hle
+  nlinarith [hφ.2]
+
 private lemma sp_step4
     (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (hhom : P.IsHomogeneous j)
     (hno : ∀ n0 : Sphere2, MvPolynomial.eval (fun i ↦ (n0.1 i : ℂ)) P ≠ 0) :
     ∃ Mα : ℝ, 0 ≤ Mα ∧ ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
       |spAlpha j P u φ| ≤ Mα := by
-  let g := spG P
-  have hg_ne : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ, g u φ ≠ 0 := by
+  have hg_ne : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ, spG P u φ ≠ 0 := by
     intro u hu φ
     have hclamp : max (-1 : ℝ) (min 1 u) = u := by rw [min_eq_right hu.2, max_eq_right hu.1]
     have hpt : (fun i ↦ ((spherePtS2 u φ).1 i : ℂ)) = spherePtC u φ := by
       ext i; fin_cases i <;> simp [spherePtS2, spherePtVec, spherePtC, mkVec3, hclamp]
     have := hno (spherePtS2 u φ)
     rwa [hpt] at this
-  have hg_cont : Continuous (Function.uncurry g) := continuous_eval_spherePtC P
+  have hg_cont : Continuous (Function.uncurry (spG P)) := continuous_eval_spherePtC P
   obtain ⟨pMin, hpMin_mem, hpMin⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMinOn
     (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
     ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
     hg_cont.norm.continuousOn
-  set m : ℝ := ‖g pMin.1 pMin.2‖
-  have hm_pos : 0 < m := norm_pos_iff.mpr (hg_ne pMin.1 hpMin_mem.1 pMin.2)
-  have hg_ge_m : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), m ≤ ‖g u φ‖ :=
-    fun u hu φ hφ ↦ hpMin ⟨hu, hφ⟩
-  let gu := spGu j P
-  let gφ := spGφ P
-  let αu := spAlphaU j P
-  let αφ := spAlphaPhi P
-  let α := spAlpha j P
-  have hgφ_cont : Continuous (Function.uncurry gφ) := continuous_eval_spherePtC (polyLPhi P)
-  have hαφ_cont : ContinuousOn (Function.uncurry αφ) (Set.Icc (-1 : ℝ) 1 ×ˢ Set.univ) :=
+  have hm_pos : 0 < ‖spG P pMin.1 pMin.2‖ := norm_pos_iff.mpr (hg_ne pMin.1 hpMin_mem.1 pMin.2)
+  have hgφ_cont : Continuous (Function.uncurry (spGφ P)) := continuous_eval_spherePtC (polyLPhi P)
+  have hαφ_cont : ContinuousOn (Function.uncurry (spAlphaPhi P)) (Set.Icc (-1 : ℝ) 1 ×ˢ Set.univ) :=
     Complex.continuous_im.comp_continuousOn
       (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)
   obtain ⟨C, hC_nonneg, hC_bound⟩ := norm_eval_polyMu_le hhom
@@ -586,75 +651,14 @@ private lemma sp_step4
     (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
     ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
     (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩).abs
-  let Mφ : ℝ := |αφ pMaxφ.1 pMaxφ.2|
-  let Mα : ℝ := (C / m) * (Real.pi / 2) + (2 * Real.pi) * Mφ
-  have hMα_nn : 0 ≤ Mα := by
-    have : 0 ≤ Mφ := abs_nonneg _
-    positivity
-  refine ⟨Mα, hMα_nn, fun u hu φ hφ ↦ ?_⟩
-  have h1 : |∫ s in (0 : ℝ)..u, αu s 0| ≤ (C / m) * (Real.pi / 2) := by
-    have hle_pt : ∀ s ∈ Set.uIoc (0 : ℝ) u, ‖αu s 0‖ ≤ (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by
-      intro s hs
-      have hs_in : s ∈ Set.Ioo (-1 : ℝ) 1 := by
-        rcases le_total 0 u with h0u | hu0
-        · rw [Set.uIoc_of_le h0u] at hs; exact ⟨by linarith [hs.1], lt_of_le_of_lt hs.2 hu.2⟩
-        · rw [Set.uIoc_of_ge hu0] at hs; exact ⟨lt_of_lt_of_le hu.1 hs.1.le, by linarith [hs.2]⟩
-      have h1s_pos : 0 < 1 - s ^ 2 := by nlinarith [hs_in.1, hs_in.2]
-      have hrt_pos : 0 < Real.sqrt (1 - s ^ 2) := Real.sqrt_pos.mpr h1s_pos
-      have hgn : m ≤ ‖g s 0‖ := hg_ge_m s ⟨hs_in.1.le, hs_in.2.le⟩ 0 ⟨le_rfl, by positivity⟩
-      have hmu : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ ≤ C * Real.sqrt (1 - s ^ 2) :=
-        hC_bound s ⟨hs_in.1.le, hs_in.2.le⟩ 0
-      have him_le : |αu s 0| ≤ ‖gu s 0 / g s 0‖ := Complex.abs_im_le_norm _
-      rw [Real.norm_eq_abs]
-      refine him_le.trans ?_
-      rw [norm_div]
-      dsimp [gu, spGu]
-      rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos h1s_pos]
-      have hrt_sq : Real.sqrt (1 - s ^ 2) ^ 2 = 1 - s ^ 2 := Real.sq_sqrt h1s_pos.le
-      have hgu_le : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2) ≤
-          C / Real.sqrt (1 - s ^ 2) := by
-        rw [div_le_div_iff₀ h1s_pos hrt_pos]
-        nlinarith [hmu, hrt_sq]
-      calc (‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ / (1 - s ^ 2)) / ‖g s 0‖
-          ≤ (C / Real.sqrt (1 - s ^ 2)) / m :=
-            div_le_div₀ (by positivity) hgu_le hm_pos hgn
-        _ = (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by ring
-    rcases le_total 0 u with h0u | hu0
-    · have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume 0 u := by
-        have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc 0 u) :=
-          continuousOn_const.mul (continuousOn_const.div
-            (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
-            fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.2])).ne')
-        exact hc.intervalIntegrable_of_Icc h0u
-      have hle := intervalIntegral.norm_integral_le_of_norm_le h0u
-        (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_le h0u])) hint_g
-      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul,
-        integral_inv_sqrt_one_sub_sq 0 u (by norm_num) h0u hu.2, Real.arcsin_zero, sub_zero] at hle
-      exact hle.trans (mul_le_mul_of_nonneg_left (Real.arcsin_le_pi_div_two u) (by positivity))
-    · have hsymm : |∫ s in (0 : ℝ)..u, αu s 0| = |∫ s in u..0, αu s 0| := by
-        rw [intervalIntegral.integral_symm, abs_neg]
-      rw [hsymm]
-      have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume u 0 := by
-        have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc u 0) :=
-          continuousOn_const.mul (continuousOn_const.div
-            (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
-            fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2, hu.1])).ne')
-        exact hc.intervalIntegrable_of_Icc hu0
-      have hle := intervalIntegral.norm_integral_le_of_norm_le hu0
-        (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_ge hu0])) hint_g
-      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul,
-        integral_inv_sqrt_one_sub_sq u 0 hu.1 hu0 (by norm_num), Real.arcsin_zero, zero_sub] at hle
-      have hneg : -Real.arcsin u ≤ Real.pi / 2 := by linarith [Real.neg_pi_div_two_le_arcsin u]
-      exact hle.trans (mul_le_mul_of_nonneg_left hneg (by positivity))
-  have h2 : |∫ t in (0 : ℝ)..φ, αφ u t| ≤ (2 * Real.pi) * Mφ := by
-    have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := Mφ)
-      (f := fun t ↦ αφ u t) (fun t ht ↦ by
-        rw [Set.uIoc_of_le hφ.1] at ht
-        simpa [Real.norm_eq_abs] using hpMaxφ ⟨⟨hu.1.le, hu.2.le⟩, ⟨ht.1.le, ht.2.trans hφ.2⟩⟩)
-    rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg hφ.1] at hle
-    have hMφ_nn : 0 ≤ Mφ := abs_nonneg _
-    nlinarith [hφ.2]
-  dsimp [α, spAlpha, Mα]
+  refine ⟨(C / ‖spG P pMin.1 pMin.2‖) * (Real.pi / 2) + (2 * Real.pi) * |spAlphaPhi P pMaxφ.1 pMaxφ.2|,
+    by positivity, fun u hu φ hφ ↦ ?_⟩
+  have h1 := sp_step4_u_bound j P ‖spG P pMin.1 pMin.2‖ C hm_pos hC_nonneg
+    (fun s hs ↦ hpMin ⟨hs, ⟨le_rfl, by positivity⟩⟩)
+    (fun s hs ↦ hC_bound s hs 0) u hu
+  have h2 := sp_step4_phi_bound P |spAlphaPhi P pMaxφ.1 pMaxφ.2| (abs_nonneg _)
+    (fun s hs t ht ↦ hpMaxφ ⟨hs, ht⟩) u hu φ hφ
+  unfold spAlpha
   exact (abs_add_le _ _).trans (add_le_add h1 h2)
 
 lemma sp_step3_4
