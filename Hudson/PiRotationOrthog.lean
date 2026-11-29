@@ -381,12 +381,12 @@ lemma eq_zero_of_orbLz_eigenvalue_gt {j : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
     rw [orbLz_C_mul, orbLz_mul, orbLz_mul, orbLz_pow, orbLz_pow, orbLz_pow,
       orbLz_linear_u, orbLz_linear_v, orbLz_X2]
     simp only [mul_zero, add_zero]
-    have hu : (X 0 + C Complex.I * X 1) ^ (d 0 - 1) * (X 0 + C Complex.I * X 1) =
+    have hu : (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ (d 0 - 1) * (X 0 + C Complex.I * X 1) =
         if d 0 = 0 then (X 0 + C Complex.I * X 1) else (X 0 + C Complex.I * X 1) ^ d 0 := by
       split_ifs with h0
       · rw [h0]; simp
       · rw [← pow_succ, Nat.sub_add_cancel (Nat.pos_of_ne_zero h0)]
-    have hv : (X 0 - C Complex.I * X 1) ^ (d 1 - 1) * (X 0 - C Complex.I * X 1) =
+    have hv : (X 0 - C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ (d 1 - 1) * (X 0 - C Complex.I * X 1) =
         if d 1 = 0 then (X 0 - C Complex.I * X 1) else (X 0 - C Complex.I * X 1) ^ d 1 := by
       split_ifs with h1
       · rw [h1]; simp
@@ -1387,10 +1387,10 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
             refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
             simp only [Finset.sum_mul, Finset.mul_sum]
             rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
         _ = _ := by
             refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
             simp only [Finset.sum_mul, Finset.mul_sum]
+            refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
     rw [hstep, expectVal_hermitian_eq_re' (hherm (eqAxis α0)) φ]
     change (hfun α0 : ℂ) = 0
     rw [hα0, Complex.ofReal_zero]
