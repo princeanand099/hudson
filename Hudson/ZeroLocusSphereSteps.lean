@@ -637,6 +637,17 @@ private lemma sp_step4_u_bound
     have hneg : -Real.arcsin u ≤ Real.pi / 2 := by linarith [Real.neg_pi_div_two_le_arcsin u]
     exact hle.trans (mul_le_mul_of_nonneg_left hneg (by positivity))
 
+private lemma exists_abs_bound_on_rect (f : ℝ × ℝ → ℝ)
+    (hf : ContinuousOn f (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
+      |f (u, t)| ≤ M := by
+  obtain ⟨p, _, hp⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMaxOn
+    (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
+    ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
+    hf.abs
+  exact ⟨|f p|, abs_nonneg _, fun u hu t ht ↦ hp ⟨hu, ht⟩⟩
+
+set_option maxHeartbeats 400000 in
 private lemma sp_step4_phi_bound
     (P : MvPolynomial (Fin 3) ℂ)
     (hno : ∀ n0 : Sphere2, MvPolynomial.eval (fun i ↦ (n0.1 i : ℂ)) P ≠ 0) :
@@ -653,19 +664,11 @@ private lemma sp_step4_phi_bound
     (continuous_eval_spherePtC P).congr fun ⟨_, _⟩ ↦ rfl
   have hgφ_cont : Continuous (fun p : ℝ × ℝ ↦ spGφ P p.1 p.2) :=
     (continuous_eval_spherePtC (polyLPhi P)).congr fun ⟨_, _⟩ ↦ rfl
-  have hαφ_cont : ContinuousOn (fun p : ℝ × ℝ ↦ |spAlphaPhi P p.1 p.2|)
+  have hαφ_cont : ContinuousOn (fun p : ℝ × ℝ ↦ spAlphaPhi P p.1 p.2)
       (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
-    (Complex.continuous_im.comp_continuousOn
-      (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)).abs
-  obtain ⟨pMaxφ, _, hpMaxφ⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMaxOn
-    (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
-    ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
-    hαφ_cont
-  let Mφ : ℝ := |spAlphaPhi P pMaxφ.1 pMaxφ.2|
-  have hMφ_nn : 0 ≤ Mφ := abs_nonneg _
-  have hle_Mφ : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
-      |spAlphaPhi P u t| ≤ Mφ := fun u hu t ht ↦
-    hpMaxφ (show (u, t) ∈ Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi) from ⟨hu, ht⟩)
+    Complex.continuous_im.comp_continuousOn
+      (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)
+  obtain ⟨Mφ, hMφ_nn, hle_Mφ⟩ := exists_abs_bound_on_rect (fun p ↦ spAlphaPhi P p.1 p.2) hαφ_cont
   refine ⟨(2 * Real.pi) * Mφ, by positivity, fun u hu φ hφ ↦ ?_⟩
   have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := Mφ)
     (f := fun t ↦ spAlphaPhi P u t) (fun t ht ↦ by

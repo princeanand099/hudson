@@ -162,9 +162,9 @@ lemma adOp_spinJp_spinJm (twoJ : ℕ) :
     by_cases h0 : r.val = 0 <;> by_cases ht : r.val = twoJ
     · have htwoJ : twoJ = 0 := by omega
       simp [h0, htwoJ]
-    · simp only [h0, ht, ↓reduceIte, Nat.cast_zero]; push_cast; ring
-    · simp only [h0, ht, ↓reduceIte]; push_cast; ring
-    · simp only [h0, ht, ↓reduceIte]; push_cast; ring
+    · rw [if_pos h0, if_neg ht, h0]; push_cast; ring
+    · rw [if_neg h0, if_pos ht, ht]; push_cast; ring
+    · rw [if_neg h0, if_neg ht]; push_cast; ring
   · simp [hrc]
 
 lemma ad_Jm_ad_Jp {twoJ : ℕ} (A : SpinOp twoJ) :
