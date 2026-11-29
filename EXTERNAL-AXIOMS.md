@@ -1,13 +1,26 @@
 # External Axioms
 
-Every locked theorem in `comparator/Solution.lean` depends strictly on Lean's three standard logical axioms:
+The `Hudson` library introduces no custom axioms. Every theorem in `comparator/Solution.lean` depends only on the three standard axioms of Lean 4's logic:
 
 - `propext`
 - `Classical.choice`
 - `Quot.sound`
 
-Zero custom `axiom` declarations, zero `sorry` / `sorryAx`, and zero compiler-trust axioms (`Lean.ofReduceBool`, `Lean.ofReduceNat`, `Lean.trustCompiler`) are used anywhere in the repository.
+Verify locally with:
 
-## Abstract Interface Hypotheses
+```bash
+lake env lean Hudson/AuditAxioms.lean
+lake comparator
+```
 
-For the general Riemannian and compact Lie group results (Lemma 3.1 general form, Lemma 7.1, Theorem 1.4(a), Theorem 1.4(b)), standard Riemannian calculus and compact Lie structure properties are packaged as explicit structure hypotheses in the locked `comparator/ChallengeDefs.lean` (`ClosedRiemannianLaplacian`, `SemisimpleCoverData`, `GeneralSWKernel`) rather than as global axioms. Every concrete spherical result on `S²` (Proposition 2.2, Lemma 3.1 on `S²`, Lemma 3.2, Proposition 3.3, Theorem 1.1, Example 4.1, Lemma 5.1, Lemma 5.2, Theorem 1.2, Corollary 5.3, Lemma 6.1, Lemma 6.2, Theorem 1.3) is proved unconditionally from Lean core and Mathlib alone.
+## Abstract Geometric Interfaces and Non-Vacuity
+
+All 13 concrete spherical theorems (Theorems 1.1, 1.2, 1.3, Corollary 5.3, Proposition 2.2, Lemma 3.1 on $S^2$, Lemma 3.2, Proposition 3.3, Example 4.1, Lemmas 5.1--5.2, and Lemmas 6.1--6.2) are formalized unconditionally directly on `Sphere2` and `SpinHilbert twoJ`.
+
+The four abstract differential-geometric and Lie-theoretic theorems (`lemma_3_1_zero_locus_riemannian`, `lemma_7_1_casimir_eigenfunction`, `theorem_1_4_universal_compact_hudson_a`, `theorem_1_4_universal_compact_hudson_b`) are parameterized over three primitive structures in `comparator/ChallengeDefs.lean`:
+
+- `ClosedRiemannianLaplacian M`: primitive differential-operator calculus (`laplacianR`, `gradInner`, polar Laplacian rule, and Green's divergence identity) on a closed, connected, simply connected topological measure space.
+- `SemisimpleCoverData G Gss d π`: compact semisimple universal cover $p : G_{\mathrm{ss}} \to [G, G] \subset G$ with decomposition $G = Z(G)_0 \cdot [G, G]$, exponential map, and $\mathrm{Ad}$-invariant basis (from which irreducibility and nontriviality of $\tilde{\pi}$, skew-Hermiticity of generators, and Casimir commutation are proved inside `Hudson/CompactLie.lean`).
+- `GeneralSWKernel G M d π`: $G$-covariant self-dual Stratonovich--Weyl kernel with a real-analytic chart atlas on $M$ (from which the real-analytic identity theorem is proved inside `Hudson/CompactLie.lean`).
+
+Non-vacuity of all three structures and all four abstract theorems is formally witnessed in `Hudson/SU2Group.lean`, `Hudson/SU2Laplacian.lean`, `Hudson/SU2SphereSW.lean`, and `Hudson/SanityChecks.lean` for $G = G_{\mathrm{ss}} = \mathrm{SU}(2)$, $M = S^2$, and the fundamental representation `su2FundRep` ($d = 2$).

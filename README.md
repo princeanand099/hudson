@@ -1,27 +1,73 @@
-# Hudson's Theorem on Compact Phase Spaces (Lean 4)
+# Hudson's Theorem on Compact Phase Spaces
 
-Formalization of *Hudson's Theorem on Compact Phase Spaces* (Prince Anand, November 2026) in Lean 4 (`v4.35.0`) and Mathlib (`v4.35.0`).
+Prince Anand · November 2026
 
-## Scope
+We prove that no pure spin-$j$ state ($j \in \tfrac{1}{2}\mathbb{N}$) has a nonnegative spherical Wigner function under any $\mathrm{SU}(2)$-covariant self-dual Stratonovich--Weyl kernel. Combining a zero-locus lemma for complex Laplace--Beltrami eigenfunctions on closed simply connected Riemannian manifolds with an equatorial $\pi$-rotation averaging identity, we obtain universal $\pi$-rotation orthogonality in $\mathrm{SU}(2)$, quantitative integrated and pointwise lower bounds on spherical Wigner negativity via Mahler's product inequality and a spherical Nikolskii inequality, a mixed-state purity threshold, unique spin-coherent-state minimality for $j = 1$, and a general Hudson theorem for all compact connected Lie groups.
 
-All 17 locked declarations in `comparator/Challenge.lean` (verified 1-to-1 by `lake comparator` against `comparator/Solution.lean` and `comparator.json`):
+## Manuscript
 
-1. **Proposition 2.2 & Remark p. 7** (`proposition_2_2_sw_kernel_exists`, `spherical_sw_kernel_exhaustive`): injective and exhaustive family of `2^{2j}` `SU(2)`-covariant self-dual Stratonovich–Weyl kernels for every `2j > 0`, plus explicit `spinHalfKernel (±1)` and `canonicalSpin1Kernel`.
-2. **Lemma 3.1** (`lemma_3_1_zero_locus_riemannian`, `lemma_3_1_zero_locus_sphere`): zero-locus theorem for complex Laplace–Beltrami eigenfunctions on closed, connected, simply connected Riemannian manifolds (deriving Eq. 3.1 and `∫_M r² |∇_M α|² = 0` from primitive differential operators), plus its concrete specialization to homogeneous harmonic polynomials on `S²`.
-3. **Lemma 3.2 & Proposition 3.3** (`lemma_3_2_equatorial_pi_rotation_average`, `proposition_3_3_universal_pi_rotation_orthogonality`): equatorial π-rotation averaging identity and universal π-rotation orthogonality in `SU(2)`.
-4. **Theorem 1.1 & Example 4.1** (`theorem_1_1_spherical_hudson`, `example_4_1_qubit_wigner_negativity`, `example_4_1_spin1_coherent_minimum`): spherical Hudson theorem (`min_{n ∈ S²} W_ψ(n) < 0` for all pure states), exact qubit negativity `(2 - √3) / (2 √3)`, and spin-1 coherent-state global minimum `(10 - 4√10)/30 < 0` at `u = -1/√5`.
-5. **Lemmas 5.1–5.2, Theorem 1.2 & Corollary 5.3** (`lemma_5_1_mahler_product_inequality`, `lemma_5_2_spherical_nikolskii_inequality`, `theorem_1_2_quantitative_wigner_negativity`, `corollary_5_3_mixed_state_purity_threshold`): Mahler product inequality, spherical Nikolskii inequality, quantitative integrated and pointwise negativity lower bounds, and mixed-state purity thresholds.
-6. **Lemmas 6.1–6.2 & Theorem 1.3** (`lemma_6_1_spin1_normal_form`, `lemma_6_2_azimuthal_functional`, `theorem_1_3_spin1_coherent_minimality`): spin-1 Cartesian normal form, azimuthal negativity functional bounds, and spin-1 coherent-state minimality `(2/5)((4 - √10)/3)^{3/2}` with equality iff coherent.
-7. **Lemma 7.1 & Theorem 1.4(a)–(b)** (`lemma_7_1_casimir_eigenfunction`, `theorem_1_4_universal_compact_hudson_a`, `theorem_1_4_universal_compact_hudson_b`): Casimir eigenfunction positivity on semisimple universal covers (deriving `piTilde_irred`, `piTilde_nontrivial`, skew-Hermiticity, and Casimir commutation from primitive representation data), real-analytic chart identity theorem, universal orthogonality in `[G, G]`, and universal Hudson theorem on compact connected homogeneous phase spaces.
-8. **Concrete Non-Vacuity Witnesses** (`Hudson/SU2Group.lean`, `Hudson/SU2Laplacian.lean`, `Hudson/SU2SphereSW.lean`, `Hudson/SanityChecks.lean`): concrete instances of `ClosedRiemannianLaplacian SU2`, `SemisimpleCoverData SU2 SU2 2 su2FundRep`, and `GeneralSWKernel SU2 Sphere2 2 su2FundRep`, applying all 4 abstract theorems end-to-end.
+- **PDF**: [`SphericalHudsonTheorem.pdf`](SphericalHudsonTheorem.pdf)
+- **LaTeX source**: [`SphericalHudsonTheorem.tex`](SphericalHudsonTheorem.tex)
+
+## Lean formalization
+
+The repository formalizes the results of the manuscript in Lean 4 (`v4.35.0`, pinned in `lean-toolchain`), with Mathlib4 and `leanprover/comparator` pinned in `lakefile.toml`.
+
+| Manuscript Result | Lean Declaration | Module |
+|---|---|---|
+| Proposition 2.2 (Family of $2^{2j}$ self-dual kernels) | `HudsonChallenge.proposition_2_2_sw_kernel_exists` | `Hudson/KernelsProp22.lean` |
+| Remark p. 7 (Exhaustiveness of the $2^{2j}$ kernels) | `Hudson.spherical_sw_kernel_exhaustive` | `Hudson/KernelsExhaustive.lean` |
+| Lemma 3.1 (Zero-locus lemma, Riemannian manifolds) | `HudsonChallenge.lemma_3_1_zero_locus_riemannian` | `Hudson/ZeroLocus.lean` |
+| Lemma 3.1 (Zero-locus lemma, homogeneous harmonics on $S^2$) | `HudsonChallenge.lemma_3_1_zero_locus_sphere` | `Hudson/ZeroLocusSphere.lean` |
+| Lemma 3.2 (Equatorial $\pi$-rotation averaging identity) | `HudsonChallenge.lemma_3_2_equatorial_pi_rotation_average` | `Hudson/PiRotation.lean` |
+| Proposition 3.3 (Universal $\pi$-rotation orthogonality) | `HudsonChallenge.proposition_3_3_universal_pi_rotation_orthogonality` | `Hudson/PiRotationOrthog.lean` |
+| Theorem 1.1 (Spherical Hudson theorem) | `HudsonChallenge.theorem_1_1_spherical_hudson` | `Hudson/SphericalHudson.lean` |
+| Example 4.1 (Qubit Wigner negativity) | `HudsonChallenge.example_4_1_qubit_wigner_negativity` | `Hudson/Kernels.lean` |
+| Example 4.1 (Spin-1 coherent minimum) | `Hudson.example_4_1_spin1_coherent_minimum` | `Hudson/Example41Spin1.lean` |
+| Lemma 5.1 (Mahler product inequality) | `HudsonChallenge.lemma_5_1_mahler_product_inequality` | `Hudson/HarmonicBounds.lean` |
+| Lemma 5.2 (Spherical Nikolskii $L^\infty$--$L^1$ inequality) | `HudsonChallenge.lemma_5_2_spherical_nikolskii_inequality` | `Hudson/SphericalNikolskii.lean` |
+| Theorem 1.2 (Quantitative Wigner negativity bounds) | `HudsonChallenge.theorem_1_2_quantitative_wigner_negativity` | `Hudson/Quantitative.lean` |
+| Corollary 5.3 (Mixed-state purity threshold) | `HudsonChallenge.corollary_5_3_mixed_state_purity_threshold` | `Hudson/Quantitative.lean` |
+| Lemma 6.1 (Spin-1 normal form and Wigner function) | `HudsonChallenge.lemma_6_1_spin1_normal_form` | `Hudson/Spin1NormalForm.lean` |
+| Lemma 6.2 (Azimuthal negativity functional $\Phi$) | `HudsonChallenge.lemma_6_2_azimuthal_functional` | `Hudson/Spin1Minimality.lean` |
+| Theorem 1.3 (Spin-1 coherent-state minimality) | `HudsonChallenge.theorem_1_3_spin1_coherent_minimality` | `Hudson/Spin1Theorem.lean` |
+| Lemma 7.1 (Casimir eigenfunction on semisimple cover) | `HudsonChallenge.lemma_7_1_casimir_eigenfunction` | `Hudson/CompactLie.lean` |
+| Theorem 1.4(a) (Orthogonalizing element in $[G,G]$) | `HudsonChallenge.theorem_1_4_universal_compact_hudson_a` | `Hudson/CompactLie.lean` |
+| Theorem 1.4(b) (Universal compact-phase-space Hudson theorem) | `HudsonChallenge.theorem_1_4_universal_compact_hudson_b` | `Hudson/CompactLie.lean` |
+
+## Setup
+
+```bash
+git clone https://github.com/princeanand099/hudson.git
+cd hudson
+lake exe cache get
+lake build Hudson Solution
+```
 
 ## Verification
 
 ```bash
-lake exe cache get
-lake build Hudson Solution
 lake env lean Hudson/AuditAxioms.lean
 lake comparator
 ```
 
-Or run `./scripts/verify.sh`. All 17 locked declarations depend strictly on `[propext, Classical.choice, Quot.sound]` with zero `sorry`s and zero custom axioms.
+Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 17 locked declarations and confirms they depend only on the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The `lake comparator` check verifies that the 17 standalone theorem statements in `comparator/Challenge.lean` are proved by `comparator/Solution.lean` against the locked definitions in `comparator/ChallengeDefs.lean`.
+
+## Repository Documentation
+
+- [`PROOF-PATH.md`](PROOF-PATH.md): End-to-end dependency structure of the formalization.
+- [`PROGRESS.md`](PROGRESS.md): Inventory of all 30 library modules under `Hudson/`.
+- [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md): Axiom audit and summary of abstract geometric interfaces and concrete $\mathrm{SU}(2)$/$S^2$ instantiations.
+- [`ATTRIBUTION.md`](ATTRIBUTION.md) and [`CITATION.cff`](CITATION.cff): Authorship and citation metadata.
+
+## Citation
+
+```bibtex
+@misc{Anand2026Hudson,
+  author = {Anand, Prince},
+  title  = {Hudson's Theorem on Compact Phase Spaces},
+  year   = {2026},
+  month  = nov,
+  url    = {https://github.com/princeanand099/hudson}
+}
+```
