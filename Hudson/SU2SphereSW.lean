@@ -682,9 +682,10 @@ lemma analyticOnNhd_sqrt_disk :
     have h1 : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ y 1) y0 :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y0
     exact (analyticAt_const.sub (h0.pow 2)).sub (h1.pow 2)
+  have hlog_at : AnalyticAt ℝ Real.log (p y0) := by
+    simpa using (analyticAt_id (𝕜 := ℝ) (x := p y0)).log hp_pos
   have hlog_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.log (p y)) y0 :=
-    AnalyticAt.comp (f := Real.log) (g := p) (x := y0)
-      (analyticAt_id.log (x := p y0) hp_pos) hp_ana
+    hlog_at.comp hp_ana
   have hexp_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.exp ((1 / 2 : ℝ) * Real.log (p y))) y0 :=
     (analyticAt_const.mul hlog_ana).rexp
   have hsqrt_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.sqrt (p y)) y0 := by
@@ -696,8 +697,9 @@ lemma analyticOnNhd_sqrt_disk :
     have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
     have hpy : 0 < p y := by dsimp [p]; linarith
     rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hpy, mul_comm]
-  exact AnalyticAt.comp (f := Complex.ofRealCLM) (g := fun y : Fin 2 → ℝ ↦ Real.sqrt (p y))
-    (x := y0) (Complex.ofRealCLM.analyticAt (Real.sqrt (p y0))) hsqrt_ana
+  have hofReal_at : AnalyticAt ℝ (fun t : ℝ ↦ (t : ℂ)) (Real.sqrt (p y0)) :=
+    Complex.ofRealCLM.analyticAt (Real.sqrt (p y0))
+  exact hofReal_at.comp hsqrt_ana
 
 lemma spinHalfKernel_analytic_in_chart (n0 : Sphere2) (r c : Fin 2) :
     AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ spinHalfKernel 1 ((sphereHemiChart n0).symm y) r c)

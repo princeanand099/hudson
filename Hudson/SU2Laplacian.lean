@@ -696,8 +696,9 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
           have h1 : 1 + t ^ 2 = (‖z‖ / z.re) ^ 2 := by
             have hnsq : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
               rw [Complex.sq_norm, Complex.normSq_apply]; ring
-            rw [div_pow, hnsq]
-            dsimp [t]; field_simp [hz_re_pos.ne']
+            dsimp [t]
+            rw [div_pow, div_pow, hnsq]
+            field_simp [hz_re_pos.ne']
           rw [h1, Real.sqrt_sq (div_nonneg (norm_nonneg z) hz_re_pos.le)]
         apply Complex.ext
         · rw [mul_comm Complex.I, Complex.exp_mul_I]
@@ -1004,12 +1005,14 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
     · refine Finset.sum_eq_zero fun k _ ↦ ?_
       have hprod_smooth : ContDiffOn ℝ 1 (su2ExtR (fun q ↦ w q * su2DerivR k α q)) {x : Vec4 | x ≠ 0} := by
         refine ((hw.of_le (by norm_num)).mul (contDiffOn_su2ExtR_su2DerivR hα k)).congr fun x hx ↦ ?_
-        simp [su2ExtR, hx]
+        have hx' : x ≠ 0 := hx
+        simp [su2ExtR, hx']
       exact integral_su2DerivR_eq_zero hprod_smooth k
     · intro k _
       have hprod_smooth : ContDiffOn ℝ 1 (su2ExtR (fun q ↦ w q * su2DerivR k α q)) {x : Vec4 | x ≠ 0} := by
         refine ((hw.of_le (by norm_num)).mul (contDiffOn_su2ExtR_su2DerivR hα k)).congr fun x hx ↦ ?_
-        simp [su2ExtR, hx]
+        have hx' : x ≠ 0 := hx
+        simp [su2ExtR, hx']
       exact (continuous_su2DerivR hprod_smooth k).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
   const_of_gradNormSq_zero hα hgrad := su2_const_of_gradNormSq_zero hα hgrad
