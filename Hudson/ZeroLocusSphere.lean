@@ -118,12 +118,9 @@ private lemma sp_step5a_derivs
             starRingEnd ℂ (g u φ)).im / (1 - u ^ 2))) φ := by
     intro u hu φ
     have hd_αφ : HasDerivAt (fun t ↦ α u t) (αφ u φ) φ := by
-      have hc : Continuous (fun t ↦ spAlphaPhi P u t) := by
-        unfold spAlphaPhi
-        exact Complex.continuous_im.comp (Continuous.div
-          ((continuous_eval_spherePtC (polyLPhi P)).comp ((continuous_const (y := u)).prodMk continuous_id))
-          ((continuous_eval_spherePtC P).comp ((continuous_const (y := u)).prodMk continuous_id))
-          (fun t ↦ hg_ne u ⟨hu.1.le, hu.2.le⟩ t))
+      have hc : Continuous (fun t ↦ spAlphaPhi P u t) :=
+        continuousOn_univ.mp (hαφ_cont.comp ((continuous_const (y := u)).prodMk continuous_id).continuousOn
+          (fun _ _ ↦ ⟨⟨hu.1.le, hu.2.le⟩, trivial⟩))
       have hd := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ)
         (hc.stronglyMeasurableAtFilter MeasureTheory.volume (nhds φ)) hc.continuousAt
       simpa only [α, spAlpha] using hd.const_add (∫ s in (0 : ℝ)..u, spAlphaU j P s 0)
