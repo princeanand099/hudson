@@ -18,7 +18,7 @@ This module constructs the concrete Lie group `SU2` as unit quaternions in `ℝ�
    `su2Gen k = -i J_k`, and orthogonal Adjoint matrices `su2AdMat : SU2 → SO(3)`.
 -/
 
-open scoped Matrix ComplexConjugate BigOperators unitInterval
+open scoped Matrix ComplexConjugate BigOperators unitInterval commutatorElement
 open MeasureTheory
 
 namespace Hudson
@@ -81,15 +81,21 @@ noncomputable instance : Group SU2 where
     nlinarith [norm_nonneg (mkVec4 1 0 0 0)]⟩
   inv p := ⟨qconjVec p.1, by rw [norm_qconjVec, p.2]⟩
   mul_assoc p q r := by
-    apply Subtype.ext; ext i; fin_cases i <;>
+    apply Subtype.ext; ext i
+    change (qmulVec (qmulVec p.1 q.1) r.1) i = (qmulVec p.1 (qmulVec q.1 r.1)) i
+    fin_cases i <;>
       simp only [qmulVec, mkVec4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
       ring
   one_mul p := by
-    apply Subtype.ext; ext i; fin_cases i <;>
+    apply Subtype.ext; ext i
+    change (qmulVec (mkVec4 1 0 0 0) p.1) i = p.1 i
+    fin_cases i <;>
       simp only [qmulVec, mkVec4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
       ring
   mul_one p := by
-    apply Subtype.ext; ext i; fin_cases i <;>
+    apply Subtype.ext; ext i
+    change (qmulVec p.1 (mkVec4 1 0 0 0)) i = p.1 i
+    fin_cases i <;>
       simp only [qmulVec, mkVec4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
       ring
   inv_mul_cancel p := by
@@ -136,15 +142,16 @@ lemma convex_comb_ne_zero_of_dist_lt_two {p q : SU2} (hdist : ‖p.1 - q.1‖ < 
   norm_num at hdist
 
 instance : LocallyPathConnectedSpace SU2 := by
-  rw [locallyPathConnectedSpace_iff_open_pathConnected_basis]
-  intro p U hU
-  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.mem_nhds_iff.mp hU
-  let r' : ℝ := min r 1
-  have hr'_pos : 0 < r' := lt_min hr_pos zero_lt_one
-  refine ⟨Metric.ball p r', ⟨Metric.isOpen_ball, Metric.mem_ball_self hr'_pos, ?_⟩,
-    (Metric.ball_subset_ball (min_le_left r 1)).trans hr_sub⟩
-  intro q hq q' hq'
-  have hball_path : ∀ x ∈ Metric.ball p r', JoinedIn (Metric.ball p r') p x := by
+  refine ⟨fun p ↦ ?_⟩
+  rw [Filter.hasBasis_iff]
+  intro U
+  constructor
+  · intro hU
+    obtain ⟨r, hr_pos, hr_sub⟩ := Metric.mem_nhds_iff.mp hU
+    let r' : ℝ := min r 1
+    have hr'_pos : 0 < r' := lt_min hr_pos zero_lt_one
+    refine ⟨Metric.ball p r', ⟨Metric.ball_mem_nhds p hr'_pos, ⟨p, Metric.mem_ball_self hr'_pos, ?_⟩⟩,
+      (Metric.ball_subset_ball (min_le_left r 1)).trans hr_sub⟩
     intro x hx
     have hdist_lt1 : ‖p.1 - x.1‖ < 1 := by
       rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, norm_sub_rev] at hx
@@ -207,7 +214,8 @@ instance : LocallyPathConnectedSpace SU2 := by
     have hdist_le : ‖(γ t).1 - p.1‖ ≤ ‖x.1 - p.1‖ := by
       nlinarith [norm_nonneg ((γ t).1 - p.1), norm_nonneg (x.1 - p.1)]
     exact lt_of_le_of_lt hdist_le hinner
-  exact (hball_path q hq).symm.trans (hball_path q' hq')
+  · rintro ⟨s, ⟨hs, _⟩, hsub⟩
+    exact Filter.mem_of_superset hs hsub
 
 /-- Stereographic projection from `q0 ∈ S³` onto `q0⊥ ⊂ ℝ⁴`. -/
 noncomputable def stereoVec4 (q0 : SU2) (x : Vec4) : Vec4 :=
@@ -257,10 +265,12 @@ lemma stereoInvVec4_stereoVec4 {q0 x : SU2} (hne : x ≠ q0) :
       simp only [conj_trivial, c]
       ring
     rw [hsub_sq]
+    change (1 / (1 - c)) ^ 2 * (1 - c ^ 2) = (1 + c) / (1 - c)
     field_simp [h1mc.ne']
     ring
-  unfold stereoInvVec4 stereoVec4
+  unfold stereoInvVec4
   rw [hw_sq]
+  unfold stereoVec4
   have hdenom : (1 + c) / (1 - c) + 1 = 2 / (1 - c) := by field_simp [h1mc.ne']; ring
   have hnum : (1 + c) / (1 - c) - 1 = 2 * c / (1 - c) := by field_simp [h1mc.ne']; ring
   rw [hdenom, hnum]
@@ -299,9 +309,10 @@ lemma loop_homotopic_refl_of_avoids {p0 q0 : SU2} (γ : Path p0 p0)
       refine Continuous.subtype_mk ?_ _
       unfold stereoInvVec4
       have hnorm : Continuous (fun q : I × I ↦ ‖w q‖ ^ 2) := hw_cont.norm.pow 2
+      have h2 : Continuous (fun q : I × I ↦ (2 : ℝ) • w q + (‖w q‖ ^ 2 - 1) • q0.1) :=
+        (continuous_const.smul hw_cont).add ((hnorm.sub continuous_const).smul continuous_const)
       exact (continuous_const.div (hnorm.add continuous_const)
-        (fun q ↦ (by positivity : (0 : ℝ) < ‖w q‖ ^ 2 + 1).ne')).smul
-        ((continuous_const.smul hw_cont).add ((hnorm.sub continuous_const).smul continuous_const))
+        (fun q ↦ (by positivity : (0 : ℝ) < ‖w q‖ ^ 2 + 1).ne')).smul h2
     map_zero_left := fun t ↦ by
       apply Subtype.ext
       change stereoInvVec4 q0 ((1 - (0 : ℝ)) • stereoVec4 q0 (γ t).1 + (0 : ℝ) • stereoVec4 q0 p0.1) = (γ t).1
@@ -337,7 +348,8 @@ instance : PathConnectedSpace SU2 := by
         dsimp [m] at hqm
         split_ifs at hqm with hq0
         · have h0 := congr_arg (fun v : Vec4 ↦ v 0) hqm
-          simp [One.one, mkVec4] at h0; linarith
+          have h1 : (1 : SU2).1 0 = 1 := by change (mkVec4 1 0 0 0) 0 = 1; simp [mkVec4]
+          rw [h1] at h0; linarith
         · have h0 := congr_arg (fun v : Vec4 ↦ v 0) hqm
           simp [mkVec4] at h0; exact hq0 h0
       have hsq : ‖p.1 - m.1‖ ^ 2 < 4 := by
@@ -354,7 +366,8 @@ instance : PathConnectedSpace SU2 := by
         dsimp [m] at heq
         split_ifs at heq with hq0
         · have h0 := congr_arg (fun v : Vec4 ↦ v 0) heq
-          simp [One.one, mkVec4] at h0; linarith
+          have h1 : (1 : SU2).1 0 = 1 := by change (mkVec4 1 0 0 0) 0 = 1; simp [mkVec4]
+          rw [h1] at h0; simp [hq0] at h0
         · have h0 := congr_arg (fun v : Vec4 ↦ v 0) heq
           simp [mkVec4] at h0; exact hq0 (by linarith)
       have hsq : ‖m.1 - q.1‖ ^ 2 < 4 := by
@@ -431,9 +444,9 @@ instance : SimplyConnectedSpace SU2 := by
     let u := (t : ℝ) * (N : ℝ) - (k : ℝ)
     (1 - u) • (γ (pt k)).1 + u • (γ (pt (k + 1))).1
   have hL_cont : Continuous L := by
-    have hpiece : ∀ k : ℕ, k < N →
-        ContinuousOn L (Set.Icc ⟨(k : ℝ) / (N : ℝ), ⟨by positivity, (div_le_one hN').mpr (by exact_mod_cast k.le_of_lt ‹k < N›)⟩⟩
-          ⟨((k + 1 : ℕ) : ℝ) / (N : ℝ), ⟨by positivity, (div_le_one hN').mpr (by exact_mod_cast ‹k < N›)⟩⟩) := by
+    have hpiece : ∀ (k : ℕ) (hk : k < N),
+        ContinuousOn L (Set.Icc ⟨(k : ℝ) / (N : ℝ), ⟨by positivity, (div_le_one hN').mpr (by exact_mod_cast Nat.le_of_lt hk)⟩⟩
+          ⟨((k + 1 : ℕ) : ℝ) / (N : ℝ), ⟨by positivity, (div_le_one hN').mpr (by exact_mod_cast hk)⟩⟩) := by
       intro k hk
       let f_k : I → Vec4 := fun t ↦
         (1 - ((t : ℝ) * (N : ℝ) - (k : ℝ))) • (γ (pt k)).1 +
@@ -450,14 +463,15 @@ instance : SimplyConnectedSpace SU2 := by
         exact (le_div_iff₀ hN').mp this
       by_cases hlt : (t : ℝ) * (N : ℝ) < ((k + 1 : ℕ) : ℝ)
       · have hfl : Nat.floor ((t : ℝ) * (N : ℝ)) = k :=
-          Nat.floor_eq_iff (by positivity) |>.mpr ⟨hlo, by simpa using hlt⟩
+          Nat.floor_eq_iff (mul_nonneg t.2.1 hN'.le) |>.mpr ⟨hlo, by simpa using hlt⟩
         have hmin : min (N - 1) (Nat.floor ((t : ℝ) * (N : ℝ))) = k := by rw [hfl]; omega
         simp only [L, f_k, hmin]
       · have heq : (t : ℝ) * (N : ℝ) = ((k + 1 : ℕ) : ℝ) := le_antisymm hhi (not_lt.mp hlt)
         have hfl : Nat.floor ((t : ℝ) * (N : ℝ)) = k + 1 := by rw [heq, Nat.floor_natCast]
         by_cases hk1 : k + 1 < N
         · have hmin : min (N - 1) (Nat.floor ((t : ℝ) * (N : ℝ))) = k + 1 := by rw [hfl]; omega
-          simp only [L, f_k, hmin, heq, Nat.cast_add, Nat.cast_one]
+          dsimp only [L, f_k]
+          rw [hmin, heq, Nat.cast_add, Nat.cast_one]
           have h1 : (k : ℝ) + 1 - ((k : ℝ) + 1) = 0 := by ring
           have h2 : (k : ℝ) + 1 - (k : ℝ) = 1 := by ring
           rw [h1, h2]; simp
@@ -469,8 +483,8 @@ instance : SimplyConnectedSpace SU2 := by
       induction m with
       | zero =>
         intro _
-        have hsub : {t : I | (t : ℝ) ≤ (0 : ℝ) / (N : ℝ)} = {0} := by
-          ext t; simp only [zero_div, Set.mem_setOf_eq, Set.mem_singleton_iff]
+        have hsub : {t : I | (t : ℝ) ≤ ((0 : ℕ) : ℝ) / (N : ℝ)} = {0} := by
+          ext t; simp only [Nat.cast_zero, zero_div, Set.mem_setOf_eq, Set.mem_singleton_iff]
           exact ⟨fun h ↦ Subtype.ext (le_antisymm h t.2.1), fun h ↦ by rw [h]; rfl⟩
         rw [hsub]; exact continuousOn_singleton L 0
       | succ m ih =>
@@ -495,8 +509,8 @@ instance : SimplyConnectedSpace SU2 := by
     have hall := hind N le_rfl
     have huniv : {t : I | (t : ℝ) ≤ (N : ℝ) / (N : ℝ)} = Set.univ := by
       ext t; simp [div_self hN'.ne', t.2.2]
-    rw [huniv, ← continuous_iff_continuousOn_univ] at hall
-    exact hall
+    rw [huniv] at hall
+    exact continuousOn_univ.mp hall
   have hL_close : ∀ t : I, ‖L t - (γ t).1‖ < 1 := by
     intro t
     set k := min (N - 1) (Nat.floor ((t : ℝ) * (N : ℝ)))
@@ -535,7 +549,8 @@ instance : SimplyConnectedSpace SU2 := by
       have hpt : (pt (k + 1) : ℝ) = ((k + 1 : ℕ) : ℝ) / (N : ℝ) := min_eq_right hk_le
       rw [hpt, abs_lt]
       have hdiff : ((k + 1 : ℕ) : ℝ) / (N : ℝ) - (t : ℝ) = (1 - u) / (N : ℝ) := by
-        dsimp [u]; push_cast; field_simp [hN'.ne']; ring
+        have hu_def : u = (t : ℝ) * (N : ℝ) - (k : ℝ) := rfl
+        rw [hu_def, Nat.cast_add, Nat.cast_one]; field_simp [hN'.ne']; ring
       rw [hdiff]
       constructor
       · have : 0 ≤ (1 - u) / (N : ℝ) := by positivity
@@ -561,22 +576,27 @@ instance : SimplyConnectedSpace SU2 := by
       simp only [smul_sub, sub_smul, one_smul]; abel
     have hnorm_lt : ‖(1 - (s : ℝ)) • (γ t).1 + (s : ℝ) • L t - (γ t).1‖ < 1 := by
       rw [hdiff, norm_smul, Real.norm_of_nonneg s.2.1]
-      nlinarith [hL_close t, s.2.1, s.2.2]
+      have hs1 : (s : ℝ) ≤ 1 := s.2.2
+      have hlt1 : ‖L t - (γ t).1‖ < 1 := hL_close t
+      have hnn : 0 ≤ ‖L t - (γ t).1‖ := norm_nonneg _
+      nlinarith
     rw [h0, zero_sub, norm_neg, (γ t).2] at hnorm_lt
     linarith
   have hL0 : L 0 = p0.1 := by
     dsimp [L]
+    have h0 : min (N - 1) (Nat.floor ((0 : ℝ) * (N : ℝ))) = 0 := by simp
     simp only [Set.Icc.coe_zero, zero_mul, Nat.floor_zero, Nat.min_zero, Nat.cast_zero, sub_self,
       sub_zero, one_smul, zero_smul, add_zero]
     have hpt0 : pt 0 = 0 := by ext; simp [pt]
     rw [hpt0, γ.source]
   have hL1 : L 1 = p0.1 := by
     dsimp [L]
+    have h1 : min (N - 1) (Nat.floor ((1 : ℝ) * (N : ℝ))) = N - 1 := by
+      rw [one_mul, Nat.floor_natCast]; omega
     simp only [Set.Icc.coe_one, one_mul, Nat.floor_natCast]
     have hmin : min (N - 1) N = N - 1 := Nat.min_eq_left (Nat.sub_le N 1)
-    rw [hmin]
     have hu : (N : ℝ) - ((N - 1 : ℕ) : ℝ) = 1 := by rw [Nat.cast_sub hN_pos, Nat.cast_one]; ring
-    rw [hu, sub_self, zero_smul, one_smul, zero_add]
+    rw [hmin, hu, sub_self, zero_smul, one_smul, zero_add]
     have hptN : pt (N - 1 + 1) = 1 := by
       ext; dsimp [pt]; rw [Nat.sub_add_cancel hN_pos, div_self hN'.ne', min_self]; rfl
     rw [hptN, γ.target]
@@ -654,32 +674,41 @@ instance : SimplyConnectedSpace SU2 := by
 
 /-- Fundamental `2 × 2` matrix of a quaternion `q = (q₀, q₁, q₂, q₃)`. -/
 def su2FundMat (q : Vec4) : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![(q 0 : ℂ) + (q 3 : ℂ) * Complex.I, (q 2 : ℂ) - (q 1 : ℂ) * Complex.I],
-    ![-(q 2 : ℂ) - (q 1 : ℂ) * Complex.I, (q 0 : ℂ) - (q 3 : ℂ) * Complex.I]]
+  Matrix.of ![![(q 0 : ℂ) + (q 3 : ℂ) * Complex.I, (q 2 : ℂ) - (q 1 : ℂ) * Complex.I],
+              ![-(q 2 : ℂ) - (q 1 : ℂ) * Complex.I, (q 0 : ℂ) - (q 3 : ℂ) * Complex.I]]
 
 /-- Fundamental `2`-dimensional unitary representation `su2FundRep : SU2 → U(ℂ²)`. -/
 noncomputable def su2FundRep : UnitaryRep SU2 2 where
   toFun q := su2FundMat q.1
   map_one' := by
-    ext r c; fin_cases r <;> fin_cases c <;> simp [su2FundMat, One.one, mkVec4]
+    have h1 : (1 : SU2).1 = mkVec4 1 0 0 0 := rfl
+    rw [h1]
+    ext r c; fin_cases r <;> fin_cases c <;> simp [su2FundMat, mkVec4]
   map_mul' p q := by
+    have hmul : (p * q).1 = qmulVec p.1 q.1 := rfl
+    rw [hmul]
     ext r c; fin_cases r <;> fin_cases c <;>
-      simp only [su2FundMat, HMul.hMul, Mul.mul, qmulVec, mkVec4, Matrix.mul_apply,
+    · simp only [su2FundMat, qmulVec, mkVec4, Matrix.mul_apply, Matrix.of_apply,
         Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        Matrix.tail_cons] <;>
-      push_cast <;> ring_nf <;> simp [Complex.I_sq] <;> ring
+        Matrix.tail_cons, Fin.zero_eta, Fin.mk_one]
+      push_cast
+      ring_nf; simp only [Complex.I_sq]; ring
   unitary' q := by
     have hq : q.1 0 ^ 2 + q.1 1 ^ 2 + q.1 2 ^ 2 + q.1 3 ^ 2 = 1 := by
       have := norm_sq_vec4 q.1; rw [q.2, one_pow] at this; exact this.symm
     have hqC : (q.1 0 : ℂ) ^ 2 + (q.1 1 : ℂ) ^ 2 + (q.1 2 : ℂ) ^ 2 + (q.1 3 : ℂ) ^ 2 = 1 := by
-      exact_mod_cast hq
+      have := congr_arg ((↑) : ℝ → ℂ) hq
+      simpa only [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_one] using this
+    have hI : Complex.I ^ 2 = -1 := Complex.I_sq
     constructor <;>
     · ext r c; fin_cases r <;> fin_cases c <;>
-        simp only [su2FundMat, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-          Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-          Matrix.tail_cons, Complex.star_def, map_add, map_sub, map_neg, map_mul,
-          Complex.conj_ofReal, Complex.conj_I] <;>
-        ring_nf <;> simp only [Complex.I_sq] <;> linear_combination hqC
+      · simp only [su2FundMat, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
+          Matrix.of_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+          Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one, Complex.star_def,
+          map_add, map_sub, map_neg, map_mul, Complex.conj_ofReal, Complex.conj_I]
+        first
+        | linear_combination hqC - ((q.1 3 : ℂ) ^ 2 + (q.1 1 : ℂ) ^ 2) * hI
+        | ring
 
 /-- `su2FundRep` is irreducible on `ℂ²`. -/
 theorem su2FundRep_irred : IsIrreducibleRep su2FundRep := by
@@ -690,7 +719,7 @@ theorem su2FundRep_irred : IsIrreducibleRep su2FundRep := by
     rw [Submodule.eq_top_iff']
     obtain ⟨v, hvS, hv0⟩ : ∃ v ∈ S, v ≠ 0 := by
       by_contra h; push Not at h
-      exact hbot (Submodule.eq_bot_iff.mpr h)
+      exact hbot ((Submodule.eq_bot_iff S).mpr h)
     let qz : SU2 := ⟨mkVec4 0 0 0 1, by
       have hsq : ‖mkVec4 0 0 0 1‖ ^ 2 = 1 := by rw [norm_sq_vec4]; norm_num [mkVec4]
       nlinarith [norm_nonneg (mkVec4 0 0 0 1)]⟩
@@ -848,25 +877,36 @@ theorem su2_mem_commutator (h : SU2) : h ∈ commutator SU2 := by
 
 /-- One-parameter subgroups `exp(t X_k)` of `SU2` for `k = 0, 1, 2`. -/
 noncomputable def su2ExpMap (k : Fin 3) (t : ℝ) : SU2 :=
-  ⟨match k with
-    | ⟨0, _⟩ => mkVec4 (Real.cos (t / 2)) (Real.sin (t / 2)) 0 0
-    | ⟨1, _⟩ => mkVec4 (Real.cos (t / 2)) 0 (Real.sin (t / 2)) 0
-    | ⟨2, _⟩ => mkVec4 (Real.cos (t / 2)) 0 0 (Real.sin (t / 2)), by
-    fin_cases k <;>
-    · have hsq : ‖mkVec4 _ _ _ _‖ ^ 2 = 1 := by
+  match k with
+  | ⟨0, _⟩ => ⟨mkVec4 (Real.cos (t / 2)) (Real.sin (t / 2)) 0 0, by
+      have hsq : ‖mkVec4 (Real.cos (t / 2)) (Real.sin (t / 2)) 0 0‖ ^ 2 = 1 := by
         rw [norm_sq_vec4]; simp only [mkVec4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         linear_combination Real.cos_sq_add_sin_sq (t / 2)
-      nlinarith [norm_nonneg (mkVec4 (Real.cos (t / 2)) _ _ _)]⟩
+      nlinarith [norm_nonneg (mkVec4 (Real.cos (t / 2)) (Real.sin (t / 2)) 0 0)]⟩
+  | ⟨1, _⟩ => ⟨mkVec4 (Real.cos (t / 2)) 0 (Real.sin (t / 2)) 0, by
+      have hsq : ‖mkVec4 (Real.cos (t / 2)) 0 (Real.sin (t / 2)) 0‖ ^ 2 = 1 := by
+        rw [norm_sq_vec4]; simp only [mkVec4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        linear_combination Real.cos_sq_add_sin_sq (t / 2)
+      nlinarith [norm_nonneg (mkVec4 (Real.cos (t / 2)) 0 (Real.sin (t / 2)) 0)]⟩
+  | ⟨2, _⟩ => ⟨mkVec4 (Real.cos (t / 2)) 0 0 (Real.sin (t / 2)), by
+      have hsq : ‖mkVec4 (Real.cos (t / 2)) 0 0 (Real.sin (t / 2))‖ ^ 2 = 1 := by
+        rw [norm_sq_vec4]; simp only [mkVec4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        linear_combination Real.cos_sq_add_sin_sq (t / 2)
+      nlinarith [norm_nonneg (mkVec4 (Real.cos (t / 2)) 0 0 (Real.sin (t / 2)))]⟩
 
 lemma su2ExpMap_zero (k : Fin 3) : su2ExpMap k 0 = 1 := by
-  fin_cases k <;> (apply Subtype.ext; ext i; fin_cases i <;> simp [su2ExpMap, One.one, mkVec4])
+  have h1 : (1 : SU2).1 = mkVec4 1 0 0 0 := rfl
+  fin_cases k <;> (apply Subtype.ext; rw [h1]; ext i; fin_cases i <;> simp [su2ExpMap, mkVec4])
 
 lemma su2ExpMap_add (k : Fin 3) (s t : ℝ) :
     su2ExpMap k (s + t) = su2ExpMap k s * su2ExpMap k t := by
   have h1 : (s + t) / 2 = s / 2 + t / 2 := by ring
   fin_cases k <;>
-  · apply Subtype.ext; ext i; fin_cases i <;>
-      simp [su2ExpMap, HMul.hMul, Mul.mul, qmulVec, mkVec4, h1, Real.cos_add, Real.sin_add] <;>
+  · apply Subtype.ext; ext i
+    change (su2ExpMap _ (s + t)).1 i = (qmulVec (su2ExpMap _ s).1 (su2ExpMap _ t).1) i
+    fin_cases i <;>
+      simp only [su2ExpMap, qmulVec, mkVec4, h1, Real.cos_add, Real.sin_add,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
       ring
 
 /-- Lie-algebra generators `su2Gen k = -i J_k` for `k = 0, 1, 2`. -/
@@ -876,72 +916,84 @@ noncomputable def su2Gen (k : Fin 3) : Matrix (Fin 2) (Fin 2) ℂ :=
   | ⟨1, _⟩ => -Complex.I • spinJy 1
   | ⟨2, _⟩ => -Complex.I • spinJz 1
 
+lemma su2Gen_eq_of (k : Fin 3) :
+    su2Gen k = match k with
+      | ⟨0, _⟩ => Matrix.of ![![0, -Complex.I / 2], ![-Complex.I / 2, 0]]
+      | ⟨1, _⟩ => Matrix.of ![![0, 1 / 2], ![-1 / 2, 0]]
+      | ⟨2, _⟩ => Matrix.of ![![Complex.I / 2, 0], ![0, -Complex.I / 2]] := by
+  fin_cases k <;>
+  · ext r c; fin_cases r <;> fin_cases c <;>
+    · simp only [su2Gen, spinJx, spinJy, spinJz, spinJp, spinJm, spinM,
+        Matrix.smul_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.conjTranspose_apply,
+        Matrix.of_apply, Matrix.diagonal_apply, smul_eq_mul,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.tail_cons,
+        Fin.zero_eta, Fin.mk_one, Fin.val_zero, Fin.val_one]
+      norm_num
+      try ring
+      try (ring_nf; simp [Complex.I_sq]; ring)
+
 lemma hasDerivAt_su2FundRep_expMap (k : Fin 3) :
     HasDerivAt (fun t : ℝ ↦ su2FundRep.toFun (su2ExpMap k t)) (su2Gen k) 0 := by
   have hcos : HasDerivAt (fun t : ℝ ↦ (Real.cos (t / 2) : ℂ)) 0 0 := by
     have h1 : HasDerivAt (fun t : ℝ ↦ Real.cos (t / 2)) 0 0 := by
       have h := (Real.hasDerivAt_cos (0 / 2 : ℝ)).comp (0 : ℝ) ((hasDerivAt_id (0 : ℝ)).div_const 2)
-      simpa using h
-    simpa using Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt 0 h1
+      convert h using 1; simp
+    exact h1.ofReal_comp
   have hsin : HasDerivAt (fun t : ℝ ↦ (Real.sin (t / 2) : ℂ)) (1 / 2 : ℂ) 0 := by
     have h1 : HasDerivAt (fun t : ℝ ↦ Real.sin (t / 2)) (1 / 2 : ℝ) 0 := by
       have h := (Real.hasDerivAt_sin (0 / 2 : ℝ)).comp (0 : ℝ) ((hasDerivAt_id (0 : ℝ)).div_const 2)
-      simpa using h
-    simpa using Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt 0 h1
-  rw [hasDerivAt_pi]
+      convert h using 1; norm_num
+    simpa using h1.ofReal_comp
+  rw [su2Gen_eq_of k, hasDerivAt_pi]
   intro r
   rw [hasDerivAt_pi]
   intro c
   fin_cases k <;> fin_cases r <;> fin_cases c <;>
-  · simp only [su2FundRep, su2FundMat, su2ExpMap, su2Gen, mkVec4, spinJx, spinJy, spinJz,
-      spinJp, spinJm, spinM, Matrix.smul_apply, Matrix.add_apply, Matrix.sub_apply,
-      Matrix.conjTranspose_apply, Matrix.of_apply, Matrix.diagonal_apply, smul_eq_mul,
+  · simp only [su2FundRep, su2FundMat, su2ExpMap, mkVec4, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.tail_cons,
-      Fin.zero_eta, Fin.mk_one, Fin.val_zero, Fin.val_one]
-    norm_num
-    try exact hcos
-    try (convert hcos.add (hsin.mul_const Complex.I) using 1; ring)
-    try (convert hcos.sub (hsin.mul_const Complex.I) using 1; ring)
-    try (convert (hasDerivAt_const (0 : ℝ) (0 : ℂ)).sub (hsin.mul_const Complex.I) using 1; ring)
-    try (convert (hasDerivAt_const (0 : ℝ) (0 : ℂ)).add hsin using 1; ring)
-    try (convert hsin.neg using 1; ring)
-    try (convert hsin using 1; ring)
-    try (convert hasDerivAt_const (0 : ℝ) (0 : ℂ) using 1; ring)
-    try (convert (hasDerivAt_const (0 : ℝ) (0 : ℂ)).sub (hsin.mul_const Complex.I) using 1;
-      simp [Complex.I_sq]; ring)
-    try (convert (hsin.mul_const Complex.I).neg using 1; ring)
+      Fin.zero_eta, Fin.mk_one, Complex.ofReal_zero, zero_mul, add_zero, zero_add,
+      sub_zero, neg_zero]
+    first
+    | exact hcos
+    | (convert (hasDerivAt_const (0 : ℝ) (0 : ℂ)).sub (hsin.mul_const Complex.I) using 1; ring)
+    | (convert hsin using 1; ring)
+    | (convert hsin.neg using 1; ring)
+    | (convert hcos.add (hsin.mul_const Complex.I) using 1; ring)
+    | (convert hcos.sub (hsin.mul_const Complex.I) using 1; ring)
+    | (convert hasDerivAt_const (0 : ℝ) (0 : ℂ) using 1)
 
 /-- Orthogonal `3 × 3` Adjoint matrix `Ad(h) ∈ SO(3)` of `h ∈ SU2`. -/
 def su2AdMat (h : SU2) : Matrix (Fin 3) (Fin 3) ℝ :=
   let a := h.1 0; let b := h.1 1; let c := h.1 2; let d := h.1 3
-  ![![a ^ 2 + b ^ 2 - c ^ 2 - d ^ 2, 2 * (b * c - a * d), 2 * (b * d + a * c)],
-    ![2 * (b * c + a * d), a ^ 2 - b ^ 2 + c ^ 2 - d ^ 2, 2 * (c * d - a * b)],
-    ![2 * (b * d - a * c), 2 * (c * d + a * b), a ^ 2 - b ^ 2 - c ^ 2 + d ^ 2]]
+  Matrix.of
+    ![![a ^ 2 + b ^ 2 - c ^ 2 - d ^ 2, 2 * (b * c - a * d), 2 * (b * d + a * c)],
+      ![2 * (b * c + a * d), a ^ 2 - b ^ 2 + c ^ 2 - d ^ 2, 2 * (c * d - a * b)],
+      ![2 * (b * d - a * c), 2 * (c * d + a * b), a ^ 2 - b ^ 2 - c ^ 2 + d ^ 2]]
 
 lemma su2AdMat_orth (h : SU2) : (su2AdMat h)ᵀ * su2AdMat h = 1 := by
   have hh : h.1 0 ^ 2 + h.1 1 ^ 2 + h.1 2 ^ 2 + h.1 3 ^ 2 = 1 := by
     have := norm_sq_vec4 h.1; rw [h.2, one_pow] at this; exact this.symm
   ext r c; fin_cases r <;> fin_cases c <;>
-    simp only [su2AdMat, Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply,
-      Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-      Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
-    nlinarith [hh, sq_nonneg (h.1 0 ^ 2 + h.1 1 ^ 2 + h.1 2 ^ 2 + h.1 3 ^ 2 - 1)]
+  · simp only [su2AdMat, Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply,
+      Matrix.of_apply, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val, Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one,
+      Fin.reduceFinMk, ↓reduceIte, Fin.isValue, Fin.reduceEq]
+    first
+    | linear_combination (h.1 0 ^ 2 + h.1 1 ^ 2 + h.1 2 ^ 2 + h.1 3 ^ 2 + 1) * hh
+    | ring
 
 lemma su2AdMat_conj (h : SU2) (k : Fin 3) :
     su2FundRep.toFun h * su2Gen k * (su2FundRep.toFun h)ᴴ =
       ∑ l : Fin 3, (su2AdMat h l k : ℂ) • su2Gen l := by
-  have hh : (h.1 0 : ℂ) ^ 2 + (h.1 1 : ℂ) ^ 2 + (h.1 2 : ℂ) ^ 2 + (h.1 3 : ℂ) ^ 2 = 1 := by
-    have := norm_sq_vec4 h.1; rw [h.2, one_pow] at this; exact_mod_cast this.symm
   ext r c
+  rw [Fin.sum_univ_three]
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, su2Gen_eq_of]
   fin_cases k <;> fin_cases r <;> fin_cases c <;>
-  · simp only [su2FundRep, su2FundMat, su2Gen, su2AdMat, spinJx, spinJy, spinJz, spinJp, spinJm,
-      spinM, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.sum_apply, Matrix.smul_apply,
-      Matrix.add_apply, Matrix.sub_apply, Matrix.of_apply, Matrix.diagonal_apply, smul_eq_mul,
-      Fin.sum_univ_two, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+  · simp only [su2FundRep, su2FundMat, su2AdMat, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Matrix.of_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one,
       Fin.reduceFinMk, Complex.star_def, map_add, map_sub, map_neg, map_mul,
       Complex.conj_ofReal, Complex.conj_I]
-    norm_num
     push_cast
     ring_nf
     simp only [Complex.I_sq]
@@ -951,6 +1003,7 @@ lemma su2Gen_zero_imp_trivial :
     (∀ k : Fin 3, su2Gen k = 0) → ∀ h : SU2, su2FundRep.toFun h = 1 := by
   intro hall
   have h2 := congr_fun (congr_fun (hall 2) 0) 0
-  simp [su2Gen, spinJz, spinM] at h2
+  rw [su2Gen_eq_of 2] at h2
+  simp at h2
 
 end Hudson
