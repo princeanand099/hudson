@@ -573,13 +573,17 @@ private lemma sp_step4_u_bound
       ext i; fin_cases i <;> simp [spherePtS2, spherePtVec, spherePtC, mkVec3, hclamp]
     have := hno (spherePtS2 u φ)
     rwa [hpt] at this
-  have hg_cont : Continuous (Function.uncurry (spG P)) := continuous_eval_spherePtC P
+  have hg_cont : Continuous (fun p : ℝ × ℝ ↦ ‖spG P p.1 p.2‖) :=
+    (continuous_eval_spherePtC P).norm
   obtain ⟨pMin, hpMin_mem, hpMin⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMinOn
     (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
     ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
-    hg_cont.norm.continuousOn
+    hg_cont.continuousOn
   set m : ℝ := ‖spG P pMin.1 pMin.2‖
   have hm_pos : 0 < m := norm_pos_iff.mpr (hg_ne pMin.1 hpMin_mem.1 pMin.2)
+  have hge_m : ∀ s ∈ Set.Icc (-1 : ℝ) 1, m ≤ ‖spG P s 0‖ := fun s hs ↦
+    hpMin (show (s, (0 : ℝ)) ∈ Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi) from
+      ⟨hs, ⟨le_rfl, by positivity⟩⟩)
   obtain ⟨C, hC_nonneg, hC_bound⟩ := norm_eval_polyMu_le hhom
   refine ⟨(C / m) * (Real.pi / 2), by positivity, fun u hu ↦ ?_⟩
   have hle_pt : ∀ s ∈ Set.uIoc (0 : ℝ) u, ‖spAlphaU j P s 0‖ ≤ (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by
@@ -590,7 +594,7 @@ private lemma sp_step4_u_bound
       · rw [Set.uIoc_of_ge hu0] at hs; exact ⟨lt_of_lt_of_le hu.1 hs.1.le, by linarith [hs.2]⟩
     have h1s_pos : 0 < 1 - s ^ 2 := by nlinarith [hs_in.1, hs_in.2]
     have hrt_pos : 0 < Real.sqrt (1 - s ^ 2) := Real.sqrt_pos.mpr h1s_pos
-    have hgn : m ≤ ‖spG P s 0‖ := hpMin ⟨⟨hs_in.1.le, hs_in.2.le⟩, ⟨le_rfl, by positivity⟩⟩
+    have hgn : m ≤ ‖spG P s 0‖ := hge_m s ⟨hs_in.1.le, hs_in.2.le⟩
     have hmu : ‖MvPolynomial.eval (spherePtC s 0) (polyMu j P)‖ ≤ C * Real.sqrt (1 - s ^ 2) :=
       hC_bound s ⟨hs_in.1.le, hs_in.2.le⟩ 0
     have him_le : |spAlphaU j P s 0| ≤ ‖spGu j P s 0 / spG P s 0‖ := Complex.abs_im_le_norm _
@@ -650,20 +654,25 @@ private lemma sp_step4_phi_bound
     rwa [hpt] at this
   have hg_cont : Continuous (Function.uncurry (spG P)) := continuous_eval_spherePtC P
   have hgφ_cont : Continuous (Function.uncurry (spGφ P)) := continuous_eval_spherePtC (polyLPhi P)
-  have hαφ_cont : ContinuousOn (Function.uncurry (spAlphaPhi P)) (Set.Icc (-1 : ℝ) 1 ×ˢ Set.univ) :=
-    Complex.continuous_im.comp_continuousOn
-      (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)
+  have hαφ_cont : ContinuousOn (fun p : ℝ × ℝ ↦ |spAlphaPhi P p.1 p.2|)
+      (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
+    (Complex.continuous_im.comp_continuousOn
+      (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)).abs
   obtain ⟨pMaxφ, _, hpMaxφ⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMaxOn
     (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
     ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
-    (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩).abs
+    hαφ_cont
   let Mφ : ℝ := |spAlphaPhi P pMaxφ.1 pMaxφ.2|
   have hMφ_nn : 0 ≤ Mφ := abs_nonneg _
+  have hle_Mφ : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
+      |spAlphaPhi P u t| ≤ Mφ := fun u hu t ht ↦
+    hpMaxφ (show (u, t) ∈ Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi) from ⟨hu, ht⟩)
   refine ⟨(2 * Real.pi) * Mφ, by positivity, fun u hu φ hφ ↦ ?_⟩
   have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := φ) (C := Mφ)
     (f := fun t ↦ spAlphaPhi P u t) (fun t ht ↦ by
       rw [Set.uIoc_of_le hφ.1] at ht
-      simpa [Real.norm_eq_abs] using hpMaxφ ⟨⟨hu.1.le, hu.2.le⟩, ⟨ht.1.le, ht.2.trans hφ.2⟩⟩)
+      rw [Real.norm_eq_abs]
+      exact hle_Mφ u ⟨hu.1.le, hu.2.le⟩ t ⟨ht.1.le, ht.2.trans hφ.2⟩)
   rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg hφ.1] at hle
   nlinarith [hφ.2]
 

@@ -265,21 +265,29 @@ lemma spinRot2_cartToDicke (a : Sphere2) (θ : ℝ) (z : Fin 3 → ℂ) :
       have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
       fin_cases c
       · have h := ((hrodC_deriv 0).add ((hrodC_deriv 1).const_mul Complex.I)).const_mul ((1 / Real.sqrt 2 : ℝ) : ℂ)
-        convert h using 1
-        simp only [cartToDicke, WithLp.ofLp_toLp, Pi.smul_apply, smul_eq_mul, Fin.zero_eta,
-          Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        linear_combination -(((1 / Real.sqrt 2 : ℝ) : ℂ) *
+        refine h.congr_deriv ?_
+        change ((1 / Real.sqrt 2 : ℝ) : ℂ) *
+            (((a.1 1 : ℂ) * rodriguesC a s z 2 - (a.1 2 : ℂ) * rodriguesC a s z 1) +
+              Complex.I * ((a.1 2 : ℂ) * rodriguesC a s z 0 - (a.1 0 : ℂ) * rodriguesC a s z 2)) =
+          -Complex.I * (((1 / Real.sqrt 2 : ℝ) : ℂ) *
+            (Complex.I * ((a.1 1 : ℂ) * rodriguesC a s z 2 - (a.1 2 : ℂ) * rodriguesC a s z 1) +
+              Complex.I * (Complex.I * ((a.1 2 : ℂ) * rodriguesC a s z 0 - (a.1 0 : ℂ) * rodriguesC a s z 2))))
+        linear_combination (((1 / Real.sqrt 2 : ℝ) : ℂ) *
           (((a.1 1 : ℂ) * rodriguesC a s z 2 - (a.1 2 : ℂ) * rodriguesC a s z 1) +
             Complex.I * ((a.1 2 : ℂ) * rodriguesC a s z 0 - (a.1 0 : ℂ) * rodriguesC a s z 2))) * hI2
-      · convert hrodC_deriv 2 using 1
-        simp only [cartToDicke, WithLp.ofLp_toLp, Pi.smul_apply, smul_eq_mul, Fin.zero_eta,
-          Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        linear_combination -((a.1 0 : ℂ) * rodriguesC a s z 1 - (a.1 1 : ℂ) * rodriguesC a s z 0) * hI2
+      · refine (hrodC_deriv 2).congr_deriv ?_
+        change (a.1 0 : ℂ) * rodriguesC a s z 1 - (a.1 1 : ℂ) * rodriguesC a s z 0 =
+          -Complex.I * (Complex.I * ((a.1 0 : ℂ) * rodriguesC a s z 1 - (a.1 1 : ℂ) * rodriguesC a s z 0))
+        linear_combination ((a.1 0 : ℂ) * rodriguesC a s z 1 - (a.1 1 : ℂ) * rodriguesC a s z 0) * hI2
       · have h := (((hrodC_deriv 0).neg).add ((hrodC_deriv 1).const_mul Complex.I)).const_mul ((1 / Real.sqrt 2 : ℝ) : ℂ)
-        convert h using 1
-        simp only [cartToDicke, WithLp.ofLp_toLp, Pi.smul_apply, smul_eq_mul, Fin.zero_eta,
-          Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        linear_combination -(((1 / Real.sqrt 2 : ℝ) : ℂ) *
+        refine h.congr_deriv ?_
+        change ((1 / Real.sqrt 2 : ℝ) : ℂ) *
+            (-((a.1 1 : ℂ) * rodriguesC a s z 2 - (a.1 2 : ℂ) * rodriguesC a s z 1) +
+              Complex.I * ((a.1 2 : ℂ) * rodriguesC a s z 0 - (a.1 0 : ℂ) * rodriguesC a s z 2)) =
+          -Complex.I * (((1 / Real.sqrt 2 : ℝ) : ℂ) *
+            (-(Complex.I * ((a.1 1 : ℂ) * rodriguesC a s z 2 - (a.1 2 : ℂ) * rodriguesC a s z 1)) +
+              Complex.I * (Complex.I * ((a.1 2 : ℂ) * rodriguesC a s z 0 - (a.1 0 : ℂ) * rodriguesC a s z 2))))
+        linear_combination (((1 / Real.sqrt 2 : ℝ) : ℂ) *
           (-((a.1 1 : ℂ) * rodriguesC a s z 2 - (a.1 2 : ℂ) * rodriguesC a s z 1) +
             Complex.I * ((a.1 2 : ℂ) * rodriguesC a s z 0 - (a.1 0 : ℂ) * rodriguesC a s z 2))) * hI2
     have hgr : (fun t ↦ g t r) = fun t ↦ ∑ c : Fin 3, spinRot 2 a.1 (-t) r c * (cartToDicke (rodriguesC a t z)).ofLp c := by

@@ -599,7 +599,7 @@ lemma sturmPoly_X_pow_sub_degree_lt (twoJ r : ℕ) :
       have hterm2 : ((C (j * (j + 1)) - X ^ 2 + X) * Rm).degree < (r : WithBot ℕ) :=
         (hX2_mul Rm hRm_deg).2
       have hterm3 : (C (2 * (j * (j + 1)) * ((r : ℝ) * ((r : ℝ) - 1) / 2)) * X ^ m).degree < (r : WithBot ℕ) :=
-        (degree_C_mul_X_pow_le m _).trans_lt (WithBot.coe_lt_coe.mpr (by rw [hr_def]; omega))
+        (degree_C_mul_X_pow_le m _).trans_lt (WithBot.coe_lt_coe.mpr (by rw [hr_def]; exact Nat.lt_add_of_pos_right (by norm_num : 0 < 2)))
       exact (degree_sub_le _ _).trans_lt (max_lt ((degree_sub_le _ _).trans_lt (max_lt hterm1 hterm2)) hterm3)
 
 /-- `adCasimir` acts on diagonal polynomial operators `p(J_z)` by `(sturmPoly twoJ p)(J_z)`. -/
@@ -653,7 +653,7 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
             Complex.star_def, Complex.conj_ofReal]
           by_cases hrc : r = c
           · subst hrc
-            simp only [if_pos rfl, if_pos hlt, dite_true, ite_true, Complex.conj_ofReal]
+            simp only [if_pos rfl, dif_pos hlt, ite_true, Complex.conj_ofReal]
             have hsq : (Real.sqrt (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) : ℂ) *
                 (Real.sqrt (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) : ℂ) =
                 (((twoJ - r.val) * (r.val + 1) : ℕ) : ℂ) := by
@@ -686,7 +686,7 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
           by_cases hrc : r = c
           · subst hrc
             have hc_eq : r.val = r0.val + 1 := hr_eq
-            simp only [if_pos rfl, if_pos hpos, if_pos hc_eq, dite_true, ite_true,
+            simp only [if_pos rfl, dif_pos hpos, if_pos hc_eq, ite_true,
               Complex.star_def, Complex.conj_ofReal]
             have hsq : (Real.sqrt (((twoJ - r0.val) * (r0.val + 1) : ℕ) : ℝ) : ℂ) *
                 (Real.sqrt (((twoJ - r0.val) * (r0.val + 1) : ℕ) : ℝ) : ℂ) =
@@ -776,7 +776,7 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
         dsimp [d]; rw [hm1]
         have hsub : ((twoJ - r.val : ℕ) : ℂ) = (twoJ : ℂ) - (r.val : ℂ) := by
           rw [Nat.cast_sub (by omega)]
-        push_cast; rw [hsub]; ring
+        push_cast; rw [hsub]
       · have hreq : r.val = twoJ := by omega
         rw [hc_eq, hreq]; simp
     have hterm2 : (if h : 0 < r.val then
@@ -793,7 +793,7 @@ lemma adCasimir_evalRealPolyOp_Jz (twoJ : ℕ) (p : ℝ[X]) :
         dsimp [d]; rw [hm0]
         have hsub : ((twoJ - (r.val - 1) : ℕ) : ℂ) = (twoJ : ℂ) - (r.val : ℂ) + 1 := by
           rw [Nat.cast_sub (by omega), Nat.cast_sub hpos, Nat.cast_one]; ring
-        push_cast; rw [hsub]; ring
+        push_cast; rw [hsub]
       · have hr0 : r.val = 0 := by omega
         rw [hc_eq, hr0]; simp
     rw [hterm1, hterm2]; push_cast; ring
