@@ -219,7 +219,7 @@ private lemma quad_abs_interval_integral (a b u0 r : ℝ) (hb : b ≠ 0) (hr : 0
       rw [abs_of_nonneg (by linarith [hu.1])]
   rw [hL, hR]; ring
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 2000000 in
 lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
     (hs_pos : 0 < Real.sin (2 * α)) (hs_le : Real.sin (2 * α) ≤ 0.46) :
     spin1MinNegativity < wignerNegativity canonicalSpin1Kernel (psiAlpha α) := by
@@ -449,10 +449,13 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
       rw [hfact, ge_iff_le]
       refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg s)
       rw [le_div_iff₀ (by dsimp [Bmin, M2]; positivity)]
-      dsimp [Bmin, M2]
-      linarith [hpi_lt]
-    linarith
-  nlinarith [sq_nonneg s, hs_pos]
+      have hnum_c : (0.16 : ℝ) * (3.1416 * 0.676 * 0.719) ≤
+          0.676 ^ 3 - (0.676 - 0.719 * 0.52) ^ 3 := by norm_num
+      have hpi_c : (0.16 : ℝ) * (Real.pi * 0.676 * 0.719) ≤
+          0.16 * (3.1416 * 0.676 * 0.719) := by linarith [hpi_lt]
+      exact hpi_c.trans hnum_c
+    linarith [hsp1, hsp2, ha, hb, hsub_int, hnum]
+  nlinarith [hT1_diff, hT2_lb, sq_nonneg s, hs_pos]
 
 /-! ### 3. Regime 2 (`s ∈ [0.46, 1]`): Strict Positivity via Convexity Pairing `u ↔ -u` -/
 
