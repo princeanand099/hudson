@@ -95,9 +95,11 @@ lemma eq_zero_of_sphereMuIntegral_eq_zero {twoJ : ℕ} {F : Sphere2 → ℝ}
         have h0le : 0 ≤ φ1 := le_max_left _ _
         have hle2pi : φ2 ≤ 2 * Real.pi := min_le_left _ _
         have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-          (hc.intervalIntegrable 0 φ1) (hc.intervalIntegrable φ1 (2 * Real.pi))
+          (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ1)
+          (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 (2 * Real.pi))
         have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-          (hc.intervalIntegrable φ1 φ2) (hc.intervalIntegrable φ2 (2 * Real.pi))
+          (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 φ2)
+          (hc.intervalIntegrable (μ := MeasureTheory.volume) φ2 (2 * Real.pi))
         have ha : 0 ≤ ∫ φ' in (0 : ℝ)..φ1, F (spherePtS2 u' φ') :=
           intervalIntegral.integral_nonneg h0le fun _ _ ↦ hF_nonneg _
         have hb : 0 ≤ ∫ φ' in φ2..(2 * Real.pi), F (spherePtS2 u' φ') :=
@@ -122,9 +124,11 @@ lemma eq_zero_of_sphereMuIntegral_eq_zero {twoJ : ℕ} {F : Sphere2 → ℝ}
       have hm1le : -1 ≤ u1 := le_max_left _ _
       have hle1 : u2 ≤ 1 := min_le_left _ _
       have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-        (houter_cont.intervalIntegrable (-1) u1) (houter_cont.intervalIntegrable u1 1)
+        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) u1)
+        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u1 1)
       have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-        (houter_cont.intervalIntegrable u1 u2) (houter_cont.intervalIntegrable u2 1)
+        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u1 u2)
+        (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) u2 1)
       have ha : 0 ≤ ∫ u' in (-1 : ℝ)..u1, ∫ φ' in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u' φ') :=
         intervalIntegral.integral_nonneg hm1le fun u' _ ↦ houter_nonneg u'
       have hb : 0 ≤ ∫ u' in u2..1, ∫ φ' in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u' φ') :=
@@ -253,7 +257,7 @@ lemma isTrigPoly_mul {N1 N2 : ℕ} {f g : ℝ → ℂ} (hf : IsTrigPoly N1 f) (h
       Complex.exp_add]
     ring
   · simp only [c, Finset.sum_mul]
-    rw [Finset.sum_comm]
+    conv_rhs => rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     rw [Finset.mem_Icc] at hk
     symm
@@ -322,10 +326,9 @@ lemma isTrigPoly_eval_greatCircle {M : ℕ} (P : MvPolynomial (Fin 3) ℂ)
     have h2' : Complex.exp (Complex.I * (1 : ℤ) * (t : ℂ)) = Complex.exp ((t : ℂ) * Complex.I) := by
       congr 1; push_cast; ring
     rw [h1', h2']
-    have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
     field_simp [Complex.I_ne_zero]
-    linear_combination ((u i : ℂ) * (Complex.exp ((t : ℂ) * Complex.I) -
-      Complex.exp (-(t : ℂ) * Complex.I))) * hI2
+    rw [Complex.I_sq]
+    ring
   have hmon : ∀ (d : Fin 3 →₀ ℕ) (c0 : ℂ), d.sum (fun _ e ↦ e) ≤ M →
       IsTrigPoly M (fun t : ℝ ↦
         MvPolynomial.eval (fun i ↦ ((Real.cos t • a + Real.sin t • u) i : ℂ))
@@ -583,7 +586,8 @@ lemma expectVal_hermitian_eq_re {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ}
     expectVal A ψ = ((expectVal A ψ).re : ℂ) := by
   have hstar : star (expectVal A ψ) = expectVal A ψ := by
     unfold expectVal
-    rw [star_sum, Finset.sum_comm]
+    rw [star_sum]
+    rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [star_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
@@ -653,35 +657,6 @@ lemma sphereMuIntegralC_ofReal (twoJ : ℕ) (F : Sphere2 → ℝ) (hF : Continuo
   rw [hcomm2]
   push_cast; ring
 
-private lemma continuous_rodriguesS2 (a : Sphere2) (θ : ℝ) : Continuous (rodriguesS2 a θ) := by
-  have hcoord : ∀ i : Fin 3, Continuous (fun x : Sphere2 ↦ x.1 i) := fun i ↦
-    (EuclideanSpace.proj i).continuous.comp continuous_subtype_val
-  have hpi : Continuous (fun x : Sphere2 ↦ fun i : Fin 3 ↦ rodriguesVec a θ x.1 i) := by
-    refine continuous_pi fun i ↦ ?_
-    fin_cases i
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Matrix.cons_val_zero]
-      exact ((continuous_const.mul (hcoord 0)).add (continuous_const.mul
-        ((continuous_const.mul (hcoord 2)).sub (continuous_const.mul (hcoord 1))))).add
-        ((continuous_const.mul (((continuous_const.mul (hcoord 0)).add
-          (continuous_const.mul (hcoord 1))).add (continuous_const.mul (hcoord 2)))).mul
-          continuous_const)
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Matrix.cons_val_one]
-      exact ((continuous_const.mul (hcoord 1)).add (continuous_const.mul
-        ((continuous_const.mul (hcoord 0)).sub (continuous_const.mul (hcoord 2))))).add
-        ((continuous_const.mul (((continuous_const.mul (hcoord 0)).add
-          (continuous_const.mul (hcoord 1))).add (continuous_const.mul (hcoord 2)))).mul
-          continuous_const)
-    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-        Matrix.cons_val]
-      exact ((continuous_const.mul (hcoord 2)).add (continuous_const.mul
-        ((continuous_const.mul (hcoord 1)).sub (continuous_const.mul (hcoord 0))))).add
-        ((continuous_const.mul (((continuous_const.mul (hcoord 0)).add
-          (continuous_const.mul (hcoord 1))).add (continuous_const.mul (hcoord 2)))).mul
-          continuous_const)
-  exact ((EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp hpi).subtype_mk _
-
 /-- **Theorem 1.1 (Spherical Hudson Theorem)** (Section 1, p. 2 & Section 4, p. 12):
 For every `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`), every `SU(2)`-covariant self-dual
 Stratonovich–Weyl kernel `Δ`, and every unit vector `|ψ⟩ ∈ ℋ_j`, `∃ n ∈ S², W_ψ(n) < 0`. -/
@@ -727,7 +702,7 @@ theorem theorem_1_1_spherical_hudson
     rw [hrot_neg, Matrix.conjTranspose_conjTranspose] at hcov
     calc (U * rankOneProj ψ * Uᴴ * Δ n).trace
         = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by
-          rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_cycle]
+          rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_comm]
           simp [Matrix.mul_assoc]
       _ = (rankOneProj ψ * Δ (O n)).trace := by rw [hcov]
   have hW_real : ∀ n : Sphere2, wignerFn Δ (rankOneProj ψ) n = (wignerPureReal Δ ψ n : ℂ) := by
@@ -794,7 +769,7 @@ theorem theorem_1_1_spherical_hudson
           ((∑ c : Fin (twoJ + 1), ‖ψ c‖ ^ 2 : ℝ) : ℂ) := by
         push_cast
         refine Finset.sum_congr rfl fun c _ ↦ ?_
-        rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+        rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
       rw [hre, hsq, Complex.ofReal_one]
     unfold Matrix.trace Matrix.diag
     have hfac : ∀ r, (rankOneProj ψ * rankOneProj ψ) r r =

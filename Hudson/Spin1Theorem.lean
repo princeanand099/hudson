@@ -127,9 +127,11 @@ lemma spin1_T1_exact (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 0.46) :
     ((continuous_const.mul (continuous_id.pow 2)).add
       (continuous_const.mul continuous_id) |>.add continuous_const).neg.max continuous_const
   have hsp1 := intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable (-1) um) (hcont.intervalIntegrable um 1)
+    (hcont.intervalIntegrable (μ := MeasureTheory.volume) (-1) um)
+    (hcont.intervalIntegrable (μ := MeasureTheory.volume) um 1)
   have hsp2 := intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable um up) (hcont.intervalIntegrable up 1)
+    (hcont.intervalIntegrable (μ := MeasureTheory.volume) um up)
+    (hcont.intervalIntegrable (μ := MeasureTheory.volume) up 1)
   have hleft0 : ∫ u in (-1 : ℝ)..um, max (-spin1A s u) 0 = 0 := by
     rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun u hu ↦ ?_]
     · simp
@@ -152,7 +154,7 @@ lemma spin1_T1_exact (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 0.46) :
           have h3 := (h1.sub h2).const_mul (-spin1_a0)
           convert h3 using 1; ring)
         (((continuous_const.mul (continuous_id.sub continuous_const)).mul
-          (continuous_id.sub continuous_const)).intervalIntegrable um up)
+          (continuous_id.sub continuous_const)).intervalIntegrable (μ := MeasureTheory.volume) um up)
       rw [hftc]; dsimp [F]; ring
     · rw [Set.uIcc_of_le hum_lt_up.le] at hu
       have hle0 : spin1A s u ≤ 0 := by rw [hfac u]; nlinarith [hu.1, hu.2, ha0_pos]
@@ -204,7 +206,9 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
       continuous_const
   have hT1_cont : Continuous (fun u : ℝ ↦ max (-spin1A s u) 0) := hA_cont.neg.max continuous_const
   rw [intervalIntegral.integral_congr hsplit,
-    intervalIntegral.integral_add (hT1_cont.intervalIntegrable (-1) 1) (hphi_cont.intervalIntegrable (-1) 1),
+    intervalIntegral.integral_add
+      (hT1_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+      (hphi_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1),
     mul_add, spin1_T1_exact s hs_pos.le hs_le]
   set D0 : ℝ := (4 - Real.sqrt 10) / 3
   set Ds : ℝ := D0 - s ^ 2 / 2
@@ -338,9 +342,11 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
     exact (hmonoX.trans hmonoB).trans hquad
   have hT2_lb : (3 / 2 : ℝ) * ∫ u in (-1 : ℝ)..1, phiAzimuthal |spin1A s u| (spin1B s u) ≥ 0.16 * s ^ 2 := by
     have hsp1 := intervalIntegral.integral_add_adjacent_intervals
-      (hphi_cont.intervalIntegrable (-1) (up - r)) (hphi_cont.intervalIntegrable (up - r) 1)
+      (hphi_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) (up - r))
+      (hphi_cont.intervalIntegrable (μ := MeasureTheory.volume) (up - r) 1)
     have hsp2 := intervalIntegral.integral_add_adjacent_intervals
-      (hphi_cont.intervalIntegrable (up - r) (up + r)) (hphi_cont.intervalIntegrable (up + r) 1)
+      (hphi_cont.intervalIntegrable (μ := MeasureTheory.volume) (up - r) (up + r))
+      (hphi_cont.intervalIntegrable (μ := MeasureTheory.volume) (up + r) 1)
     have ha : 0 ≤ ∫ u in (-1 : ℝ)..(up - r), phiAzimuthal |spin1A s u| (spin1B s u) :=
       intervalIntegral.integral_nonneg hw_sub.1 fun u _ ↦ hphi_nonneg u
     have hb : 0 ≤ ∫ u in (up + r)..(1 : ℝ), phiAzimuthal |spin1A s u| (spin1B s u) :=
@@ -348,14 +354,15 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
     have hsub_int : ∫ u in (up - r)..(up + r), (Bmin * s - M2 * |u - up|) ^ 2 / (Real.pi * (Bmin * s)) ≤
         ∫ u in (up - r)..(up + r), phiAzimuthal |spin1A s u| (spin1B s u) :=
       intervalIntegral.integral_mono_on (by linarith)
-        (((((continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const).abs)).pow 2)).div_const _).intervalIntegrable _ _)
-        (hphi_cont.intervalIntegrable _ _) hwin_lb
+        (((((continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const).abs)).pow 2)).div_const _).intervalIntegrable (μ := MeasureTheory.volume) _ _)
+        (hphi_cont.intervalIntegrable (μ := MeasureTheory.volume) _ _) hwin_lb
     have hquad_int : ∫ u in (up - r)..(up + r), (Bmin * s - M2 * |u - up|) ^ 2 =
         (2 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) := by
       have hc1 : Continuous (fun u : ℝ ↦ (Bmin * s - M2 * |u - up|) ^ 2) :=
         (continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const).abs)).pow 2
       have hmid_sp := intervalIntegral.integral_add_adjacent_intervals
-        (hc1.intervalIntegrable (up - r) up) (hc1.intervalIntegrable up (up + r))
+        (hc1.intervalIntegrable (μ := MeasureTheory.volume) (up - r) up)
+        (hc1.intervalIntegrable (μ := MeasureTheory.volume) up (up + r))
       rw [← hmid_sp]
       have hL : ∫ u in (up - r)..up, (Bmin * s - M2 * |u - up|) ^ 2 =
           (1 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) := by
@@ -368,7 +375,7 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
               convert h2 using 1
               have hM2 : M2 ≠ 0 := by dsimp [M2]; norm_num
               field_simp [hM2]; ring)
-            (((continuous_const.add (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable _ _)
+            (((continuous_const.add (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable (μ := MeasureTheory.volume) _ _)
           rw [hftc]; dsimp [F]; ring
         · rw [Set.uIcc_of_le (by linarith)] at hu
           rw [abs_of_nonpos (by linarith [hu.2])]; ring
@@ -383,7 +390,7 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
               convert h2 using 1
               have hM2 : M2 ≠ 0 := by dsimp [M2]; norm_num
               field_simp [hM2]; ring)
-            (((continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable _ _)
+            (((continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable (μ := MeasureTheory.volume) _ _)
           rw [hftc]; dsimp [F]; ring
         · rw [Set.uIcc_of_le (by linarith)] at hu
           rw [abs_of_nonneg (by linarith [hu.1])]
@@ -464,12 +471,15 @@ lemma spin1_regime2_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
         (phiAzimuthal (spin1A s u) (spin1B s u) + phiAzimuthal (spin1A s (-u)) (spin1B s (-u))) / 2 =
         ∫ u in (-1 : ℝ)..1, phiAzimuthal (spin1A s u) (spin1B s u) := by
       rw [intervalIntegral.integral_div,
-        intervalIntegral.integral_add (hF_cont.intervalIntegrable (-1) 1)
-          ((hF_cont.comp continuous_neg).intervalIntegrable (-1) 1), ← hsym]
+        intervalIntegral.integral_add
+          (hF_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+          ((hF_cont.comp continuous_neg).intervalIntegrable (μ := MeasureTheory.volume) (-1) 1), ← hsym]
       ring
     rw [← havg]
-    exact intervalIntegral.integral_mono_on (by norm_num) (hG_cont.intervalIntegrable (-1) 1)
-      (((hF_cont.add (hF_cont.comp continuous_neg)).div_const 2).intervalIntegrable (-1) 1) hpair_ge
+    exact intervalIntegral.integral_mono_on (by norm_num)
+      (hG_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+      (((hF_cont.add (hF_cont.comp continuous_neg)).div_const 2).intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+      hpair_ge
   set αq : ℝ := 0.46 * spin1_a0 - spin1_c0
   set βq : ℝ := 1.46 * spin1_a0
   have ha0_lo : 0.7905 < spin1_a0 := by unfold spin1_a0; linarith
@@ -488,9 +498,11 @@ lemma spin1_regime2_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
     unfold phiAzimuthal
     exact mul_nonneg (by positivity) (intervalIntegral.integral_nonneg (by positivity) fun _ _ ↦ le_max_right _ _)
   have hsp1 := intervalIntegral.integral_add_adjacent_intervals
-    (hG_cont.intervalIntegrable (-1) (-uq)) (hG_cont.intervalIntegrable (-uq) 1)
+    (hG_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) (-uq))
+    (hG_cont.intervalIntegrable (μ := MeasureTheory.volume) (-uq) 1)
   have hsp2 := intervalIntegral.integral_add_adjacent_intervals
-    (hG_cont.intervalIntegrable (-uq) uq) (hG_cont.intervalIntegrable uq 1)
+    (hG_cont.intervalIntegrable (μ := MeasureTheory.volume) (-uq) uq)
+    (hG_cont.intervalIntegrable (μ := MeasureTheory.volume) uq 1)
   have hL_nn : 0 ≤ ∫ u in (-1 : ℝ)..(-uq), phiAzimuthal (spin1_a0 * u ^ 2 + spin1_c0) (spin1B 0.46 u) :=
     intervalIntegral.integral_nonneg (by linarith) fun u _ ↦ hG_nonneg u
   have hR_nn : 0 ≤ ∫ u in uq..(1 : ℝ), phiAzimuthal (spin1_a0 * u ^ 2 + spin1_c0) (spin1B 0.46 u) :=
@@ -498,8 +510,8 @@ lemma spin1_regime2_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
   have hmid_lb : ∫ u in (-uq)..uq, (αq - βq * u ^ 2) ^ 2 / (Real.pi * (0.46 * spin1_a0)) ≤
       ∫ u in (-uq)..uq, phiAzimuthal (spin1_a0 * u ^ 2 + spin1_c0) (spin1B 0.46 u) := by
     refine intervalIntegral.integral_mono_on (by linarith)
-      ((((continuous_const.sub (continuous_const.mul (continuous_id.pow 2))).pow 2).div_const _).intervalIntegrable _ _)
-      (hG_cont.intervalIntegrable _ _) fun u hu ↦ ?_
+      ((((continuous_const.sub (continuous_const.mul (continuous_id.pow 2))).pow 2).div_const _).intervalIntegrable (μ := MeasureTheory.volume) _ _)
+      (hG_cont.intervalIntegrable (μ := MeasureTheory.volume) _ _) fun u hu ↦ ?_
     have hu2_le : u ^ 2 ≤ αq / βq := by
       have : |u| ≤ uq := abs_le.mpr hu
       rw [← sq_abs, ← huq_sq]; exact pow_le_pow_left₀ (abs_nonneg u) this 2
@@ -529,7 +541,7 @@ lemma spin1_regime2_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
         have h2 := ((hasDerivAt_id' u).pow 3).const_mul ((2 / 3 : ℝ) * αq * βq)
         have h3 := ((hasDerivAt_id' u).pow 5).const_mul ((1 / 5 : ℝ) * βq ^ 2)
         convert (h1.sub h2).add h3 using 1; ring)
-      (((continuous_const.sub (continuous_const.mul (continuous_id.pow 2))).pow 2).intervalIntegrable _ _)
+      (((continuous_const.sub (continuous_const.mul (continuous_id.pow 2))).pow 2).intervalIntegrable (μ := MeasureTheory.volume) _ _)
     rw [hftc]; dsimp [F]
     have hβu2 : βq * uq ^ 2 = αq := by rw [huq_sq]; field_simp [hβq_pos.ne']
     linear_combination -(4 / 3 : ℝ) * αq * uq * hβu2 + (2 / 5 : ℝ) * (βq * uq ^ 2 + αq) * uq * hβu2
@@ -564,6 +576,10 @@ lemma spin1_regime2_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
   linarith
 
 /-! ### 4. Proof of Theorem 1.3 (Spin-1 Coherent-State Minimality) -/
+
+private lemma spinRot_conjTranspose_mul_self (twoJ : ℕ) (a : Vec3) (θ : ℝ) :
+    (spinRot twoJ a θ)ᴴ * spinRot twoJ a θ = 1 := by
+  rw [← spinRot_neg_eq_conjTranspose, ← spinRot_add, neg_add_cancel, spinRot_zero]
 
 /-- `wignerNegativity canonicalSpin1Kernel` is invariant under `IsSU2EquivSpin1`. -/
 lemma wignerNegativity_eq_of_isSU2EquivSpin1 {ψ φ : SpinHilbert 2} (h : IsSU2EquivSpin1 ψ φ) :
@@ -672,9 +688,9 @@ theorem theorem_1_3_spin1_coherent_minimality
         simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
       have hU_unit : (spinRot 2 a1.1 θ1 * spinRot 2 a2.1 θ2 * spinRot 2 a3.1 θ3)ᴴ *
           (spinRot 2 a1.1 θ1 * spinRot 2 a2.1 θ2 * spinRot 2 a3.1 θ3) = 1 := by
-        have u1 := (spinRot_unitary 2 a1.1 θ1).2
-        have u2 := (spinRot_unitary 2 a2.1 θ2).2
-        have u3 := (spinRot_unitary 2 a3.1 θ3).2
+        have u1 := spinRot_conjTranspose_mul_self 2 a1.1 θ1
+        have u2 := spinRot_conjTranspose_mul_self 2 a2.1 θ2
+        have u3 := spinRot_conjTranspose_mul_self 2 a3.1 θ3
         simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
         calc (spinRot 2 a3.1 θ3)ᴴ * ((spinRot 2 a2.1 θ2)ᴴ * ((spinRot 2 a1.1 θ1)ᴴ *
               (spinRot 2 a1.1 θ1 * (spinRot 2 a2.1 θ2 * spinRot 2 a3.1 θ3))))
@@ -710,7 +726,7 @@ theorem theorem_1_3_spin1_coherent_minimality
           ext r; simpa [Matrix.mulVec, dotProduct] using hn r
         have hφ_eq : φ.ofLp = spinRot 2 b.1 (-θ) *ᵥ ψ.ofLp := by ext r; simp [φ, Matrix.mulVec, dotProduct]
         rw [hφ_eq, ← hcov, Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc,
-          (spinRot_unitary 2 b.1 (-θ)).2, Matrix.mul_one, ← Matrix.mulVec_mulVec, hψ_eig]
+          spinRot_conjTranspose_mul_self 2 b.1 (-θ), Matrix.mul_one, ← Matrix.mulVec_mulVec, hψ_eig]
       have hφ0 : φ 0 = 0 := by
         have := congr_fun hJz_φ 0
         simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, spinJz2_entries] at this
@@ -726,11 +742,11 @@ theorem theorem_1_3_spin1_coherent_minimality
             unfold expectVal
             refine Finset.sum_congr rfl fun r _ ↦ ?_
             rw [Finset.sum_eq_single r]
-            · simp [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+            · simp [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
             · intro c _ hc; simp [Matrix.one_apply_ne (Ne.symm hc)]
             · intro h; exact absurd (Finset.mem_univ r) h
           have h2 : expectVal (1 : SpinOp 2) φ = expectVal (1 : SpinOp 2) ψ := by
-            have hu := (spinRot_unitary 2 b.1 (-θ)).2
+            have hu := spinRot_conjTranspose_mul_self 2 b.1 (-θ)
             have h3 : (spinRot 2 b.1 (-θ))ᴴ * 1 * spinRot 2 b.1 (-θ) = 1 := by rw [Matrix.mul_one, hu]
             rw [← h3]
             unfold expectVal φ
@@ -750,7 +766,7 @@ theorem theorem_1_3_spin1_coherent_minimality
               unfold expectVal; push_cast
               refine Finset.sum_congr rfl fun r _ ↦ ?_
               rw [Finset.sum_eq_single r]
-              · simp [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+              · simp [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
               · intro c _ hc; simp [Matrix.one_apply_ne (Ne.symm hc)]
               · intro h; exact absurd (Finset.mem_univ r) h
             rw [he, hsqψ, Complex.ofReal_one]
@@ -759,10 +775,8 @@ theorem theorem_1_3_spin1_coherent_minimality
         nlinarith [norm_nonneg φ]
       have hφ2_norm : ‖φ 2‖ = 1 := by
         have hsq : ‖φ‖ ^ 2 = 1 := by rw [hφ_norm, one_pow]
-        rw [EuclideanSpace.norm_sq_eq] at hsq
-        simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, Fin.succ_zero_eq_one,
-          Fin.succ_one_eq_two, hφ0, hφ1, norm_zero, zero_pow (by norm_num : 2 ≠ 0),
-          zero_add, add_zero] at hsq
+        rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, hφ0, hφ1, norm_zero, zero_pow (by norm_num),
+          zero_add, zero_add] at hsq
         nlinarith [norm_nonneg (φ 2)]
       have heq0 : IsSU2EquivSpin1 ψ (psiAlpha 0) := by
         refine ⟨spinRot 2 b.1 (-θ) * spinRot 2 ezS2.1 0 * spinRot 2 ezS2.1 0, -Complex.arg (φ 2),
