@@ -973,15 +973,15 @@ lemma hasDerivAt_su2FundRep_expMap (k : Fin 3) :
   have hsinI : HasDerivAt (fun t : ℝ ↦ (Real.sin (t / 2) : ℂ) * Complex.I) (Complex.I / 2) 0 := by
     simpa [div_eq_mul_inv, mul_comm] using hsin.mul_const Complex.I
   have hnsinI : HasDerivAt (fun t : ℝ ↦ -((Real.sin (t / 2) : ℂ) * Complex.I)) (-Complex.I / 2) 0 := by
-    simpa [neg_div] using hsinI.neg
+    simpa [neg_div] using hsinI.fun_neg
   have hnsin : HasDerivAt (fun t : ℝ ↦ -(Real.sin (t / 2) : ℂ)) (-1 / 2 : ℂ) 0 := by
-    simpa [neg_div] using hsin.neg
+    simpa [neg_div] using hsin.fun_neg
   have hcos_add_sinI : HasDerivAt (fun t : ℝ ↦ (Real.cos (t / 2) : ℂ) + (Real.sin (t / 2) : ℂ) * Complex.I)
       (Complex.I / 2) 0 := by
-    simpa using hcos.add hsinI
+    simpa using hcos.fun_add hsinI
   have hcos_sub_sinI : HasDerivAt (fun t : ℝ ↦ (Real.cos (t / 2) : ℂ) - (Real.sin (t / 2) : ℂ) * Complex.I)
       (-Complex.I / 2) 0 := by
-    simpa [neg_div] using hcos.sub hsinI
+    simpa [neg_div] using hcos.fun_sub hsinI
   rw [su2Gen_eq_of k]
   refine hasDerivAt_pi.mpr fun r ↦ hasDerivAt_pi.mpr fun c ↦ ?_
   fin_cases k <;> fin_cases r <;> fin_cases c <;>
