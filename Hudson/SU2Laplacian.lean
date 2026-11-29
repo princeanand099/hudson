@@ -113,9 +113,9 @@ instance su2Vol_isOpenPosMeasure : Measure.IsOpenPosMeasure su2Vol := by
     rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, projSU2_val_of_ne_zero hx_ne]
     have hstep : ‖‖x‖⁻¹ • x - q.1‖ = ‖x‖⁻¹ * ‖x - ‖x‖ • q.1‖ := by
       have hpos : (0 : ℝ) < ‖x‖ := by linarith
-      symm
-      rw [← Real.norm_of_nonneg (inv_nonneg.mpr hpos.le), ← norm_smul, smul_sub, smul_smul,
-        inv_mul_cancel₀ hpos.ne', one_smul]
+      have heq : ‖x‖⁻¹ • (x - ‖x‖ • q.1) = ‖x‖⁻¹ • x - q.1 := by
+        rw [smul_sub, smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
+      rw [← heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hpos.le)]
     rw [hstep]
     have htri : ‖x - ‖x‖ • q.1‖ ≤ ‖x - c‖ + ‖c - ‖x‖ • q.1‖ := norm_sub_le_norm_sub_add_norm_sub x c _
     have hdiff : ‖c - ‖x‖ • q.1‖ = |1 / 2 - ‖x‖| := by
@@ -148,11 +148,19 @@ noncomputable def rmulLinearIsometryEquiv (g : SU2) : Vec4 ≃ₗᵢ[ℝ] Vec4 w
   left_inv x := by
     have hg : g.1 0 ^ 2 + g.1 1 ^ 2 + g.1 2 ^ 2 + g.1 3 ^ 2 = 1 := by
       have := norm_sq_vec4 g.1; rw [g.2] at this; linarith
-    ext i; fin_cases i <;> simp [qmulVec, qconjVec, mkVec4] <;> linear_combination x _ * hg
+    ext i; fin_cases i <;> simp [qmulVec, qconjVec, mkVec4]
+    · linear_combination x 0 * hg
+    · linear_combination x 1 * hg
+    · linear_combination x 2 * hg
+    · linear_combination x 3 * hg
   right_inv x := by
     have hg : g.1 0 ^ 2 + g.1 1 ^ 2 + g.1 2 ^ 2 + g.1 3 ^ 2 = 1 := by
       have := norm_sq_vec4 g.1; rw [g.2] at this; linarith
-    ext i; fin_cases i <;> simp [qmulVec, qconjVec, mkVec4] <;> linear_combination x _ * hg
+    ext i; fin_cases i <;> simp [qmulVec, qconjVec, mkVec4]
+    · linear_combination x 0 * hg
+    · linear_combination x 1 * hg
+    · linear_combination x 2 * hg
+    · linear_combination x 3 * hg
   norm_map' x := by
     rw [norm_qmulVec, g.2, mul_one]
 
@@ -186,7 +194,7 @@ lemma measurePreserving_mul_right_su2Vol (g : SU2) :
       exact measure_mono_null Set.inter_subset_left (measure_singleton 0)
     have hne_ae : ∀ᵐ x ∂(volume.restrict (Metric.ball (0 : Vec4) 1)), x ≠ 0 := by
       rw [ae_iff]
-      simpa only [not_not] using hzero
+      simpa only [not_not, Set.setOf_eq_eq_singleton] using hzero
     filter_upwards [hne_ae] with x hx
     have hgx : rmulLinearIsometryEquiv g x ≠ 0 := by
       intro h0
@@ -200,6 +208,7 @@ lemma measurePreserving_mul_right_su2Vol (g : SU2) :
     rw [hlin]
   change Measure.map (fun x : Vec4 ↦ projSU2 x * g) (volume.restrict (Metric.ball (0 : Vec4) 1)) = _
   rw [Measure.map_congr hae]
+  change Measure.map (projSU2 ∘ rmulLinearIsometryEquiv g) (volume.restrict (Metric.ball (0 : Vec4) 1)) = _
   rw [← Measure.map_map measurable_projSU2 (rmulLinearIsometryEquiv g).continuous.measurable,
     hmp_ball.map_eq]
 
@@ -553,7 +562,10 @@ lemma integral_su2DerivR_eq_zero {F : SU2 → ℝ} (hF : ContDiffOn ℝ 1 (su2Ex
     hF_cont.comp (continuous_id.mul continuous_const)
   have hd_int : HasDerivAt (fun t : ℝ ↦ ∫ h, F (h * su2ExpMap k t) ∂su2Vol)
       (∫ h, su2DerivR k F (h * su2ExpMap k 0) ∂su2Vol) 0 := by
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)
+    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+      (F := fun t h ↦ F (h * su2ExpMap k t))
+      (F' := fun t h ↦ su2DerivR k F (h * su2ExpMap k t))
+      (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)
       ?_ ?_ ?_ ?_ ?_ ?_).2
     · exact Filter.Eventually.of_forall fun t ↦ (hcont_shift t).aestronglyMeasurable
     · exact (hcont_shift 0).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -583,7 +595,10 @@ lemma integral_su2DerivC_eq_zero {F : SU2 → ℂ} (hF : ContDiffOn ℝ 1 (su2Ex
     hF_cont.comp (continuous_id.mul continuous_const)
   have hd_int : HasDerivAt (fun t : ℝ ↦ ∫ h, F (h * su2ExpMap k t) ∂su2Vol)
       (∫ h, su2DerivC k F (h * su2ExpMap k 0) ∂su2Vol) 0 := by
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)
+    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+      (F := fun t h ↦ F (h * su2ExpMap k t))
+      (F' := fun t h ↦ su2DerivC k F (h * su2ExpMap k t))
+      (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)
       ?_ ?_ ?_ ?_ ?_ ?_).2
     · exact Filter.Eventually.of_forall fun t ↦ (hcont_shift t).aestronglyMeasurable
     · exact (hcont_shift 0).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -610,29 +625,33 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
     have hx' : x ≠ 0 := hx
     simp [su2ExtR, su2ExtC, hx']
   refine ⟨hr_smooth, ?_⟩
-  -- For `α`, show `ContDiffAt ℝ 2 (su2ExtR α) x0` at every `x0 ≠ 0` via `Complex.log`.
+  -- For `α`, show `ContDiffAt ℝ 2 (su2ExtR α) x0` at every `x0 ≠ 0` via `Real.arctan`.
   intro x0 hx0
+  have hx0' : x0 ≠ 0 := hx0
   refine ContDiffAt.contDiffWithinAt ?_
   set w0 : ℂ := su2ExtC f x0
-  have hw0_ne : w0 ≠ 0 := by rw [su2ExtC_of_ne_zero f hx0]; exact hne _
+  have hw0_ne : w0 ≠ 0 := by dsimp [w0]; rw [su2ExtC_of_ne_zero f hx0']; exact hne _
   have hratio_cont : ContinuousAt (fun x : Vec4 ↦ su2ExtC f x / w0) x0 :=
-    ((hf.continuousOn.continuousAt (isOpen_ne.mem_nhds hx0)).div_const w0)
+    ((hf.continuousOn.continuousAt (isOpen_ne.mem_nhds hx0')).div_const w0)
   have hratio_x0 : su2ExtC f x0 / w0 = 1 := div_self hw0_ne
-  have h1_slit : (1 : ℂ) ∈ Complex.slitPlane := Or.inl zero_lt_one
-  have hnhds : ∀ᶠ x in nhds x0, x ≠ 0 ∧ su2ExtC f x / w0 ∈ Complex.slitPlane :=
-    (isOpen_ne.mem_nhds hx0).and (hratio_cont.preimage_mem_nhds (by rw [hratio_x0]; exact Complex.isOpen_slitPlane.mem_nhds h1_slit))
+  have hre_cont : ContinuousAt (fun x : Vec4 ↦ (su2ExtC f x / w0).re) x0 :=
+    Complex.continuous_re.continuousAt.comp hratio_cont
+  have hre_pos0 : (0 : ℝ) < (su2ExtC f x0 / w0).re := by rw [hratio_x0]; norm_num
+  have hnhds : ∀ᶠ x in nhds x0, x ≠ 0 ∧ (0 : ℝ) < (su2ExtC f x / w0).re :=
+    Filter.inter_mem (isOpen_ne.mem_nhds hx0')
+      (hre_cont.preimage_mem_nhds (isOpen_Ioi.mem_nhds hre_pos0))
   rcases Metric.mem_nhds_iff.mp hnhds with ⟨δ, hδ_pos, hball⟩
-  set g : Vec4 → ℝ := fun x ↦ su2ExtR α x0 + (Complex.log (su2ExtC f x / w0)).im
+  set g : Vec4 → ℝ := fun x ↦ su2ExtR α x0 + Real.arctan ((su2ExtC f x / w0).im / (su2ExtC f x / w0).re)
   have hg_smooth : ContDiffAt ℝ 2 g x0 := by
-    have hf_at : ContDiffAt ℝ 2 (su2ExtC f) x0 := hf.contDiffAt (isOpen_ne.mem_nhds hx0)
-    have hdiv_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ su2ExtC f x / w0) x0 :=
-      hf_at.div_const w0
-    have hlog_at : ContDiffAt ℝ 2 Complex.log (su2ExtC f x0 / w0) := by
-      rw [hratio_x0]
-      exact (Complex.contDiffAt_clog h1_slit).restrict_scalars ℝ
-    have hcomp : ContDiffAt ℝ 2 (fun x : Vec4 ↦ Complex.log (su2ExtC f x / w0)) x0 :=
-      hlog_at.comp x0 hdiv_at
-    exact contDiffAt_const.add (Complex.imCLM.contDiff.contDiffAt.comp x0 hcomp)
+    have hf_at : ContDiffAt ℝ 2 (su2ExtC f) x0 := hf.contDiffAt (isOpen_ne.mem_nhds hx0')
+    have hdiv_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ su2ExtC f x / w0) x0 := hf_at.div_const w0
+    have hre_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ (su2ExtC f x / w0).re) x0 :=
+      Complex.reCLM.contDiff.contDiffAt.comp x0 hdiv_at
+    have him_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ (su2ExtC f x / w0).im) x0 :=
+      Complex.imCLM.contDiff.contDiffAt.comp x0 hdiv_at
+    have hq_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ (su2ExtC f x / w0).im / (su2ExtC f x / w0).re) x0 :=
+      him_at.div hre_at hre_pos0.ne'
+    exact contDiffAt_const.add (Real.contDiff_arctan.contDiffAt.comp x0 hq_at)
   -- Show `su2ExtR α = g` on `Metric.ball x0 δ` (connected) by continuity + `exp(i(α - g)) = 1`.
   have heq_ball : ∀ x ∈ Metric.ball x0 δ, su2ExtR α x = g x := by
     have hα_ball : ContinuousOn (su2ExtR α) (Metric.ball x0 δ) := by
@@ -643,41 +662,65 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
       have hx' : x ≠ 0 := (hball hx).1
       simp [su2ExtR, projSU2, hx']
     have hg_ball : ContinuousOn g (Metric.ball x0 δ) := by
+      have hsub : Metric.ball x0 δ ⊆ {x : Vec4 | x ≠ 0} := fun x hx ↦ (hball hx).1
+      have hrc : ContinuousOn (fun x : Vec4 ↦ su2ExtC f x / w0) (Metric.ball x0 δ) :=
+        (hf.continuousOn.mono hsub).div_const w0
       refine continuousOn_const.add ?_
-      refine Complex.continuous_im.comp_continuousOn ?_
-      intro x hx
-      have h1 : ContinuousAt (fun y : Vec4 ↦ su2ExtC f y / w0) x :=
-        (hf.continuousOn.continuousAt (isOpen_ne.mem_nhds (hball hx).1)).div_const w0
-      exact ((Complex.continuousAt_clog (hball hx).2).comp h1).continuousWithinAt
+      refine Real.continuous_arctan.comp_continuousOn ?_
+      exact (Complex.continuous_im.comp_continuousOn hrc).div
+        (Complex.continuous_re.comp_continuousOn hrc) fun x hx ↦ (hball hx).2.ne'
     have hdiff_cont : ContinuousOn (fun x : Vec4 ↦ (su2ExtR α x - g x) / (2 * Real.pi)) (Metric.ball x0 δ) :=
       (hα_ball.sub hg_ball).div_const _
     have hdiff_int : ∀ x ∈ Metric.ball x0 δ, ∃ k : ℤ, (su2ExtR α x - g x) / (2 * Real.pi) = k := by
       intro x hx
       have hx_ne : x ≠ 0 := (hball hx).1
-      have hratio_ne : su2ExtC f x / w0 ≠ 0 := div_ne_zero (by rw [su2ExtC_of_ne_zero f hx_ne]; exact hne _) hw0_ne
-      have hexp_log : Complex.exp (Complex.log (su2ExtC f x / w0)) = su2ExtC f x / w0 :=
-        Complex.exp_log hratio_ne
+      have hre_pos : (0 : ℝ) < (su2ExtC f x / w0).re := (hball hx).2
       have hpx := hpolar (normalizeVec4 x hx_ne)
-      have hpx0 := hpolar (normalizeVec4 x0 hx0)
+      have hpx0 := hpolar (normalizeVec4 x0 hx0')
       have hfx : su2ExtC f x = (‖su2ExtC f x‖ : ℂ) * Complex.exp (Complex.I * (su2ExtR α x : ℂ)) := by
         simpa [su2ExtC, su2ExtR, hx_ne] using hpx
       have hfx0 : w0 = (‖w0‖ : ℂ) * Complex.exp (Complex.I * (su2ExtR α x0 : ℂ)) := by
-        simpa [w0, su2ExtC, su2ExtR, hx0] using hpx0
-      have hnorm_pos : (0 : ℝ) < ‖su2ExtC f x / w0‖ := norm_pos_iff.mpr hratio_ne
-      have hlog_re : (Complex.log (su2ExtC f x / w0)).re = Real.log ‖su2ExtC f x / w0‖ :=
-        Complex.log_re _
+        simpa [w0, su2ExtC, su2ExtR, hx0'] using hpx0
+      set z : ℂ := su2ExtC f x / w0
+      have hz_re_pos : 0 < z.re := hre_pos
+      have hz_norm_pos : 0 < ‖z‖ := by
+        have hnz : z ≠ 0 := fun h0 ↦ by rw [h0, Complex.zero_re] at hz_re_pos; exact lt_irrefl 0 hz_re_pos
+        exact norm_pos_iff.mpr hnz
+      have hz_polar : z = (‖z‖ : ℂ) * Complex.exp (Complex.I * (Real.arctan (z.im / z.re) : ℂ)) := by
+        set t : ℝ := z.im / z.re
+        have h1t : 0 < 1 + t ^ 2 := by positivity
+        have hsq : Real.sqrt (1 + t ^ 2) = ‖z‖ / z.re := by
+          have h1 : 1 + t ^ 2 = (‖z‖ / z.re) ^ 2 := by
+            rw [div_pow, Complex.sq_norm, Complex.normSq_apply]
+            dsimp [t]; field_simp [hz_re_pos.ne']; ring
+          rw [h1, Real.sqrt_sq (div_nonneg (norm_nonneg z) hz_re_pos.le)]
+        apply Complex.ext
+        · rw [mul_comm Complex.I, Complex.exp_mul_I]
+          simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.add_re,
+            Complex.add_im, Complex.mul_im, Complex.I_re, Complex.I_im,
+            Complex.cos_ofReal_re, Complex.cos_ofReal_im, Complex.sin_ofReal_re, Complex.sin_ofReal_im,
+            zero_mul, mul_zero, one_mul, sub_zero, add_zero]
+          rw [Real.cos_arctan, hsq]
+          field_simp [hz_re_pos.ne', hz_norm_pos.ne']
+        · rw [mul_comm Complex.I, Complex.exp_mul_I]
+          simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.add_re,
+            Complex.add_im, Complex.mul_re, Complex.I_re, Complex.I_im,
+            Complex.cos_ofReal_re, Complex.cos_ofReal_im, Complex.sin_ofReal_re, Complex.sin_ofReal_im,
+            zero_mul, mul_zero, one_mul, sub_zero, add_zero, zero_add]
+          rw [Real.sin_arctan, hsq]
+          dsimp [t]
+          field_simp [hz_re_pos.ne', hz_norm_pos.ne']
       have hexp_eq : Complex.exp (Complex.I * ((su2ExtR α x - g x : ℝ) : ℂ)) = 1 := by
-        have h1 : su2ExtC f x / w0 =
-            ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) * Complex.exp (Complex.I * ((su2ExtR α x - su2ExtR α x0 : ℝ) : ℂ)) := by
+        have h1 : z = ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) *
+            Complex.exp (Complex.I * ((su2ExtR α x - su2ExtR α x0 : ℝ) : ℂ)) := by
+          change su2ExtC f x / w0 = _
           rw [hfx, hfx0, mul_div_mul_comm, ← Complex.exp_sub]
           push_cast; ring_nf
-        have h2 : Complex.exp (Complex.log (su2ExtC f x / w0)) =
-            ((‖su2ExtC f x / w0‖ : ℝ) : ℂ) * Complex.exp (Complex.I * ((Complex.log (su2ExtC f x / w0)).im : ℂ)) := by
-          conv_lhs => rw [← Complex.re_add_im (Complex.log (su2ExtC f x / w0))]
-          rw [Complex.exp_add, hlog_re, ← Complex.ofReal_exp, Real.exp_log hnorm_pos, mul_comm ((Complex.log _).im : ℂ)]
-        have h3 : ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) * Complex.exp (Complex.I * ((su2ExtR α x - su2ExtR α x0 : ℝ) : ℂ)) =
-            ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) * Complex.exp (Complex.I * ((Complex.log (su2ExtC f x / w0)).im : ℂ)) := by
-          rw [← h1, ← hexp_log, h2, norm_div]
+        have h3 : ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) *
+            Complex.exp (Complex.I * ((su2ExtR α x - su2ExtR α x0 : ℝ) : ℂ)) =
+            ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) *
+            Complex.exp (Complex.I * (Real.arctan (z.im / z.re) : ℂ)) := by
+          rw [← h1, ← norm_div]; exact hz_polar
         have hnz : ((‖su2ExtC f x‖ / ‖w0‖ : ℝ) : ℂ) ≠ 0 := by
           rw [Complex.ofReal_ne_zero]
           exact div_ne_zero (norm_ne_zero_iff.mpr (by rw [su2ExtC_of_ne_zero f hx_ne]; exact hne _))
@@ -685,8 +728,8 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
         have h4 := mul_left_cancel₀ hnz h3
         have h5 : Complex.I * ((su2ExtR α x - g x : ℝ) : ℂ) =
             Complex.I * ((su2ExtR α x - su2ExtR α x0 : ℝ) : ℂ) -
-            Complex.I * ((Complex.log (su2ExtC f x / w0)).im : ℂ) := by
-          simp only [g]; push_cast; ring
+            Complex.I * (Real.arctan (z.im / z.re) : ℂ) := by
+          simp only [g, z]; push_cast; ring
         rw [h5, Complex.exp_sub, h4, div_self (Complex.exp_ne_zero _)]
       rw [Complex.exp_eq_one_iff] at hexp_eq
       rcases hexp_eq with ⟨k, hk⟩
@@ -712,7 +755,6 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
     have hmemx : (su2ExtR α x - g x) / (2 * Real.pi) ∈
         (fun x : Vec4 ↦ (su2ExtR α x - g x) / (2 * Real.pi)) '' Metric.ball x0 δ :=
       ⟨x, hx, rfl⟩
-    -- An image in `ℤ ⊂ ℝ` that is preconnected must be a singleton.
     by_contra hne_val
     have hdiff_ne : (su2ExtR α x - g x) / (2 * Real.pi) ≠ 0 := by
       intro h0
@@ -732,7 +774,7 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
         · left; have : (m : ℝ) ≤ 0 := by exact_mod_cast hm; linarith
         · right; have : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr (not_le.mp hm); linarith
       rcases hsplit hcov ⟨0, hmem0, by norm_num⟩ ⟨(k : ℝ), by rwa [← hk], by linarith⟩ with ⟨y, _, hy1, hy2⟩
-      exact lt_asymm hy1 hy2
+      exact lt_asymm (Set.mem_Iio.mp hy1) (Set.mem_Ioi.mp hy2)
     · have hk_le : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt (lt_of_le_of_ne (not_lt.mp hk_pos) hk_ne)
       have hsplit2 := himg_pre (Set.Iio (-1 / 2 : ℝ)) (Set.Ioi (-1 / 2 : ℝ)) isOpen_Iio isOpen_Ioi
       have hcov : (fun x : Vec4 ↦ (su2ExtR α x - g x) / (2 * Real.pi)) '' Metric.ball x0 δ ⊆
@@ -743,7 +785,7 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
         · left; have : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm; linarith
         · right; have : (0 : ℝ) ≤ (m : ℝ) := by exact_mod_cast not_lt.mp hm; linarith
       rcases hsplit2 hcov ⟨(k : ℝ), by rwa [← hk], by linarith⟩ ⟨0, hmem0, by norm_num⟩ with ⟨y, _, hy1, hy2⟩
-      exact lt_asymm hy1 hy2
+      exact lt_asymm (Set.mem_Iio.mp hy1) (Set.mem_Ioi.mp hy2)
   exact hg_smooth.congr_of_eventuallyEq (Filter.eventually_of_mem (Metric.ball_mem_nhds x0 hδ_pos) heq_ball)
 
 /-- On `SU2`, `∑_k (L_k α h)² = 0` everywhere implies `α` is constant. -/
@@ -849,7 +891,7 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
       have hdu := hasDerivAt_su2DerivR_shift (hu.of_le (by norm_num)) k p 0
       have hdv := hasDerivAt_su2DerivR_shift (hv.of_le (by norm_num)) k p 0
       rw [su2ExpMap_zero, mul_one] at hdu hdv
-      have hprod := hdu.mul hdv
+      have hprod := hdu.fun_mul hdv
       simpa [su2DerivR, su2ExpMap_zero, mul_one, mul_comm, add_comm] using hprod.deriv
     simp_rw [hmul, Finset.mul_sum]
     rw [← Finset.sum_add_distrib]
@@ -874,7 +916,7 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
       have hexp : HasDerivAt (fun t : ℝ ↦ Complex.exp (Complex.I * (α (q * su2ExpMap k t) : ℂ)))
           (Complex.exp (Complex.I * (α q : ℂ)) * (Complex.I * (su2DerivR k α q : ℂ))) 0 := by
         simpa [su2ExpMap_zero, mul_one] using (hdαC.const_mul Complex.I).cexp
-      have hprod := hdrC.mul hexp
+      have hprod := hdrC.fun_mul hexp
       have heq : (fun t : ℝ ↦ f (q * su2ExpMap k t)) =
           (fun t : ℝ ↦ (r (q * su2ExpMap k t) : ℂ) * Complex.exp (Complex.I * (α (q * su2ExpMap k t) : ℂ))) := by
         ext t; exact hpolar _
@@ -900,9 +942,9 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
           ((su2DerivR k (su2DerivR k r) p : ℂ) +
             Complex.I * ((su2DerivR k r p : ℂ) * (su2DerivR k α p : ℂ) +
               (r p : ℂ) * (su2DerivR k (su2DerivR k α) p : ℂ))) 0 := by
-        have hpart := (hdr.ofReal_comp.const_mul Complex.I).mul hd2α.ofReal_comp
-        simpa [su2ExpMap_zero, mul_one, mul_add, mul_assoc] using hd2r.ofReal_comp.add hpart
-      have htot := hexp.mul hmid
+        have hpart := (hdr.ofReal_comp.const_mul Complex.I).fun_mul hd2α.ofReal_comp
+        simpa [su2ExpMap_zero, mul_one, mul_add, mul_assoc] using hd2r.ofReal_comp.fun_add hpart
+      have htot := hexp.fun_mul hmid
       have heq : (fun t : ℝ ↦ su2DerivC k f (p * su2ExpMap k t)) =
           (fun t : ℝ ↦ Complex.exp (Complex.I * (α (p * su2ExpMap k t) : ℂ)) *
             ((su2DerivR k r (p * su2ExpMap k t) : ℂ) +
@@ -934,7 +976,7 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
       have hdw := hasDerivAt_su2DerivR_shift (hw.of_le (by norm_num)) k h 0
       have hd2α := hasDerivAt_su2DerivR_shift (contDiffOn_su2ExtR_su2DerivR hα k) k h 0
       rw [su2ExpMap_zero, mul_one] at hdw hd2α
-      have hprod := hdw.mul hd2α
+      have hprod := hdw.fun_mul hd2α
       simpa [su2DerivR, su2ExpMap_zero, mul_one, add_comm] using hprod.deriv.symm
     have hsum_eq : (fun h : SU2 ↦ w h * (∑ k : Fin 3, su2DerivR k (su2DerivR k α) h) +
         ∑ k : Fin 3, su2DerivR k w h * su2DerivR k α h) =
@@ -1002,7 +1044,7 @@ lemma su2DerivC_expectVal_fundRep (ψ : EuclideanSpace ℂ (Fin 2)) (B : Matrix 
         { toFun := fun M ↦ M r c
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
-    exact hproj.hasFDerivAt.comp_hasDerivAt 0 hd
+    exact hproj.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hd
   have hprod : ∀ r c : Fin 2,
       HasDerivAt (fun t : ℝ ↦ (su2FundRep.toFun (h * su2ExpMap k t) * B) r c)
         ((su2FundRep.toFun h * su2Gen k * B) r c) 0 := by
