@@ -178,6 +178,47 @@ lemma spin1_T1_exact (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 0.46) :
 
 /-! ### 2. Regime 1 (`s ∈ (0, 0.46]`): Strict Positivity of `N(s) - N(0)` -/
 
+private lemma quad_abs_interval_integral (a b u0 r : ℝ) (hb : b ≠ 0) (hr : 0 ≤ r) :
+    ∫ u in (u0 - r)..(u0 + r), (a - b * |u - u0|) ^ 2 =
+      (2 / (3 * b)) * (a ^ 3 - (a - b * r) ^ 3) := by
+  have hc1 : Continuous (fun u : ℝ ↦ (a - b * |u - u0|) ^ 2) :=
+    (continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const).abs)).pow 2
+  have hmid_sp := intervalIntegral.integral_add_adjacent_intervals
+    (hc1.intervalIntegrable (μ := MeasureTheory.volume) (u0 - r) u0)
+    (hc1.intervalIntegrable (μ := MeasureTheory.volume) u0 (u0 + r))
+  rw [← hmid_sp]
+  have hL : ∫ u in (u0 - r)..u0, (a - b * |u - u0|) ^ 2 =
+      (1 / (3 * b)) * (a ^ 3 - (a - b * r) ^ 3) := by
+    rw [intervalIntegral.integral_congr (g := fun u ↦ (a + b * (u - u0)) ^ 2) fun u hu ↦ ?_]
+    · let F : ℝ → ℝ := fun u ↦ (a + b * (u - u0)) ^ 3 / (3 * b)
+      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F)
+        (f' := fun u ↦ (a + b * (u - u0)) ^ 2) (a := u0 - r) (b := u0)
+        (fun u _ ↦ by
+          have h1 := ((((hasDerivAt_id' u).sub_const u0).const_mul b).const_add a).pow 3
+          have h2 := h1.div_const (3 * b)
+          convert h2 using 1
+          field_simp [hb]; ring)
+        (((continuous_const.add (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable (μ := MeasureTheory.volume) _ _)
+      rw [hftc]; dsimp [F]; ring
+    · rw [Set.uIcc_of_le (by linarith)] at hu
+      rw [abs_of_nonpos (by linarith [hu.2])]; ring
+  have hR : ∫ u in u0..(u0 + r), (a - b * |u - u0|) ^ 2 =
+      (1 / (3 * b)) * (a ^ 3 - (a - b * r) ^ 3) := by
+    rw [intervalIntegral.integral_congr (g := fun u ↦ (a - b * (u - u0)) ^ 2) fun u hu ↦ ?_]
+    · let F : ℝ → ℝ := fun u ↦ -((a - b * (u - u0)) ^ 3) / (3 * b)
+      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F)
+        (f' := fun u ↦ (a - b * (u - u0)) ^ 2) (a := u0) (b := u0 + r)
+        (fun u _ ↦ by
+          have h1 := (((((hasDerivAt_id' u).sub_const u0).const_mul b).const_sub a).pow 3).neg
+          have h2 := h1.div_const (3 * b)
+          convert h2 using 1
+          field_simp [hb]; ring)
+        (((continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable (μ := MeasureTheory.volume) _ _)
+      rw [hftc]; dsimp [F]; ring
+    · rw [Set.uIcc_of_le (by linarith)] at hu
+      rw [abs_of_nonneg (by linarith [hu.1])]
+  rw [hL, hR]; ring
+
 set_option maxHeartbeats 800000 in
 lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
     (hs_pos : 0 < Real.sin (2 * α)) (hs_le : Real.sin (2 * α) ≤ 0.46) :
@@ -392,45 +433,8 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
         (hphi_cont.intervalIntegrable (μ := MeasureTheory.volume) _ _) hwin_lb
     -- Compute `∫_{up - r}^{up + r} (Bmin s - M2 |u - up|)² du = (2 / (3 M2)) * ((Bmin s)³ - (Bmin s - M2 r)³)`.
     have hquad_int : ∫ u in (up - r)..(up + r), (Bmin * s - M2 * |u - up|) ^ 2 =
-        (2 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) := by
-      have hc1 : Continuous (fun u : ℝ ↦ (Bmin * s - M2 * |u - up|) ^ 2) :=
-        (continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const).abs)).pow 2
-      have hmid_sp := intervalIntegral.integral_add_adjacent_intervals
-        (hc1.intervalIntegrable (μ := MeasureTheory.volume) (up - r) up) (hc1.intervalIntegrable (μ := MeasureTheory.volume) up (up + r))
-      rw [← hmid_sp]
-      have hL : ∫ u in (up - r)..up, (Bmin * s - M2 * |u - up|) ^ 2 =
-          (1 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) := by
-        rw [intervalIntegral.integral_congr (g := fun u ↦ (Bmin * s + M2 * (u - up)) ^ 2) fun u hu ↦ ?_]
-        · let F : ℝ → ℝ := fun u ↦ (Bmin * s + M2 * (u - up)) ^ 3 / (3 * M2)
-          have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F)
-            (f' := fun u ↦ (Bmin * s + M2 * (u - up)) ^ 2) (a := up - r) (b := up)
-            (fun u _ ↦ by
-              have h1 := ((((hasDerivAt_id' u).sub_const up).const_mul M2).const_add (Bmin * s)).pow 3
-              have h2 := h1.div_const (3 * M2)
-              convert h2 using 1
-              have hM2 : M2 ≠ 0 := by dsimp [M2]; norm_num
-              field_simp [hM2]; ring)
-            (((continuous_const.add (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable (μ := MeasureTheory.volume) _ _)
-          rw [hftc]; dsimp [F]; ring
-        · rw [Set.uIcc_of_le (by linarith)] at hu
-          rw [abs_of_nonpos (by linarith [hu.2])]; ring
-      have hR : ∫ u in up..(up + r), (Bmin * s - M2 * |u - up|) ^ 2 =
-          (1 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) := by
-        rw [intervalIntegral.integral_congr (g := fun u ↦ (Bmin * s - M2 * (u - up)) ^ 2) fun u hu ↦ ?_]
-        · let F : ℝ → ℝ := fun u ↦ -((Bmin * s - M2 * (u - up)) ^ 3) / (3 * M2)
-          have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F)
-            (f' := fun u ↦ (Bmin * s - M2 * (u - up)) ^ 2) (a := up) (b := up + r)
-            (fun u _ ↦ by
-              have h1 := (((((hasDerivAt_id' u).sub_const up).const_mul M2).const_sub (Bmin * s)).pow 3).neg
-              have h2 := h1.div_const (3 * M2)
-              convert h2 using 1
-              have hM2 : M2 ≠ 0 := by dsimp [M2]; norm_num
-              field_simp [hM2]; ring)
-            (((continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const))).pow 2).intervalIntegrable (μ := MeasureTheory.volume) _ _)
-          rw [hftc]; dsimp [F]; ring
-        · rw [Set.uIcc_of_le (by linarith)] at hu
-          rw [abs_of_nonneg (by linarith [hu.1])]
-      rw [hL, hR]; ring
+        (2 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) :=
+      quad_abs_interval_integral (Bmin * s) M2 up r (by dsimp [M2]; norm_num) hr_pos.le
     rw [intervalIntegral.integral_div, hquad_int] at hsub_int
     have hnum : (3 / 2 : ℝ) * (((2 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3)) / (Real.pi * (Bmin * s))) ≥
         0.16 * s ^ 2 := by

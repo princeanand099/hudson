@@ -152,13 +152,15 @@ lemma exists_greatCircle_connecting (n1 n2 : Sphere2) :
   have hn2_sq : dot3 n2.1 n2.1 = 1 := by
     have := norm_sq_vec3 n2.1; rw [n2.2, one_pow] at this; unfold dot3; linarith
   have hw_orth : dot3 n1.1 w = 0 := by
+    have hc : c = n2.1 0 * n1.1 0 + n2.1 1 * n1.1 1 + n2.1 2 * n1.1 2 := rfl
     unfold w dot3 at *
     simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-    nlinarith
+    linear_combination -c * hn1_sq - hc
   have hw_sq : ‖w‖ ^ 2 = 1 - c ^ 2 := by
-    rw [norm_sq_vec3]; unfold w c dot3 at *
+    have hc : c = n2.1 0 * n1.1 0 + n2.1 1 * n1.1 1 + n2.1 2 * n1.1 2 := rfl
+    rw [norm_sq_vec3]; unfold w dot3 at *
     simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-    nlinarith
+    linear_combination hn2_sq + c ^ 2 * hn1_sq + 2 * c * hc
   by_cases hw0 : ‖w‖ = 0
   · obtain ⟨b, θ, hbz⟩ := exists_rodrigues_ez_eq n1
     let u : Sphere2 := ⟨rodriguesVec b θ exS2.1, norm_rodriguesVec b θ exS2⟩
@@ -169,19 +171,19 @@ lemma exists_greatCircle_connecting (n1 n2 : Sphere2) :
     rcases sq_eq_one_iff.mp hc2 with hc1 | hcm1
     · refine ⟨u, 0, hu_orth, ?_⟩
       simp only [Real.cos_zero, one_smul, Real.sin_zero, zero_smul, add_zero]
-      have : n2.1 - (1 : ℝ) • n1.1 = 0 := by rw [← hc1]; exact hw_zero
-      simpa [sub_eq_zero] using this
+      have h0 : n2.1 - n1.1 = 0 := by simpa [w, hc1] using hw_zero
+      exact sub_eq_zero.mp h0
     · refine ⟨u, Real.pi, hu_orth, ?_⟩
-      simp only [Real.cos_pi, Real.sin_pi, zero_smul, add_zero]
-      have : n2.1 - (-1 : ℝ) • n1.1 = 0 := by rw [← hcm1]; exact hw_zero
-      simpa [sub_eq_zero] using this
+      simp only [Real.cos_pi, Real.sin_pi, zero_smul, add_zero, neg_smul, one_smul]
+      have h0 : n2.1 + n1.1 = 0 := by simpa [w, hcm1] using hw_zero
+      exact eq_neg_of_add_eq_zero_left h0
   · have hw_pos : 0 < ‖w‖ := lt_of_le_of_ne (norm_nonneg w) (Ne.symm hw0)
     let u : Sphere2 := ⟨‖w‖⁻¹ • w, by
       rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hw_pos, inv_mul_cancel₀ hw_pos.ne']⟩
     have hu_orth : dot3 n1.1 u.1 = 0 := by
       unfold u dot3 at *
       simp only [PiLp.smul_apply, smul_eq_mul]
-      nlinarith
+      linear_combination ‖w‖⁻¹ * hw_orth
     have hc_le : c ≤ 1 := by nlinarith [sq_nonneg ‖w‖]
     have hc_ge : -1 ≤ c := by nlinarith [sq_nonneg ‖w‖]
     refine ⟨u, Real.arccos c, hu_orth, ?_⟩
@@ -190,8 +192,10 @@ lemma exists_greatCircle_connecting (n1 n2 : Sphere2) :
       rw [← hw_sq, Real.sqrt_sq hw_pos.le]
     rw [hsqrt]
     ext i
-    simp only [u, w, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-    field_simp [hw_pos.ne']; ring
+    simp only [u, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    rw [mul_inv_cancel_left₀ hw_pos.ne']
+    simp only [w, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
+    ring
 
 /-! ### 2. Proof of Theorem 1.2 (Quantitative Wigner Negativity Bounds) -/
 
@@ -305,7 +309,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
   have hMf_ge : ∀ n : Sphere2, |f n| ≤ Mf := fun n ↦ hnMax (Set.mem_univ n)
   have hMf_sq_lb : 1 ≤ ((twoJ : ℝ) + 1) * Mf ^ 2 := by
     have hle := sphereMuIntegral_mono (twoJ := twoJ) (hf_cont.pow 2) continuous_const
-      (fun n ↦ by rw [← sq_abs (f n)]; exact pow_le_pow_left₀ (abs_nonneg _) (hMf_ge n) 2)
+      (fun n ↦ by show f n ^ 2 ≤ Mf ^ 2; rw [← sq_abs (f n)]; exact pow_le_pow_left₀ (abs_nonneg _) (hMf_ge n) 2)
     rw [hint_sq_one, sphereMuIntegral_const] at hle
     exact hle
   have hMf_pos : 0 < Mf := by
