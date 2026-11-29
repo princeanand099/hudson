@@ -100,19 +100,14 @@ lemma orbLz_comm_orbLm (Q : MvPolynomial (Fin 3) ℂ) :
   have h01 := pderiv_comm_fin3 Q 1 0
   have h02 := pderiv_comm_fin3 Q 2 0
   have h12 := pderiv_comm_fin3 Q 2 1
-  have hI2 : (C Complex.I : MvPolynomial (Fin 3) ℂ) * C Complex.I = -1 := by
-    rw [← map_mul, Complex.I_mul_I, map_neg, map_one]
+  have hI2 : (C Complex.I : MvPolynomial (Fin 3) ℂ) ^ 2 = -1 := by
+    rw [sq, ← map_mul, Complex.I_mul_I, map_neg, map_one]
   simp only [map_add, map_sub, map_neg, Derivation.leibniz, pderiv_C, pderiv_X_self,
     pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0), pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
     pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1), pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1),
     pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2), pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 2),
     smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, mul_one, h01, h02, h12]
-  linear_combination
-    (X 0 * pderiv 2 Q - X 2 * pderiv 0 Q -
-      X 0 * X 2 * pderiv 0 (pderiv 1 Q) + X 1 * X 2 * pderiv 0 (pderiv 0 Q) +
-      X 0 * X 1 * pderiv 0 (pderiv 2 Q) - X 0 ^ 2 * pderiv 1 (pderiv 2 Q) +
-      X 1 * X 2 * pderiv 1 (pderiv 1 Q) - X 0 * X 2 * pderiv 0 (pderiv 1 Q) +
-      X 1 ^ 2 * pderiv 0 (pderiv 2 Q) - X 0 * X 1 * pderiv 1 (pderiv 2 Q)) * hI2
+  ring_nf; simp only [hI2]; ring
 
 lemma orbLp_comm_orbLm (Q : MvPolynomial (Fin 3) ℂ) :
     orbLp (orbLm Q) - orbLm (orbLp Q) = C 2 * orbLz Q := by
@@ -128,7 +123,7 @@ lemma orbLp_comm_orbLm (Q : MvPolynomial (Fin 3) ℂ) :
     pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1), pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1),
     pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2), pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 2),
     smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, mul_one, h01, h02, h12]
-  rw [show (C (2 : ℂ) : MvPolynomial (Fin 3) ℂ) = 2 by simp]
+  rw [show (C (2 : ℂ) : MvPolynomial (Fin 3) ℂ) = 2 from map_ofNat C 2]
   ring
 
 lemma mvLaplacian3_orbLm (Q : MvPolynomial (Fin 3) ℂ) (hharm : mvLaplacian3 Q = 0) :
@@ -139,11 +134,13 @@ lemma mvLaplacian3_orbLm (Q : MvPolynomial (Fin 3) ℂ) (hharm : mvLaplacian3 Q 
     have h10 := pderiv_comm_fin3 Q 1 0
     have h20 := pderiv_comm_fin3 Q 2 0
     have h21 := pderiv_comm_fin3 Q 2 1
-    simp only [map_add, map_sub, map_neg, Derivation.leibniz, pderiv_C, pderiv_X_self,
+    simp only [map_add, map_sub, map_neg, map_zero, Derivation.map_one_eq_zero,
+      Derivation.leibniz, pderiv_C, pderiv_X_self,
       pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0), pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
       pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1), pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1),
       pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2), pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 2),
       smul_eq_mul, mul_zero, zero_mul, add_zero, zero_add, mul_one]
+    -- Commute third-order partials to canonical order.
     have c001 : pderiv 0 (pderiv 0 (pderiv 1 Q)) = pderiv 1 (pderiv 0 (pderiv 0 Q)) := by
       rw [pderiv_comm_fin3 _ 0 1, pderiv_comm_fin3 _ 0 1]
     have c002 : pderiv 0 (pderiv 0 (pderiv 2 Q)) = pderiv 2 (pderiv 0 (pderiv 0 Q)) := by
@@ -233,7 +230,7 @@ lemma orbLz_pow (P : MvPolynomial (Fin 3) ℂ) (k : ℕ) :
 
 lemma orbLp_top_pow (j : ℕ) : orbLp ((X 0 + C Complex.I * X 1) ^ j) = 0 := by
   rw [orbLp_eq]
-  have hd : ∀ (i : Fin 3) (k : ℕ), pderiv i ((X 0 + C Complex.I * X 1) ^ k) =
+  have hd : ∀ (i : Fin 3) (k : ℕ), pderiv i ((X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ k) =
       if k = 0 then 0 else C (k : ℂ) * (X 0 + C Complex.I * X 1) ^ (k - 1) *
         pderiv i (X 0 + C Complex.I * X 1) := by
     intro i k
@@ -241,13 +238,14 @@ lemma orbLp_top_pow (j : ℕ) : orbLp ((X 0 + C Complex.I * X 1) ^ j) = 0 := by
     | zero => simp
     | succ m ih =>
       rw [pow_succ, Derivation.leibniz, ih, smul_eq_mul, smul_eq_mul]
+      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
       split_ifs with hm
       · subst hm; simp
       · have h1 : m - 1 + 1 = m := Nat.sub_add_cancel (Nat.pos_of_ne_zero hm)
-        have hpow : (X 0 + C Complex.I * X 1) ^ (m - 1) * (X 0 + C Complex.I * X 1) =
+        have hpow : (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ (m - 1) * (X 0 + C Complex.I * X 1) =
             (X 0 + C Complex.I * X 1) ^ m := by rw [← pow_succ, h1]
-        simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, map_add, map_one]
-        linear_combination (C (m : ℂ) * pderiv i (X 0 + C Complex.I * X 1)) * hpow
+        simp only [Nat.cast_add, Nat.cast_one, map_add, map_one]
+        linear_combination (C (m : ℂ) * pderiv i (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ)) * hpow
   rw [hd 0 j, hd 1 j, hd 2 j]
   split_ifs with hj
   · simp
@@ -260,7 +258,7 @@ lemma orbLp_top_pow (j : ℕ) : orbLp ((X 0 + C Complex.I * X 1) ^ j) = 0 := by
     linear_combination (X 2 * C (j : ℂ) * (X 0 + C Complex.I * X 1) ^ (j - 1)) * hI2
 
 lemma mvLaplacian3_top_pow (j : ℕ) : mvLaplacian3 ((X 0 + C Complex.I * X 1) ^ j) = 0 := by
-  have hd : ∀ (i : Fin 3) (k : ℕ), pderiv i ((X 0 + C Complex.I * X 1) ^ k) =
+  have hd : ∀ (i : Fin 3) (k : ℕ), pderiv i ((X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ k) =
       if k = 0 then 0 else C (k : ℂ) * (X 0 + C Complex.I * X 1) ^ (k - 1) *
         pderiv i (X 0 + C Complex.I * X 1) := by
     intro i k
@@ -268,13 +266,14 @@ lemma mvLaplacian3_top_pow (j : ℕ) : mvLaplacian3 ((X 0 + C Complex.I * X 1) ^
     | zero => simp
     | succ m ih =>
       rw [pow_succ, Derivation.leibniz, ih, smul_eq_mul, smul_eq_mul]
+      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
       split_ifs with hm
       · subst hm; simp
       · have h1 : m - 1 + 1 = m := Nat.sub_add_cancel (Nat.pos_of_ne_zero hm)
-        have hpow : (X 0 + C Complex.I * X 1) ^ (m - 1) * (X 0 + C Complex.I * X 1) =
+        have hpow : (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) ^ (m - 1) * (X 0 + C Complex.I * X 1) =
             (X 0 + C Complex.I * X 1) ^ m := by rw [← pow_succ, h1]
-        simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, map_add, map_one]
-        linear_combination (C (m : ℂ) * pderiv i (X 0 + C Complex.I * X 1)) * hpow
+        simp only [Nat.cast_add, Nat.cast_one, map_add, map_one]
+        linear_combination (C (m : ℂ) * pderiv i (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ)) * hpow
   have hlin0 : pderiv 0 (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) = 1 := by
     simp [Derivation.leibniz, pderiv_X_self, pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0)]
   have hlin1 : pderiv 1 (X 0 + C Complex.I * X 1 : MvPolynomial (Fin 3) ℂ) = C Complex.I := by
@@ -298,55 +297,51 @@ eigenvalue `m : ℤ` satisfying `|m| > j`. -/
 lemma eq_zero_of_orbLz_eigenvalue_gt {j : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
     (hQ : Q.IsHomogeneous j) {m : ℤ} (hm : (j : ℤ) < |m|)
     (heig : orbLz Q = C (m : ℂ) * Q) : Q = 0 := by
+  -- Use the linear automorphism `Ψ(X0, X1, X2) = (X0 + i X1, X0 - i X1, X2)` and its inverse `Φ`.
   let Ψ : MvPolynomial (Fin 3) ℂ →ₐ[ℂ] MvPolynomial (Fin 3) ℂ :=
     MvPolynomial.aeval ![X 0 + C Complex.I * X 1, X 0 - C Complex.I * X 1, X 2]
   let Φ : MvPolynomial (Fin 3) ℂ →ₐ[ℂ] MvPolynomial (Fin 3) ℂ :=
     MvPolynomial.aeval ![C (1 / 2 : ℂ) * (X 0 + X 1), C (1 / (2 * Complex.I) : ℂ) * (X 0 - X 1), X 2]
-  have hΨΦ : ∀ P : MvPolynomial (Fin 3) ℂ, Ψ (Φ P) = P := by
-    intro P
-    induction P using MvPolynomial.induction_on with
-    | C a => simp [Ψ, Φ]
-    | add p q ihp ihq => simp [map_add, ihp, ihq]
-    | mul_X p k ihp =>
-      rw [map_mul, map_mul, ihp]
-      congr 1
-      fin_cases k
-      · simp only [Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_zero, map_mul, map_add,
-          AlgHom.commutes, MvPolynomial.algebraMap_eq]
-        rw [show (C (1 / 2 : ℂ) : MvPolynomial (Fin 3) ℂ) * 2 = 1 by rw [← map_ofNat, ← map_mul]; norm_num]
-        ring
-      · simp only [Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_one, Matrix.cons_val_zero,
-          map_mul, map_sub, AlgHom.commutes, MvPolynomial.algebraMap_eq]
-        have hc : (C (1 / (2 * Complex.I) : ℂ) : MvPolynomial (Fin 3) ℂ) * (C (2 : ℂ) * C Complex.I) = 1 := by
-          rw [← map_mul, ← map_mul]; simp [div_mul_cancel₀ _ (mul_ne_zero (by norm_num) Complex.I_ne_zero)]
-        linear_combination X 1 * hc
-      · simp [Ψ, Φ]
-  have hΦΨ : ∀ P : MvPolynomial (Fin 3) ℂ, Φ (Ψ P) = P := by
-    intro P
-    induction P using MvPolynomial.induction_on with
-    | C a => simp [Ψ, Φ]
-    | add p q ihp ihq => simp [map_add, ihp, ihq]
-    | mul_X p k ihp =>
-      rw [map_mul, map_mul, ihp]
-      congr 1
-      fin_cases k
-      · simp only [Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-          map_add, map_mul, AlgHom.commutes, MvPolynomial.algebraMap_eq]
-        have hc : (C Complex.I : MvPolynomial (Fin 3) ℂ) * C (1 / (2 * Complex.I) : ℂ) = C (1 / 2 : ℂ) := by
-          rw [← map_mul]; congr 1; field_simp [Complex.I_ne_zero]
-        have hc2 : (C (1 / 2 : ℂ) : MvPolynomial (Fin 3) ℂ) + C (1 / 2 : ℂ) = 1 := by
-          rw [← map_add]; norm_num
-        linear_combination (X 0 - X 1) * hc + X 0 * hc2
-      · simp only [Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-          map_sub, map_mul, AlgHom.commutes, MvPolynomial.algebraMap_eq]
-        have hc : (C Complex.I : MvPolynomial (Fin 3) ℂ) * C (1 / (2 * Complex.I) : ℂ) = C (1 / 2 : ℂ) := by
-          rw [← map_mul]; congr 1; field_simp [Complex.I_ne_zero]
-        have hc2 : (C (1 / 2 : ℂ) : MvPolynomial (Fin 3) ℂ) + C (1 / 2 : ℂ) = 1 := by
-          rw [← map_add]; norm_num
-        linear_combination -(X 0 - X 1) * hc + X 1 * hc2
-      · simp [Ψ, Φ]
+  have hΨΦ_hom : Ψ.comp Φ = AlgHom.id ℂ (MvPolynomial (Fin 3) ℂ) := by
+    apply MvPolynomial.algHom_ext
+    intro k
+    fin_cases k
+    · simp only [AlgHom.comp_apply, AlgHom.id_apply, Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+        Matrix.cons_val_one, map_mul, map_add, AlgHom.commutes, MvPolynomial.algebraMap_eq]
+      have h2 : (C (1 / 2 : ℂ) : MvPolynomial (Fin 3) ℂ) * 2 = 1 := by
+        rw [← map_ofNat C 2, ← map_mul]; norm_num
+      linear_combination X 0 * h2
+    · simp only [AlgHom.comp_apply, AlgHom.id_apply, Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_one,
+        Matrix.cons_val_zero, map_mul, map_sub, AlgHom.commutes, MvPolynomial.algebraMap_eq]
+      have hc : (C (1 / (2 * Complex.I) : ℂ) : MvPolynomial (Fin 3) ℂ) * (2 * C Complex.I) = 1 := by
+        rw [← map_ofNat C 2, ← map_mul, ← map_mul]
+        rw [show (1 / (2 * Complex.I) : ℂ) * (2 * Complex.I) = 1 by field_simp [Complex.I_ne_zero], map_one]
+      linear_combination X 1 * hc
+    · simp [Ψ, Φ]
+  have hΨΦ : ∀ P : MvPolynomial (Fin 3) ℂ, Ψ (Φ P) = P := fun P ↦ AlgHom.congr_fun hΨΦ_hom P
+  have hΦΨ_hom : Φ.comp Ψ = AlgHom.id ℂ (MvPolynomial (Fin 3) ℂ) := by
+    apply MvPolynomial.algHom_ext
+    intro k
+    fin_cases k
+    · simp only [AlgHom.comp_apply, AlgHom.id_apply, Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+        Matrix.cons_val_one, map_add, map_mul, AlgHom.commutes, MvPolynomial.algebraMap_eq]
+      have hc : (C Complex.I : MvPolynomial (Fin 3) ℂ) * C (1 / (2 * Complex.I) : ℂ) = C (1 / 2 : ℂ) := by
+        rw [← map_mul]; congr 1; field_simp [Complex.I_ne_zero]
+      have hc2 : (C (1 / 2 : ℂ) : MvPolynomial (Fin 3) ℂ) + C (1 / 2 : ℂ) = 1 := by
+        rw [← map_add]; norm_num
+      linear_combination (X 0 - X 1) * hc + X 0 * hc2
+    · simp only [AlgHom.comp_apply, AlgHom.id_apply, Ψ, Φ, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+        Matrix.cons_val_one, map_sub, map_mul, AlgHom.commutes, MvPolynomial.algebraMap_eq]
+      have hc : (C Complex.I : MvPolynomial (Fin 3) ℂ) * C (1 / (2 * Complex.I) : ℂ) = C (1 / 2 : ℂ) := by
+        rw [← map_mul]; congr 1; field_simp [Complex.I_ne_zero]
+      have hc2 : (C (1 / 2 : ℂ) : MvPolynomial (Fin 3) ℂ) + C (1 / 2 : ℂ) = 1 := by
+        rw [← map_add]; norm_num
+      linear_combination -(X 0 - X 1) * hc + X 1 * hc2
+    · simp [Ψ, Φ]
+  have hΦΨ : ∀ P : MvPolynomial (Fin 3) ℂ, Φ (Ψ P) = P := fun P ↦ AlgHom.congr_fun hΦΨ_hom P
   let R := Φ Q
   have hR_hom : R.IsHomogeneous j := by
+    -- `Φ` maps homogeneous degree `j` polynomials to homogeneous degree `j` polynomials.
     dsimp [R]
     rw [Q.as_sum, map_sum]
     refine MvPolynomial.IsHomogeneous.sum _ _ _ fun d hd ↦ ?_
@@ -374,6 +369,7 @@ lemma eq_zero_of_orbLz_eigenvalue_gt {j : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
       simp [Φ, MvPolynomial.isHomogeneous_C]
     exact hC.mul ((by simpa using h0.pow (d 0)).mul
       ((by simpa using h1.pow (d 1)).mul (by simpa using h2.pow (d 2))))
+  -- Compute `orbLz (Ψ (monomial d c)) = C ((d 0 - d 1 : ℤ) : ℂ) * Ψ (monomial d c)`.
   have horb_mon : ∀ (d : Fin 3 →₀ ℕ) (c : ℂ),
       orbLz (Ψ (MvPolynomial.monomial d c)) =
         C (((d 0 : ℤ) - (d 1 : ℤ) : ℤ) : ℂ) * Ψ (MvPolynomial.monomial d c) := by
@@ -474,8 +470,8 @@ lemma solidHarm_hom {j : ℕ} (hj : 1 ≤ j) (r : ℕ) : (solidHarm j r).IsHomog
     simpa [solidHarm] using hlin.pow j
   | succ k ih =>
     unfold solidHarm
-    rw [show j = 0 + j by omega]
-    exact (MvPolynomial.isHomogeneous_C _ _).mul (isHomogeneous_orbLm hj ih)
+    simpa [zero_add] using (MvPolynomial.isHomogeneous_C (Fin 3) ((solidHarmFactor j k)⁻¹ : ℂ)).mul
+      (isHomogeneous_orbLm hj ih)
 
 lemma solidHarm_harm (j r : ℕ) : mvLaplacian3 (solidHarm j r) = 0 := by
   induction r with
@@ -484,6 +480,7 @@ lemma solidHarm_harm (j r : ℕ) : mvLaplacian3 (solidHarm j r) = 0 := by
     unfold solidHarm
     have hC : ∀ (c : ℂ) (P : MvPolynomial (Fin 3) ℂ), mvLaplacian3 (C c * P) = C c * mvLaplacian3 P := by
       intro c P; unfold mvLaplacian3
+      simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, zero_add]
       simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, zero_add]; ring
     rw [hC, mvLaplacian3_orbLm _ ih, mul_zero]
 
@@ -496,10 +493,8 @@ lemma solidHarm_orbLz (j r : ℕ) :
     cases j with
     | zero => simp
     | succ m =>
-      have hpow : (X 0 + C Complex.I * X 1) ^ m * (X 0 + C Complex.I * X 1) =
-          (X 0 + C Complex.I * X 1) ^ (m + 1) := (pow_succ _ m).symm
       simp only [Nat.add_sub_cancel, Nat.cast_zero, sub_zero, Int.cast_natCast]
-      rw [mul_assoc, hpow]
+      rw [mul_assoc, ← pow_succ]
   | succ k ih =>
     unfold solidHarm
     rw [orbLz_C_mul, orbLz_comm_orbLm, ih, orbLm_C_mul]
@@ -519,7 +514,7 @@ lemma solidHarm_orbLp (j : ℕ) :
   | succ k ih =>
     refine ⟨fun h ↦ by omega, fun k' hk' ↦ ?_⟩
     have hkk : k' = k := by omega
-    subst hkk
+    subst k'
     unfold solidHarm
     rw [orbLp_C_mul]
     have hcomm := orbLp_comm_orbLm (solidHarm j k)
@@ -533,7 +528,7 @@ lemma solidHarm_orbLp (j : ℕ) :
     cases k with
     | zero =>
       rw [(ih (by omega)).1 rfl, orbLm_eq]
-      simp only [pderiv_zero, mul_zero, sub_zero, add_zero, zero_add, Nat.cast_zero, sub_zero]
+      simp only [map_zero, mul_zero, sub_zero, add_zero, zero_add, Nat.cast_zero]
       have h2j : (C ((solidHarmFactor j 0)⁻¹ : ℂ) : MvPolynomial (Fin 3) ℂ) * (C 2 * C ((j : ℤ) : ℂ)) =
           C (solidHarmFactor j 0 : ℂ) := by
         rw [← map_mul, ← map_mul]
@@ -576,7 +571,8 @@ lemma solidHarm_orbLm_last {j : ℕ} (hj : 1 ≤ j) : orbLm (solidHarm j (2 * j)
   refine eq_zero_of_orbLz_eigenvalue_gt (isHomogeneous_orbLm hj (solidHarm_hom hj (2 * j)))
     (m := -((j : ℤ) + 1)) (by rw [abs_neg, abs_of_pos (by omega)]; omega) ?_
   rw [orbLz_comm_orbLm, solidHarm_orbLz, orbLm_C_mul]
-  have hcast : C ((-((j : ℤ) + 1) : ℤ) : ℂ) = C (((j : ℤ) - ((2 * j : ℕ) : ℤ) : ℤ) : ℂ) - 1 := by
+  have hcast : (C ((-((j : ℤ) + 1) : ℤ) : ℂ) : MvPolynomial (Fin 3) ℂ) =
+      C (((j : ℤ) - ((2 * j : ℕ) : ℤ) : ℤ) : ℂ) - 1 := by
     push_cast; simp only [map_sub, map_add, map_neg, map_one]; ring
   rw [hcast]; ring
 
@@ -590,13 +586,14 @@ lemma solidHarm_ne_zero {j r : ℕ} (hr : r ≤ 2 * j) : solidHarm j r ≠ 0 := 
     intro h0
     have hLp := (solidHarm_orbLp j (k + 1) hr).2 k rfl
     rw [h0, orbLp_eq] at hLp
-    simp only [pderiv_zero, mul_zero, add_zero, sub_self] at hLp
+    simp only [map_zero, mul_zero, add_zero, sub_self] at hLp
     have hck_ne : (C (solidHarmFactor j k : ℂ) : MvPolynomial (Fin 3) ℂ) ≠ 0 :=
       MvPolynomial.C_ne_zero.mpr (Complex.ofReal_ne_zero.mpr (solidHarmFactor_pos (by omega)).ne')
     exact ih (by omega) ((mul_eq_zero.mp hLp.symm).resolve_left hck_ne)
 
 lemma solidHarm_eval_pole_nonzero {j : ℕ} :
     MvPolynomial.eval (![0, 0, 1] : Fin 3 → ℂ) (solidHarm j j) ≠ 0 := by
+  -- Evaluate `solidHarm j r` along `p(t) = (t, -i t, 1)`: `eval (p t) (solidHarm j r) = c_r * t^(j - r)` with `c_r ≠ 0`.
   have hpath : ∀ r ≤ j, ∃ c : ℂ, c ≠ 0 ∧ ∀ t : ℝ,
       MvPolynomial.eval (![(t : ℂ), -Complex.I * (t : ℂ), 1] : Fin 3 → ℂ) (solidHarm j r) =
         c * (t : ℂ) ^ (j - r) := by
@@ -616,6 +613,7 @@ lemma solidHarm_eval_pole_nonzero {j : ℕ} :
       have hjk_ne : ((j - k : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       refine ⟨-((solidHarmFactor j k)⁻¹ : ℂ) * c * ((j - k : ℕ) : ℂ),
         mul_ne_zero (mul_ne_zero (neg_ne_zero.mpr hfactor_ne) hc_ne) hjk_ne, fun t ↦ ?_⟩
+      -- Derivative of `s ↦ eval (p s) (solidHarm j k)` at `t` equals `-eval (p t) (orbLm (solidHarm j k))`.
       have hγ : ∀ i : Fin 3, HasDerivAt (fun s : ℝ ↦ (![(s : ℂ), -Complex.I * (s : ℂ), 1] : Fin 3 → ℂ) i)
           ((![1, -Complex.I, 0] : Fin 3 → ℂ) i) t := by
         intro i; fin_cases i
@@ -626,7 +624,7 @@ lemma solidHarm_eval_pole_nonzero {j : ℕ} :
       have hd2 : HasDerivAt (fun s : ℝ ↦ c * (s : ℂ) ^ (j - k))
           (c * ((j - k : ℕ) : ℂ) * (t : ℂ) ^ (j - k - 1)) t := by
         have h := (((hasDerivAt_id' t).ofReal_comp).pow (j - k)).const_mul c
-        convert h using 1; ring
+        convert h using 1; simp only [Complex.ofReal_one, mul_one]; ring
       have hfun_eq : (fun s : ℝ ↦ MvPolynomial.eval (![(s : ℂ), -Complex.I * (s : ℂ), 1] : Fin 3 → ℂ) (solidHarm j k)) =
           fun s : ℝ ↦ c * (s : ℂ) ^ (j - k) := funext hc
       rw [hfun_eq] at hd1
@@ -704,6 +702,7 @@ lemma solidHarm_linIndep (j : ℕ) (a : Fin (2 * j + 1) → ℂ)
       · exact has r hrs
   exact fun r ↦ hgen Finset.univ a hsum r (Finset.mem_univ r)
 
+
 /-- Solid harmonic vector `v_k = (-1)^k * solidHarm j k` (`k = 0, ..., 2j`).
 Satisfies `(a · J) v(x) = -(a · L) v(x)` for every `a, x ∈ ℝ³`, and in particular
 `(n · J) v(n) = 0` for every `n ∈ S²`. -/
@@ -718,6 +717,7 @@ lemma solidHarmVec_spinDotJ_eq_neg_orbL {j : ℕ} (hj : 1 ≤ j) (a x : Vec3) (k
        C (a 1 : ℂ) * orbLy (solidHarmVec j k) +
        C (a 2 : ℂ) * orbLz (solidHarmVec j k)) := by
   let ev : MvPolynomial (Fin 3) ℂ →+* ℂ := MvPolynomial.eval (fun i ↦ (x i : ℂ))
+  have hevC : ∀ c : ℂ, ev (C c) = c := fun c ↦ eval_C c
   have hJp : ∀ r : Fin (2 * j + 1),
       (spinJp (2 * j) *ᵥ (fun l ↦ ev (solidHarmVec j l))) r = -ev (orbLp (solidHarmVec j r)) := by
     intro r
@@ -739,7 +739,7 @@ lemma solidHarmVec_spinDotJ_eq_neg_orbL {j : ℕ} (hj : 1 ≤ j) (a x : Vec3) (k
         rw [hval]
         unfold solidHarmVec
         rw [orbLp_C_mul, (solidHarm_orbLp j r.val (by omega)).2 m.val hrm]
-        simp only [map_mul, eval_C]
+        simp only [map_mul, hevC]
         rw [hrm, pow_succ]
         ring
       · intro l _ hlm
@@ -776,7 +776,7 @@ lemma solidHarmVec_spinDotJ_eq_neg_orbL {j : ℕ} (hj : 1 ≤ j) (a x : Vec3) (k
         have hrec : solidHarm j (r.val + 1) =
             C ((solidHarmFactor j r.val)⁻¹ : ℂ) * orbLm (solidHarm j r.val) := rfl
         rw [hrec, orbLm_C_mul]
-        simp only [map_mul, eval_C]
+        simp only [map_mul, hevC]
         have hcf_ne : (solidHarmFactor j r.val : ℂ) ≠ 0 :=
           Complex.ofReal_ne_zero.mpr (solidHarmFactor_pos hr_lt).ne'
         rw [pow_succ]
@@ -797,7 +797,7 @@ lemma solidHarmVec_spinDotJ_eq_neg_orbL {j : ℕ} (hj : 1 ≤ j) (a x : Vec3) (k
     · simp only [spinJz, Matrix.diagonal_apply_eq, spinM]
       unfold solidHarmVec
       rw [orbLz_C_mul, solidHarm_orbLz]
-      simp only [map_mul, eval_C]
+      simp only [map_mul, hevC]
       push_cast; ring
     · intro l _ hlr
       simp [spinJz, Matrix.diagonal_apply_ne _ (Ne.symm hlr)]
@@ -805,17 +805,18 @@ lemma solidHarmVec_spinDotJ_eq_neg_orbL {j : ℕ} (hj : 1 ≤ j) (a x : Vec3) (k
   have hJx : (spinJx (2 * j) *ᵥ (fun l ↦ ev (solidHarmVec j l))) k = -ev (orbLx (solidHarmVec j k)) := by
     unfold spinJx
     simp only [Matrix.smul_mulVec, Matrix.add_mulVec, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
-      hJp k, hJm k, orbLp, orbLm, map_add, map_sub, map_mul, eval_C]
+      hJp k, hJm k, orbLp, orbLm, map_add, map_sub, map_mul, hevC]
     ring
   have hJy : (spinJy (2 * j) *ᵥ (fun l ↦ ev (solidHarmVec j l))) k = -ev (orbLy (solidHarmVec j k)) := by
     unfold spinJy
     simp only [Matrix.smul_mulVec, Matrix.sub_mulVec, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
-      hJp k, hJm k, orbLp, orbLm, map_add, map_sub, map_mul, eval_C]
-    have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
-    linear_combination (ev (orbLy (solidHarmVec j k))) * hI2
+      hJp k, hJm k, orbLp, orbLm, map_add, map_sub, map_mul, hevC]
+    ring_nf; rw [Complex.I_sq]; ring
   unfold spinDotJ
   simp only [Matrix.add_mulVec, Matrix.smul_mulVec, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-    hJx, hJy, hJz k, map_add, map_mul, eval_C]
+    map_add, map_mul, eval_C]
+  dsimp only [ev] at hJx hJy hJz
+  rw [hJx, hJy, hJz k]
   ring
 
 lemma hasDerivAt_rodriguesVec (b : Sphere2) (v : Vec3) (t : ℝ) (i : Fin 3) :
@@ -833,7 +834,8 @@ lemma hasDerivAt_rodriguesVec (b : Sphere2) (v : Vec3) (t : ℝ) (i : Fin 3) :
   · funext s; simp [rodriguesVec, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
   · have hb0 : b.1 0 ^ 2 = 1 - b.1 1 ^ 2 - b.1 2 ^ 2 := by linarith
     fin_cases i <;>
-    · simp [rodriguesVec, cross3, dot3, mkVec3]
+    · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+        Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       ring_nf
       rw [hb0]
       ring
@@ -875,15 +877,7 @@ lemma solidHarmVec_rodrigues_equiv {j : ℕ} (hj : 1 ≤ j) (b : Sphere2) (θ : 
         rw [Fin.sum_univ_three]
         simp only [orbLx, orbLy, orbLz, cross3, mkVec3, map_add, map_sub, map_mul, map_neg,
           eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
-        push_cast
-        linear_combination
-          ((b.1 0 : ℂ) * ((rodriguesVec b s ezS2.1 1 : ℂ) * MvPolynomial.eval (fun i ↦ (rodriguesVec b s ezS2.1 i : ℂ)) (pderiv 2 (solidHarmVec j c)) -
-            (rodriguesVec b s ezS2.1 2 : ℂ) * MvPolynomial.eval (fun i ↦ (rodriguesVec b s ezS2.1 i : ℂ)) (pderiv 1 (solidHarmVec j c))) +
-          (b.1 1 : ℂ) * ((rodriguesVec b s ezS2.1 2 : ℂ) * MvPolynomial.eval (fun i ↦ (rodriguesVec b s ezS2.1 i : ℂ)) (pderiv 0 (solidHarmVec j c)) -
-            (rodriguesVec b s ezS2.1 0 : ℂ) * MvPolynomial.eval (fun i ↦ (rodriguesVec b s ezS2.1 i : ℂ)) (pderiv 2 (solidHarmVec j c))) +
-          (b.1 2 : ℂ) * ((rodriguesVec b s ezS2.1 0 : ℂ) * MvPolynomial.eval (fun i ↦ (rodriguesVec b s ezS2.1 i : ℂ)) (pderiv 1 (solidHarmVec j c)) -
-            (rodriguesVec b s ezS2.1 1 : ℂ) * MvPolynomial.eval (fun i ↦ (rodriguesVec b s ezS2.1 i : ℂ)) (pderiv 0 (solidHarmVec j c)))) * hI2
+        push_cast; ring_nf; rw [Complex.I_sq]; ring
       exact hd1.mul hd2
     have hsum := HasDerivAt.sum fun c _ ↦ hterm c
     convert hsum using 1
@@ -916,6 +910,7 @@ lemma solidHarmVec_rodrigues_equiv {j : ℕ} (hj : 1 ≤ j) (b : Sphere2) (θ : 
   rw [Matrix.mulVec_mulVec, ← spinRot_add, add_neg_cancel, spinRot_zero, Matrix.one_mulVec, hv0] at hmul
   exact hmul
 
+
 private lemma expectVal_hermitian_eq_re' {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ}
     (hA : A.IsHermitian) (ψ : EuclideanSpace ℂ (Fin d)) :
     expectVal A ψ = ((expectVal A ψ).re : ℂ) := by
@@ -926,15 +921,99 @@ private lemma expectVal_hermitian_eq_re' {d : ℕ} {A : Matrix (Fin d) (Fin d) �
     rw [star_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     simp only [star_mul', star_star]
-    have hrc : star (A c r) = A r c := by
-      have := congr_fun (congr_fun hA r) c
+    have hrc : star (A r c) = A c r := by
+      have := congr_fun (congr_fun hA c) r
       simpa [Matrix.conjTranspose_apply] using this
     rw [hrc]; ring
   apply Complex.ext
   · simp
   · have := congr_arg Complex.im hstar
-    simp only [Complex.star_def, Complex.conj_im, Complex.ofReal_im] at this
+    simp only [Complex.star_def, Complex.conj_im] at this
+    simp only [Complex.ofReal_im]
     linarith
+
+private lemma spinRot_rodrigues_conj (twoJ : ℕ) (b : Sphere2) (θ : ℝ) (a : Vec3) (φ : ℝ) :
+    spinRot twoJ (rodriguesVec b θ a) φ =
+      spinRot twoJ b.1 θ * spinRot twoJ a φ * (spinRot twoJ b.1 θ)ᴴ := by
+  set U := spinRot twoJ b.1 θ
+  have hU_mul : U * Uᴴ = 1 := by
+    rw [← spinRot_neg_eq_conjTranspose, ← spinRot_add, add_neg_cancel, spinRot_zero]
+  have hU_mul' : Uᴴ * U = 1 := by
+    rw [← spinRot_neg_eq_conjTranspose, ← spinRot_add, neg_add_cancel, spinRot_zero]
+  let G : ℝ → SpinOp twoJ := fun t ↦
+    spinRot twoJ (rodriguesVec b θ a) (-t) * U * spinRot twoJ a t * Uᴴ
+  have hG_deriv : ∀ t : ℝ, ∀ r c : Fin (twoJ + 1), HasDerivAt (fun s ↦ G s r c) 0 t := by
+    intro t r c
+    have hfn : (fun s : ℝ ↦ G s r c) =
+        fun s ↦ ∑ k : Fin (twoJ + 1), ∑ l : Fin (twoJ + 1), ∑ m : Fin (twoJ + 1),
+          (spinRot twoJ (rodriguesVec b θ a) (-s) r k * U k l) * (spinRot twoJ a s l m * Uᴴ m c) := by
+      funext s; dsimp [G]; simp only [Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
+      conv_lhs => rw [Finset.sum_comm]
+      conv_lhs => arg 2; ext l; rw [Finset.sum_comm]
+      conv_lhs => rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦
+        Finset.sum_congr rfl fun m _ ↦ by ring
+    rw [hfn]
+    have hs := HasDerivAt.sum (u := Finset.univ) fun k _ ↦
+      HasDerivAt.sum (u := Finset.univ) fun l _ ↦
+        HasDerivAt.sum (u := Finset.univ) fun m _ ↦
+          ((hasDerivAt_spinRot_neg_entry twoJ (rodriguesVec b θ a) t r k).mul_const (U k l)).mul
+            ((hasDerivAt_spinRot_entry twoJ a t l m).mul_const (Uᴴ m c))
+    refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ by simp [Finset.sum_apply])).congr_deriv ?_
+    have hmat : spinRot twoJ (rodriguesVec b θ a) (-t) * (Complex.I • spinDotJ twoJ (rodriguesVec b θ a)) *
+        U * spinRot twoJ a t * Uᴴ +
+        spinRot twoJ (rodriguesVec b θ a) (-t) * U *
+        (spinRot twoJ a t * ((-Complex.I) • spinDotJ twoJ a)) * Uᴴ = 0 := by
+      have hcomm : spinRot twoJ a t * ((-Complex.I) • spinDotJ twoJ a) =
+          ((-Complex.I) • spinDotJ twoJ a) * spinRot twoJ a t := by
+        rw [Matrix.mul_smul, Matrix.smul_mul, spinDotJ_commute_spinRot]
+      rw [hcomm]
+      have hconj := spinRot_conj_spinDotJ twoJ b θ a
+      have hdotU : spinDotJ twoJ (rodriguesVec b θ a) * U = U * spinDotJ twoJ a := by
+        calc spinDotJ twoJ (rodriguesVec b θ a) * U
+            = (U * spinDotJ twoJ a * Uᴴ) * U := by rw [← hconj]
+          _ = U * spinDotJ twoJ a * (Uᴴ * U) := by noncomm_ring
+          _ = U * spinDotJ twoJ a := by rw [hU_mul', mul_one]
+      have heq : spinRot twoJ (rodriguesVec b θ a) (-t) * spinDotJ twoJ (rodriguesVec b θ a) * U * spinRot twoJ a t * Uᴴ =
+          spinRot twoJ (rodriguesVec b θ a) (-t) * U * (spinDotJ twoJ a * spinRot twoJ a t) * Uᴴ := by
+        calc _ = spinRot twoJ (rodriguesVec b θ a) (-t) * (spinDotJ twoJ (rodriguesVec b θ a) * U) * spinRot twoJ a t * Uᴴ := by noncomm_ring
+          _ = spinRot twoJ (rodriguesVec b θ a) (-t) * (U * spinDotJ twoJ a) * spinRot twoJ a t * Uᴴ := by rw [hdotU]
+          _ = _ := by noncomm_ring
+      rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.smul_mul,
+        Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, heq, neg_smul, add_neg_cancel]
+    have hmat_rc := congr_fun (congr_fun hmat r) c
+    rw [Matrix.zero_apply] at hmat_rc
+    rw [← hmat_rc, Matrix.add_apply]
+    simp only [Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum, Finset.sum_add_distrib]
+    congr 1
+    · conv_rhs => rw [Finset.sum_comm]
+      conv_rhs => arg 2; ext l; rw [Finset.sum_comm]
+      conv_rhs => rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦
+        Finset.sum_congr rfl fun m _ ↦ by ring
+    · conv_rhs => rw [Finset.sum_comm]
+      conv_rhs => arg 2; ext l; rw [Finset.sum_comm]
+      conv_rhs => rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦
+        Finset.sum_congr rfl fun m _ ↦ by ring
+  have hG_const : G φ = G 0 := by
+    ext r c
+    exact is_const_of_deriv_eq_zero (fun t ↦ (hG_deriv t r c).differentiableAt)
+      (fun t ↦ (hG_deriv t r c).deriv) φ 0
+  have hG0 : G 0 = 1 := by
+    dsimp [G]; rw [neg_zero, spinRot_zero, spinRot_zero, one_mul, mul_one, hU_mul]
+  rw [hG0] at hG_const
+  calc spinRot twoJ (rodriguesVec b θ a) φ
+      = spinRot twoJ (rodriguesVec b θ a) φ * 1 := (mul_one _).symm
+    _ = spinRot twoJ (rodriguesVec b θ a) φ * G φ := by rw [hG_const]
+    _ = (spinRot twoJ (rodriguesVec b θ a) φ * spinRot twoJ (rodriguesVec b θ a) (-φ)) *
+          (U * spinRot twoJ a φ * Uᴴ) := by dsimp [G]; noncomm_ring
+    _ = 1 * (U * spinRot twoJ a φ * Uᴴ) := by rw [← spinRot_add, add_neg_cancel, spinRot_zero]
+    _ = U * spinRot twoJ a φ * Uᴴ := one_mul _
+
+private lemma continuous_spinRot_entry' (twoJ : ℕ) (a : Vec3) (r c : Fin (twoJ + 1)) :
+    Continuous (fun t : ℝ ↦ spinRot twoJ a t r c) :=
+  continuous_iff_continuousAt.mpr fun t ↦ (hasDerivAt_spinRot_entry twoJ a t r c).continuousAt
 
 /-- **Proposition 3.3 (Universal π-Rotation Orthogonality in SU(2))** (Section 3.2, Eq. 3.4):
 For every `twoJ > 0` and every unit vector `ψ ∈ ℋ_j`, there exists `a₀ ∈ S²` such that
@@ -944,7 +1023,9 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
     (ψ : SpinHilbert twoJ) (hψ : ‖ψ‖ = 1) :
     ∃ a0 : Sphere2, expectVal (spinPiRot twoJ a0) ψ = 0 := by
   by_cases hpar : twoJ % 2 = 1
-  · have hpow_neg1 : ((-1 : ℂ) ^ twoJ) = -1 := by
+  · -- Case 1: Half-integer spin (`twoJ` odd).
+    -- `spinPiRot twoJ a` is skew-Hermitian, so `expectVal` is purely imaginary, and odd in `a`.
+    have hpow_neg1 : ((-1 : ℂ) ^ twoJ) = -1 := by
       obtain ⟨k, hk⟩ : ∃ k, twoJ = 2 * k + 1 := ⟨twoJ / 2, by omega⟩
       rw [hk, pow_succ, pow_mul]; norm_num
     have hre0 : ∀ a : Sphere2, (expectVal (spinPiRot twoJ a) ψ).re = 0 := by
@@ -958,8 +1039,8 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         rw [star_sum, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         simp only [star_mul', star_star]
-        have hrc : star (spinPiRot twoJ a c r) = -spinPiRot twoJ a r c := by
-          have := congr_fun (congr_fun hskew r) c
+        have hrc : star (spinPiRot twoJ a r c) = -spinPiRot twoJ a c r := by
+          have := congr_fun (congr_fun hskew c) r
           simpa [Matrix.conjTranspose_apply, Matrix.neg_apply] using this
         rw [hrc]; ring
       have := congr_arg Complex.re hstar
@@ -985,25 +1066,30 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
       unfold expectVal
       simp only [Matrix.neg_apply, mul_neg, neg_mul, Finset.sum_neg_distrib, Complex.neg_im]
     have hf_cont : Continuous f := by
-      have hrot_cont : Continuous (fun t : ℝ ↦ spinPiRot twoJ (γ t)) := by
-        unfold spinPiRot spinRot
-        refine (NormedSpace.expSeries_div_hasSum_exp (𝕂 := ℂ)).continuous_exp.comp ?_
-        refine continuous_const.smul ?_
-        unfold spinDotJ
-        have hγc : ∀ i : Fin 3, Continuous (fun t : ℝ ↦ ((γ t).1 i : ℂ)) := fun i ↦ by
-          refine Complex.continuous_ofReal.comp ?_
-          dsimp [γ, rodriguesS2, rodriguesVec, cross3, dot3, eyS2, ezS2, mkVec3]
-          fin_cases i <;> continuity
-        exact (((hγc 0).smul continuous_const).add ((hγc 1).smul continuous_const)).add
-          ((hγc 2).smul continuous_const)
+      have hrot_entry : ∀ r c : Fin (twoJ + 1), Continuous (fun t : ℝ ↦ spinPiRot twoJ (γ t) r c) := by
+        intro r c
+        have hfn : (fun t : ℝ ↦ spinPiRot twoJ (γ t) r c) =
+            fun t ↦ ∑ k : Fin (twoJ + 1), ∑ l : Fin (twoJ + 1),
+              (spinRot twoJ eyS2.1 t r k * spinPiRot twoJ ezS2 k l) * spinRot twoJ eyS2.1 (-t) l c := by
+          funext t
+          have hc : spinPiRot twoJ (γ t) =
+              spinRot twoJ eyS2.1 t * spinPiRot twoJ ezS2 * spinRot twoJ eyS2.1 (-t) := by
+            rw [spinRot_neg_eq_conjTranspose]; exact spinRot_rodrigues_conj twoJ eyS2 t ezS2.1 Real.pi
+          rw [hc]; simp only [Matrix.mul_apply, Finset.sum_mul]
+        rw [hfn]
+        refine continuous_finset_sum _ fun k _ ↦ continuous_finset_sum _ fun l _ ↦ ?_
+        exact ((continuous_spinRot_entry' twoJ eyS2.1 r k).mul continuous_const).mul
+          ((continuous_spinRot_entry' twoJ eyS2.1 l c).comp continuous_neg)
       have hexp_cont : Continuous (fun t : ℝ ↦ expectVal (spinPiRot twoJ (γ t)) ψ) := by
         unfold expectVal
         refine continuous_finset_sum _ fun r _ ↦ continuous_finset_sum _ fun c _ ↦ ?_
-        exact (continuous_const.mul ((continuous_apply_apply r c).comp hrot_cont)).mul continuous_const
+        exact (Continuous.mul continuous_const (hrot_entry r c)).mul continuous_const
       exact Complex.continuous_im.comp hexp_cont
     have h0_mem : (0 : ℝ) ∈ Set.Icc (min (f 0) (f Real.pi)) (max (f 0) (f Real.pi)) := by
-      rw [hf_pi]; constructor <;> [exact min_le_iff.mpr (le_total 0 (f 0) |>.imp id (by linarith));
-        exact le_max_iff.mpr (le_total (f 0) 0 |>.imp (by linarith) id)]
+      rw [hf_pi]
+      rcases le_total 0 (f 0) with h | h
+      · exact ⟨min_le_of_right_le (by linarith), le_max_of_le_left h⟩
+      · exact ⟨min_le_of_left_le h, le_max_of_le_right (by linarith)⟩
     have hex_t : ∃ t0 ∈ Set.Icc (0 : ℝ) Real.pi, f t0 = 0 := by
       rcases le_total (f 0) (f Real.pi) with hle | hle
       · exact intermediate_value_Icc Real.pi_pos.le hf_cont.continuousOn
@@ -1014,23 +1100,25 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
            by rw [max_eq_left hle] at h0_mem; exact h0_mem.2⟩
     obtain ⟨t0, _, ht0⟩ := hex_t
     refine ⟨γ t0, Complex.ext (hre0 (γ t0)) ht0⟩
-  · obtain ⟨j, rfl⟩ : ∃ j, twoJ = 2 * j := ⟨twoJ / 2, by omega⟩
+  · -- Case 2: Integer spin (`twoJ = 2 * j`, `j ≥ 1`).
+    obtain ⟨j, rfl⟩ : ∃ j, twoJ = 2 * j := ⟨twoJ / 2, by omega⟩
     have hj : 1 ≤ j := by omega
     let Q : MvPolynomial (Fin 3) ℂ :=
       ∑ k : Fin (2 * j + 1), C (star (ψ k)) * solidHarmVec j k
     have hQ_hom : Q.IsHomogeneous j := by
       refine MvPolynomial.IsHomogeneous.sum _ _ _ fun k _ ↦ ?_
       unfold solidHarmVec
-      rw [show j = 0 + (0 + j) by omega]
-      exact (MvPolynomial.isHomogeneous_C _ _).mul
-        ((MvPolynomial.isHomogeneous_C _ _).mul (solidHarm_hom hj k.val))
+      simpa [zero_add] using (MvPolynomial.isHomogeneous_C (Fin 3) (star (ψ k))).mul
+        ((MvPolynomial.isHomogeneous_C (Fin 3) ((-1 : ℂ) ^ k.val)).mul (solidHarm_hom hj k.val))
     have hQ_harm : mvLaplacian3 Q = 0 := by
       have hadd : ∀ (P1 P2 : MvPolynomial (Fin 3) ℂ),
           mvLaplacian3 (P1 + P2) = mvLaplacian3 P1 + mvLaplacian3 P2 := fun P1 P2 ↦ by
         unfold mvLaplacian3; simp only [map_add]; ring
       have hC : ∀ (c : ℂ) (P : MvPolynomial (Fin 3) ℂ),
           mvLaplacian3 (C c * P) = C c * mvLaplacian3 P := fun c P ↦ by
-        unfold mvLaplacian3; simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, zero_add]; ring
+        unfold mvLaplacian3
+        simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, zero_add]
+        simp only [Derivation.leibniz, pderiv_C, smul_eq_mul, zero_mul, zero_add]; ring
       have hsum : ∀ (s : Finset (Fin (2 * j + 1))) (f : Fin (2 * j + 1) → MvPolynomial (Fin 3) ℂ),
           mvLaplacian3 (∑ k ∈ s, f k) = ∑ k ∈ s, mvLaplacian3 (f k) := by
         intro s f; classical
@@ -1053,10 +1141,12 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         have hs0 : star (ψ k) = 0 := (mul_eq_zero.mp hk).resolve_right hne
         exact star_eq_zero.mp hs0
       rw [hψ0, norm_zero] at hψ; norm_num at hψ
+    -- Apply `lemma_3_1_zero_locus_sphere` to obtain `n0 ∈ S²` with `eval n0 Q = 0`.
     obtain ⟨n0, hn0⟩ := lemma_3_1_zero_locus_sphere j hj Q hQ_hom hQ_harm hQ_nz
     obtain ⟨b, θ, hbθ⟩ := exists_rodrigues_ez_eq n0
     let U : SpinOp (2 * j) := spinRot (2 * j) b.1 θ
     let φ : SpinHilbert (2 * j) := WithLp.toLp 2 (fun r ↦ ∑ c, (Uᴴ) r c * ψ c)
+    -- Show `φ ⟨j, _⟩ = 0` from `eval n0 Q = 0` and `solidHarmVec_rodrigues_equiv`.
     have hφj : φ ⟨j, by omega⟩ = 0 := by
       have hequiv := solidHarmVec_rodrigues_equiv hj b θ
       have hn0_eq : rodriguesVec b θ ezS2.1 = n0.1 := hbθ
@@ -1076,6 +1166,7 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         simp_rw [hstep, Finset.mul_sum]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun l _ ↦ ?_
+        simp_rw [← mul_assoc]
         rw [← Finset.sum_mul]
         congr 1
         dsimp [φ]
@@ -1083,6 +1174,7 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         simp only [Matrix.conjTranspose_apply, star_mul', star_star]
         ring
+      -- Only `k = ⟨j, _⟩` is nonzero in `eval ez (solidHarmVec j k)`!
       have hpole_zero : ∀ k : Fin (2 * j + 1), k.val ≠ j →
           MvPolynomial.eval (fun i ↦ (ezS2.1 i : ℂ)) (solidHarmVec j k) = 0 := by
         intro k hkj
@@ -1109,6 +1201,7 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
       · intro k _ hk
         rw [hpole_zero k (fun h ↦ hk (Fin.ext h)), mul_zero]
       · intro h; exact absurd (Finset.mem_univ _) h
+    -- Apply `lemma_3_2_equatorial_pi_rotation_average` at `n0 = ezS2` with `e1 = exS2, e2 = eyS2`.
     have honb : IsRightHandedONB exS2.1 eyS2.1 ezS2.1 := by
       refine ⟨exS2.2, eyS2.2, ezS2.2, ?_, ?_, ?_, ?_⟩
       · unfold dot3 exS2 eyS2 mkVec3; norm_num
@@ -1124,7 +1217,7 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         · simp
         · intro k _ hk; simp [hk]
         · intro h; exact absurd (Finset.mem_univ _) h
-      · rw [Matrix.trace, Matrix.diag_apply]
+      · unfold Matrix.trace Matrix.diag
         rw [Finset.sum_eq_single ⟨j, by omega⟩]
         · simp [P0, rankOneProj, dickeBasis]
         · intro k _ hk; simp [P0, rankOneProj, dickeBasis, hk]
@@ -1133,10 +1226,13 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         have hdot_ez : spinDotJ (2 * j) ezS2.1 = spinJz (2 * j) := by
           unfold spinDotJ; simp [ezS2, mkVec3]
         rw [hdot_ez, Matrix.mul_apply, Finset.sum_eq_single ⟨j, by omega⟩]
-        · simp [spinJz, spinM, P0, rankOneProj, dickeBasis]
+        · by_cases hr : r = ⟨j, by omega⟩
+          · subst hr; simp [spinJz, spinM, P0, rankOneProj, dickeBasis]
+          · simp [spinJz, Matrix.diagonal_apply_ne _ hr]
         · intro k _ hk; simp [P0, rankOneProj, dickeBasis, hk]
         · intro h; exact absurd (Finset.mem_univ _) h
     have havg := lemma_3_2_equatorial_pi_rotation_average j hj exS2.1 eyS2.1 ezS2 honb P0 hP0
+    -- Compute `∫_0^{2π} expectVal (spinRot (2*j) (cos α ex + sin α ey) π) φ dα = 0`.
     let eqAxis : ℝ → Sphere2 := fun α ↦ ⟨Real.cos α • exS2.1 + Real.sin α • eyS2.1, by
       have hsq : ‖Real.cos α • exS2.1 + Real.sin α • eyS2.1‖ ^ 2 = 1 := by
         rw [norm_sq_vec3]; simp [exS2, eyS2, mkVec3]; exact Real.cos_sq_add_sin_sq α
@@ -1145,38 +1241,36 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
     have hpow_pos1 : ((-1 : ℂ) ^ (2 * j)) = 1 := by rw [pow_mul]; norm_num
     have hherm : ∀ a : Sphere2, (spinPiRot (2 * j) a).IsHermitian := fun a ↦ by
       rw [Matrix.IsHermitian, spinPiRot_conjTranspose, hpow_pos1, one_smul]
+    have hrot_eq_cont : ∀ r c : Fin (2 * j + 1), Continuous (fun α : ℝ ↦ spinPiRot (2 * j) (eqAxis α) r c) := by
+      intro r c
+      have hax : ∀ α : ℝ, (eqAxis α).1 = rodriguesVec ezS2 α exS2.1 := fun α ↦ by
+        ext i; fin_cases i <;> simp [eqAxis, rodriguesVec, cross3, dot3, exS2, eyS2, ezS2, mkVec3]
+      have hfn : (fun α : ℝ ↦ spinPiRot (2 * j) (eqAxis α) r c) =
+          fun α ↦ ∑ k : Fin (2 * j + 1), ∑ l : Fin (2 * j + 1),
+            (spinRot (2 * j) ezS2.1 α r k * spinPiRot (2 * j) exS2 k l) * spinRot (2 * j) ezS2.1 (-α) l c := by
+        funext α
+        have hc : spinPiRot (2 * j) (eqAxis α) =
+            spinRot (2 * j) ezS2.1 α * spinPiRot (2 * j) exS2 * spinRot (2 * j) ezS2.1 (-α) := by
+          unfold spinPiRot; rw [hax α, spinRot_neg_eq_conjTranspose]
+          exact spinRot_rodrigues_conj (2 * j) ezS2 α exS2.1 Real.pi
+        rw [hc]; simp only [Matrix.mul_apply, Finset.sum_mul]
+      rw [hfn]
+      refine continuous_finset_sum _ fun k _ ↦ continuous_finset_sum _ fun l _ ↦ ?_
+      exact ((continuous_spinRot_entry' (2 * j) ezS2.1 r k).mul continuous_const).mul
+        ((continuous_spinRot_entry' (2 * j) ezS2.1 l c).comp continuous_neg)
     have hfun_cont : Continuous hfun := by
-      have hrot_cont : Continuous (fun α : ℝ ↦ spinPiRot (2 * j) (eqAxis α)) := by
-        unfold spinPiRot spinRot
-        refine (NormedSpace.expSeries_div_hasSum_exp (𝕂 := ℂ)).continuous_exp.comp ?_
-        refine continuous_const.smul ?_
-        unfold spinDotJ
-        have hc : ∀ i : Fin 3, Continuous (fun α : ℝ ↦ ((eqAxis α).1 i : ℂ)) := fun i ↦ by
-          refine Complex.continuous_ofReal.comp ?_
-          dsimp [eqAxis, exS2, eyS2, mkVec3]; fin_cases i <;> continuity
-        exact (((hc 0).smul continuous_const).add ((hc 1).smul continuous_const)).add
-          ((hc 2).smul continuous_const)
       have hexp_cont : Continuous (fun α : ℝ ↦ expectVal (spinPiRot (2 * j) (eqAxis α)) φ) := by
         unfold expectVal
         refine continuous_finset_sum _ fun r _ ↦ continuous_finset_sum _ fun c _ ↦ ?_
-        exact (continuous_const.mul ((continuous_apply_apply r c).comp hrot_cont)).mul continuous_const
+        exact (Continuous.mul continuous_const (hrot_eq_cont r c)).mul continuous_const
       exact Complex.continuous_re.comp hexp_cont
     have hint_zero : ∫ α in (0 : ℝ)..(2 * Real.pi), hfun α = 0 := by
       have hintC : ∫ α in (0 : ℝ)..(2 * Real.pi), expectVal (spinPiRot (2 * j) (eqAxis α)) φ = 0 := by
-        have hrot_cont : Continuous (fun α : ℝ ↦ spinPiRot (2 * j) (eqAxis α)) := by
-          unfold spinPiRot spinRot
-          refine (NormedSpace.expSeries_div_hasSum_exp (𝕂 := ℂ)).continuous_exp.comp ?_
-          refine continuous_const.smul ?_
-          unfold spinDotJ
-          have hc : ∀ i : Fin 3, Continuous (fun α : ℝ ↦ ((eqAxis α).1 i : ℂ)) := fun i ↦ by
-            refine Complex.continuous_ofReal.comp ?_
-            dsimp [eqAxis, exS2, eyS2, mkVec3]; fin_cases i <;> continuity
-          exact (((hc 0).smul continuous_const).add ((hc 1).smul continuous_const)).add
-            ((hc 2).smul continuous_const)
         unfold expectVal
         rw [intervalIntegral.integral_finset_sum (fun r _ ↦
           (continuous_finset_sum _ fun c _ ↦
-            (continuous_const.mul ((continuous_apply_apply r c).comp hrot_cont)).mul continuous_const).intervalIntegrable _ _)]
+            (Continuous.mul continuous_const (hrot_eq_cont r c)).mul continuous_const).intervalIntegrable
+              (μ := MeasureTheory.volume) _ _)]
         have hinner_sum : ∀ r : Fin (2 * j + 1),
             ∫ α in (0 : ℝ)..(2 * Real.pi),
               ∑ c : Fin (2 * j + 1), star (φ r) * spinPiRot (2 * j) (eqAxis α) r c * φ c =
@@ -1184,7 +1278,8 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
               star (φ r) * (∫ α in (0 : ℝ)..(2 * Real.pi), spinPiRot (2 * j) (eqAxis α) r c) * φ c := by
           intro r
           rw [intervalIntegral.integral_finset_sum (fun c _ ↦
-            ((continuous_const.mul ((continuous_apply_apply r c).comp hrot_cont)).mul continuous_const).intervalIntegrable _ _)]
+            ((Continuous.mul continuous_const (hrot_eq_cont r c)).mul continuous_const).intervalIntegrable
+              (μ := MeasureTheory.volume) _ _)]
           refine Finset.sum_congr rfl fun c _ ↦ ?_
           rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul]
         simp_rw [hinner_sum]
@@ -1211,6 +1306,7 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
       simp_rw [hre_eq] at hcomm
       rw [hintC] at hcomm
       exact Complex.ofReal_eq_zero.mp hcomm.symm
+    -- A continuous real function on `[0, 2π]` with zero integral has a zero `α0 ∈ [0, 2π]`.
     have hex_zero : ∃ α0 ∈ Set.Icc (0 : ℝ) (2 * Real.pi), hfun α0 = 0 := by
       by_contra hno
       push Not at hno
@@ -1253,32 +1349,34 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         have : 2 * Real.pi * hfun αM < 0 := mul_neg_of_pos_of_neg (by positivity) hM_neg
         linarith
     obtain ⟨α0, _, hα0⟩ := hex_zero
+    -- Rotate `eqAxis α0` back by `rodriguesS2 b θ`.
     refine ⟨rodriguesS2 b θ (eqAxis α0), ?_⟩
     have hcov : spinPiRot (2 * j) (rodriguesS2 b θ (eqAxis α0)) =
         U * spinPiRot (2 * j) (eqAxis α0) * Uᴴ := by
       unfold spinPiRot U
-      exact (spinRot_conj_spinRot (2 * j) b θ (eqAxis α0).1 Real.pi).symm
+      exact spinRot_rodrigues_conj (2 * j) b θ (eqAxis α0).1 Real.pi
     rw [hcov]
     have hstep : expectVal (U * spinPiRot (2 * j) (eqAxis α0) * Uᴴ) ψ =
         expectVal (spinPiRot (2 * j) (eqAxis α0)) φ := by
       unfold expectVal φ
       simp only [Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum, star_sum, star_mul',
         Matrix.conjTranspose_apply, star_star]
-      calc ∑ r, ∑ c, ∑ k, ∑ l, star (ψ r) * (U r l * spinPiRot (2 * j) (eqAxis α0) l k * star (U c k)) * ψ c
-          = ∑ l, ∑ k, ∑ r, ∑ c, star (ψ r) * U r l * spinPiRot (2 * j) (eqAxis α0) l k * (star (U c k) * ψ c) := by
+      have hlhs : ∀ r c : Fin (2 * j + 1),
+          ∑ k : Fin (2 * j + 1), ∑ l : Fin (2 * j + 1),
+            star (ψ r) * (U r l * spinPiRot (2 * j) (eqAxis α0) l k * star (U c k)) * ψ c =
+          ∑ l : Fin (2 * j + 1), ∑ k : Fin (2 * j + 1),
+            (star (ψ r) * U r l) * spinPiRot (2 * j) (eqAxis α0) l k * (star (U c k) * ψ c) := by
+        intro r c; rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
+      simp_rw [hlhs]
+      calc ∑ r, ∑ c, ∑ l, ∑ k, (star (ψ r) * U r l) * spinPiRot (2 * j) (eqAxis α0) l k * (star (U c k) * ψ c)
+          = ∑ r, ∑ l, ∑ k, ∑ c, (star (ψ r) * U r l) * spinPiRot (2 * j) (eqAxis α0) l k * (star (U c k) * ψ c) := by
+            refine Finset.sum_congr rfl fun r _ ↦ ?_
             rw [Finset.sum_comm]
-            conv_lhs =>
-              arg 2; ext c
-              rw [Finset.sum_comm]
-              arg 2; ext k
-              rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_comm
+        _ = ∑ l, ∑ k, ∑ r, ∑ c, (star (ψ r) * U r l) * spinPiRot (2 * j) (eqAxis α0) l k * (star (U c k) * ψ c) := by
             rw [Finset.sum_comm]
-            conv_lhs =>
-              arg 2; ext k
-              rw [Finset.sum_comm]
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦
-              Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
+            refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_comm
         _ = ∑ l, ∑ k, (∑ r, star (ψ r) * U r l) * spinPiRot (2 * j) (eqAxis α0) l k *
               (∑ c, star (U c k) * ψ c) := by
             refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_

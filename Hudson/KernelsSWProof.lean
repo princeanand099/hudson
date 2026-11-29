@@ -968,7 +968,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
                 rw [adCasimir_smul, show adCasimir (tensorONB twoJ ⟨l, k'⟩) =
                     (((l.val : ℝ) * ((l.val : ℝ) + 1) : ℝ) : ℂ) • tensorONB twoJ ⟨l, k'⟩ by
                   unfold tensorONB; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm], smul_comm]
-                rw [← Complex.coe_smul]; push_cast
+                rw [← Complex.coe_smul]
               rw [h1, Matrix.mul_smul, Matrix.smul_mul]
             -- And for `q` with `q.1 = l`, `u_q` is orthogonal to `U * (X - Pl X) * Uᴴ`.
             have horth_diff : ∀ k' : Fin (2 * l.val + 1),
