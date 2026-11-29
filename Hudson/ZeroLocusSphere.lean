@@ -132,8 +132,9 @@ private lemma sp_step5a_derivs
     have hd_Eφ : HasDerivAt (fun t ↦ Eφ u t)
         ((MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) * starRingEnd ℂ (g u φ)).im) φ := by
       have h1 := Complex.imCLM.hasFDerivAt.comp_hasDerivAt φ (hd_gφ.mul hd_conj)
-      convert h1 using 1
-      simp only [Complex.imCLM_apply, Complex.add_im, Complex.mul_conj, Complex.ofReal_im, add_zero]
+      refine h1.congr_deriv ?_
+      dsimp only [gφ, spGφ]
+      rw [Complex.imCLM_apply, Complex.add_im, Complex.mul_conj, Complex.ofReal_im, add_zero]
     have hprod := (hd_αφ.mul hd_Eφ).div_const (1 - u ^ 2)
     convert hprod using 1
     rw [hEφ_eq u hu φ]; ring

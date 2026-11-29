@@ -341,9 +341,7 @@ private lemma generalSWKernel_herm (twoJ : ℕ) (ε : SignVector twoJ) (n : Sphe
 private lemma generalSWKernel_trace (twoJ : ℕ) (ε : SignVector twoJ) (n : Sphere2) :
     (generalSWKernel twoJ ε n).trace = 1 := by
   let Δ := generalSWKernel twoJ ε
-  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2),
-      spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) :=
-    generalSWKernel_cov twoJ ε
+  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2), spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) := generalSWKernel_cov twoJ ε
   have htrace_ez : (Δ ezS2).trace = 1 := by
     dsimp [Δ, generalSWKernel]
     rw [spinDotJ_ez, Matrix.trace_sum]
@@ -394,9 +392,7 @@ private lemma generalSWKernel_trace (twoJ : ℕ) (ε : SignVector twoJ) (n : Sph
 private lemma generalSWKernel_sq_trace (twoJ : ℕ) (ε : SignVector twoJ) (n : Sphere2) :
     (generalSWKernel twoJ ε n * generalSWKernel twoJ ε n).trace = ((twoJ : ℂ) + 1) := by
   let Δ := generalSWKernel twoJ ε
-  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2),
-      spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) :=
-    generalSWKernel_cov twoJ ε
+  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2), spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) := generalSWKernel_cov twoJ ε
   have hsq_ez : (Δ ezS2 * Δ ezS2).trace = ((twoJ : ℂ) + 1) := by
     dsimp [Δ, generalSWKernel]
     rw [spinDotJ_ez, Matrix.sum_mul, Matrix.trace_sum]
@@ -472,9 +468,7 @@ private lemma generalSWKernel_resolution (twoJ : ℕ) (ε : SignVector twoJ)
     (r c : Fin (twoJ + 1)) :
     sphereMuIntegralC twoJ (fun n ↦ generalSWKernel twoJ ε n r c) = (1 : SpinOp twoJ) r c := by
   let Δ := generalSWKernel twoJ ε
-  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2),
-      spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) :=
-    generalSWKernel_cov twoJ ε
+  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2), spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) := generalSWKernel_cov twoJ ε
   have htrace : ∀ n : Sphere2, (Δ n).trace = 1 := generalSWKernel_trace twoJ ε
   -- Field 3: `resolution`.
   have hres : ∀ r c : Fin (twoJ + 1), sphereMuIntegralC twoJ (fun n ↦ Δ n r c) = (1 : SpinOp twoJ) r c := by
@@ -526,7 +520,7 @@ private lemma generalSWKernel_resolution (twoJ : ℕ) (ε : SignVector twoJ)
         rw [hfn]
         have hs := HasDerivAt.sum (u := Finset.univ)
           (fun k _ ↦ (hasDerivAt_spinRot_entry twoJ a.1 0 r k).mul_const (M k c))
-        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply, Pi.mul_apply])).congr_deriv ?_
+        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply])).congr_deriv ?_
         simp only [spinRot_zero, one_mul]; simp only [Matrix.mul_apply]
       have hd2 : HasDerivAt (fun θ : ℝ ↦ (M * spinRot twoJ a.1 θ) r c)
           ((M * ((-Complex.I) • spinDotJ twoJ a.1)) r c) 0 := by
@@ -536,7 +530,7 @@ private lemma generalSWKernel_resolution (twoJ : ℕ) (ε : SignVector twoJ)
         rw [hfn]
         have hs := HasDerivAt.sum (u := Finset.univ)
           (fun k _ ↦ (hasDerivAt_spinRot_entry twoJ a.1 0 k c).const_mul (M r k))
-        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply, Pi.mul_apply])).congr_deriv ?_
+        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply])).congr_deriv ?_
         simp only [spinRot_zero, one_mul]; simp only [Matrix.mul_apply]
       have heq_fn : (fun θ : ℝ ↦ (spinRot twoJ a.1 θ * M) r c) = fun θ ↦ (M * spinRot twoJ a.1 θ) r c :=
         funext fun θ ↦ congr_fun (congr_fun (hM_comm_rot a θ) r) c
@@ -610,9 +604,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
     sphereMuIntegralC twoJ (fun n ↦ wignerFn (generalSWKernel twoJ ε) A n * wignerFn (generalSWKernel twoJ ε) B n) =
       (A * B).trace := by
   let Δ := generalSWKernel twoJ ε
-  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2),
-      spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) :=
-    generalSWKernel_cov twoJ ε
+  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2), spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) := generalSWKernel_cov twoJ ε
   have hherm : ∀ n : Sphere2, (Δ n).IsHermitian := generalSWKernel_herm twoJ ε
   have htrace : ∀ n : Sphere2, (Δ n).trace = 1 := generalSWKernel_trace twoJ ε
   have hsq : ∀ n : Sphere2, (Δ n * Δ n).trace = ((twoJ : ℂ) + 1) := generalSWKernel_sq_trace twoJ ε
@@ -704,7 +696,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
           HasDerivAt.sum (u := Finset.univ) fun l _ ↦
             ((hasDerivAt_spinRot_entry twoJ a.1 0 r l).mul_const (X l k)).mul
               (hasDerivAt_spinRot_neg_entry twoJ a.1 0 k c)
-        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply, Pi.mul_apply])).congr_deriv ?_
+        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply])).congr_deriv ?_
         simp only [neg_zero, spinRot_zero, one_mul, Matrix.one_apply, mul_ite, mul_one, mul_zero,
           ite_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
         conv_lhs => arg 1; rw [Finset.sum_comm]; simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -743,7 +735,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
         have hs := HasDerivAt.sum (u := Finset.univ) fun i _ ↦
           HasDerivAt.sum (u := Finset.univ) fun j _ ↦
             (hrot_conj_entry B i j).mul_const (sphereMuIntegralC twoJ (fun n ↦ Δ n j i * Δ n r c))
-        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply, Pi.mul_apply])).congr_deriv ?_
+        refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply])).congr_deriv ?_
         exact (hT_lin_entry _ r c).symm
       have hrhs : HasDerivAt (fun θ : ℝ ↦ (spinRot twoJ a.1 θ * T B * (spinRot twoJ a.1 θ)ᴴ) r c)
           (((-Complex.I) • adOp (spinDotJ twoJ a.1) (T B)) r c) 0 :=
@@ -976,7 +968,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
                 rw [adCasimir_smul, show adCasimir (tensorONB twoJ ⟨l, k'⟩) =
                     (((l.val : ℝ) * ((l.val : ℝ) + 1) : ℝ) : ℂ) • tensorONB twoJ ⟨l, k'⟩ by
                   unfold tensorONB; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm], smul_comm]
-                rw [← Complex.coe_smul]; push_cast; rfl
+                rw [← Complex.coe_smul]; push_cast
               rw [h1, Matrix.mul_smul, Matrix.smul_mul]
             -- And for `q` with `q.1 = l`, `u_q` is orthogonal to `U * (X - Pl X) * Uᴴ`.
             have horth_diff : ∀ k' : Fin (2 * l.val + 1),
@@ -1177,10 +1169,10 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
 theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
     IsSphericalSWKernel twoJ (generalSWKernel twoJ ε) := by
   let Δ := generalSWKernel twoJ ε
-  have hcov := generalSWKernel_cov twoJ ε
-  have hherm := generalSWKernel_herm twoJ ε
-  have htrace := generalSWKernel_trace twoJ ε
-  have hsq := generalSWKernel_sq_trace twoJ ε
+  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2), spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) := generalSWKernel_cov twoJ ε
+  have hherm : ∀ n : Sphere2, (Δ n).IsHermitian := generalSWKernel_herm twoJ ε
+  have htrace : ∀ n : Sphere2, (Δ n).trace = 1 := generalSWKernel_trace twoJ ε
+  have hsq : ∀ n : Sphere2, (Δ n * Δ n).trace = ((twoJ : ℂ) + 1) := generalSWKernel_sq_trace twoJ ε
   have hres := generalSWKernel_resolution twoJ ε
   have htracial := generalSWKernel_tracial twoJ ε
   -- Field 7: `poly_deg`.
