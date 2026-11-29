@@ -875,17 +875,20 @@ theorem su2_mem_commutator (h : SU2) : h ∈ commutator SU2 := by
       rw [← hx, hsin2]
       linear_combination
         2 * Real.sin (θ / 2) * Real.cos (θ / 2) * nx * hm -
-        2 * Real.sin (θ / 2) * Real.cos (θ / 2) * mx * hnm
+        2 * Real.sin (θ / 2) * Real.cos (θ / 2) * mx * hnm +
+        2 * Real.sin (θ / 2) ^ 2 * (my * nz - mz * ny) * hnm
     · change _ = h.1 2
       rw [← hy, hsin2]
       linear_combination
         2 * Real.sin (θ / 2) * Real.cos (θ / 2) * ny * hm -
-        2 * Real.sin (θ / 2) * Real.cos (θ / 2) * my * hnm
+        2 * Real.sin (θ / 2) * Real.cos (θ / 2) * my * hnm -
+        2 * Real.sin (θ / 2) ^ 2 * (mx * nz - mz * nx) * hnm
     · change _ = h.1 3
       rw [← hz, hsin2]
       linear_combination
         2 * Real.sin (θ / 2) * Real.cos (θ / 2) * nz * hm -
-        2 * Real.sin (θ / 2) * Real.cos (θ / 2) * mz * hnm
+        2 * Real.sin (θ / 2) * Real.cos (θ / 2) * mz * hnm +
+        2 * Real.sin (θ / 2) ^ 2 * (mx * ny - my * nx) * hnm
   rw [← hcomm_eq]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top u) (Subgroup.mem_top v)
 
@@ -965,18 +968,15 @@ lemma hasDerivAt_su2FundRep_expMap (k : Fin 3) :
   rw [su2Gen_eq_of k]
   refine hasDerivAt_pi.mpr fun r ↦ hasDerivAt_pi.mpr fun c ↦ ?_
   fin_cases k <;> fin_cases r <;> fin_cases c <;>
-  · simp only [su2FundRep, su2FundMat, su2ExpMap, mkVec4, Matrix.of_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.tail_cons,
-      Fin.zero_eta, Fin.mk_one, Complex.ofReal_zero, zero_mul, add_zero, zero_add,
-      sub_zero, neg_zero]
+  · simp [su2FundRep, su2FundMat, su2ExpMap, mkVec4]
     first
     | exact hcos
-    | (convert (hasDerivAt_const (0 : ℝ) (0 : ℂ)).sub (hsin.mul_const Complex.I) using 1; ring)
+    | (convert (hsin.mul_const Complex.I).neg using 1; ring)
     | (convert hsin using 1; ring)
     | (convert hsin.neg using 1; ring)
     | (convert hcos.add (hsin.mul_const Complex.I) using 1; ring)
     | (convert hcos.sub (hsin.mul_const Complex.I) using 1; ring)
-    | (convert hasDerivAt_const (0 : ℝ) (0 : ℂ) using 1)
+    | exact hasDerivAt_const (0 : ℝ) (0 : ℂ)
 
 /-- Orthogonal `3 × 3` Adjoint matrix `Ad(h) ∈ SO(3)` of `h ∈ SU2`. -/
 def su2AdMat (h : SU2) : Matrix (Fin 3) (Fin 3) ℝ :=
