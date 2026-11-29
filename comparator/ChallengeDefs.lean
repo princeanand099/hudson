@@ -486,7 +486,7 @@ structure GeneralSWKernel (G M : Type*) [Group G] [TopologicalSpace M] [Measurab
   /-- Real-analytic chart atlas around every point of `M` with preconnected coordinate domains,
   in which the entries of `Δ` are real-analytic. -/
   dimM : ℕ
-  chart : M → PartialHomeomorph M (Fin dimM → ℝ)
+  chart : M → OpenPartialHomeomorph M (Fin dimM → ℝ)
   mem_chart_source : ∀ x : M, x ∈ (chart x).source
   chart_target_preconnected : ∀ x : M, IsPreconnected (chart x).target
   Δ_analytic_in_chart : ∀ (x : M) (r c : Fin d),

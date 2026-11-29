@@ -174,10 +174,9 @@ theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp two
       rw [hp_eval k', mul_comm]
     intro k
     rw [← hp_eval k, ha]
-    simp only [Polynomial.eval_finset_sum, Polynomial.eval_ite, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_zero]
+    simp only [Polynomial.eval_finset_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [if_pos (Nat.le_of_lt_succ l.isLt), hac l]
+    rw [if_pos (Nat.le_of_lt_succ l.isLt), Polynomial.eval_mul, Polynomial.eval_C, hac l]
   have hΔ_ez : Δ ezS2 = ∑ l : Fin (twoJ + 1),
       (c l : ℂ) • evalRealPolyOp (discPoly twoJ l) (spinJz twoJ) := by
     ext r c'

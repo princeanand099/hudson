@@ -18,7 +18,7 @@ This module constructs the concrete Lie group `SU2` as unit quaternions in `ℝ�
    `su2Gen k = -i J_k`, and orthogonal Adjoint matrices `su2AdMat : SU2 → SO(3)`.
 -/
 
-open scoped Matrix ComplexConjugate BigOperators unitInterval
+open scoped Matrix ComplexConjugate BigOperators unitInterval commutatorElement
 open MeasureTheory
 
 namespace Hudson
@@ -146,74 +146,72 @@ instance : LocallyPathConnectedSpace SU2 := by
     obtain ⟨r, hr_pos, hr_sub⟩ := Metric.mem_nhds_iff.mp hU
     let r' : ℝ := min r 1
     have hr'_pos : 0 < r' := lt_min hr_pos zero_lt_one
-    refine ⟨Metric.ball p r', ⟨Metric.ball_mem_nhds p hr'_pos, ⟨p, Metric.mem_ball_self hr'_pos, ?_⟩⟩,
+    have hball_path : ∀ x ∈ Metric.ball p r', JoinedIn (Metric.ball p r') p x := by
+      intro x hx
+      have hdist_lt1 : ‖p.1 - x.1‖ < 1 := by
+        rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, norm_sub_rev] at hx
+        exact lt_of_lt_of_le hx (min_le_right r 1)
+      have hne : ∀ t : I, (1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1 ≠ 0 := fun t ↦
+        convex_comb_ne_zero_of_dist_lt_two (by linarith) t
+      let γ : Path p x :=
+        { toFun := fun t ↦ normalizeVec4 ((1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1) (hne t)
+          continuous_toFun := by
+            refine Continuous.subtype_mk ?_ _
+            have hlin : Continuous (fun t : I ↦ (1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1) :=
+              ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
+                (continuous_subtype_val.smul continuous_const)
+            exact (hlin.norm.inv₀ (fun t ↦ norm_ne_zero_iff.mpr (hne t))).smul hlin
+          source' := by apply Subtype.ext; simp [normalizeVec4, p.2]
+          target' := by apply Subtype.ext; simp [normalizeVec4, x.2] }
+      refine ⟨γ, fun t ↦ ?_⟩
+      rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm]
+      set v : Vec4 := (1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1
+      have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr (hne t)
+      have hinner : ‖x.1 - p.1‖ < r' := by
+        rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] at hx; exact hx
+      have hv_sq : ‖v‖ ^ 2 = (1 - (t : ℝ)) ^ 2 + (t : ℝ) ^ 2 +
+          2 * (1 - (t : ℝ)) * (t : ℝ) * inner ℝ p.1 x.1 := by
+        have h := norm_add_sq_real ((1 - (t : ℝ)) • p.1) ((t : ℝ) • x.1)
+        rw [norm_smul, norm_smul, p.2, x.2, mul_one, mul_one,
+          Real.norm_of_nonneg (sub_nonneg.mpr t.2.2), Real.norm_of_nonneg t.2.1,
+          inner_smul_left, inner_smul_right] at h
+        simp only [conj_trivial] at h
+        linarith
+      have hpx_sq : ‖x.1 - p.1‖ ^ 2 = 2 - 2 * inner ℝ p.1 x.1 := by
+        have h := norm_sub_sq_real x.1 p.1
+        rw [x.2, p.2, real_inner_comm] at h; linarith
+      have hip_le1 : inner ℝ p.1 x.1 ≤ 1 := by
+        have h := abs_real_inner_le_norm p.1 x.1
+        rw [p.2, x.2, mul_one] at h; exact (abs_le.mp h).2
+      have hip_ge : 1 / 2 < inner ℝ p.1 x.1 := by
+        have hsq : ‖x.1 - p.1‖ ^ 2 < 1 := by
+          rw [norm_sub_rev] at hdist_lt1; nlinarith [norm_nonneg (x.1 - p.1)]
+        linarith
+      have hv_le1 : ‖v‖ ≤ 1 := by
+        have ht01 : 0 ≤ (1 - (t : ℝ)) * (t : ℝ) := mul_nonneg (sub_nonneg.mpr t.2.2) t.2.1
+        have hsq : ‖v‖ ^ 2 ≤ 1 := by nlinarith [t.2.1, t.2.2, ht01]
+        nlinarith [norm_nonneg v]
+      have hvp : inner ℝ v p.1 = (1 - (t : ℝ)) + (t : ℝ) * inner ℝ p.1 x.1 := by
+        dsimp [v]; rw [inner_add_left, inner_smul_left, inner_smul_left,
+          real_inner_self_eq_norm_sq, p.2, real_inner_comm]
+        simp
+      have hnorm_ge : inner ℝ p.1 x.1 ≤ inner ℝ v p.1 / ‖v‖ := by
+        rw [le_div_iff₀ hv_pos]
+        have h1 : inner ℝ p.1 x.1 ≤ inner ℝ v p.1 := by rw [hvp]; nlinarith [t.2.1, t.2.2]
+        nlinarith
+      have hdist_sq : ‖(γ t).1 - p.1‖ ^ 2 ≤ ‖x.1 - p.1‖ ^ 2 := by
+        have h := norm_sub_sq_real (γ t).1 p.1
+        rw [(γ t).2, p.2] at h
+        have hinner_γ : inner ℝ (γ t).1 p.1 = inner ℝ v p.1 / ‖v‖ := by
+          change inner ℝ (‖v‖⁻¹ • v) p.1 = inner ℝ v p.1 / ‖v‖
+          rw [inner_smul_left]; simp [div_eq_inv_mul]
+        rw [hinner_γ] at h
+        linarith
+      have hdist_le : ‖(γ t).1 - p.1‖ ≤ ‖x.1 - p.1‖ := by
+        nlinarith [norm_nonneg ((γ t).1 - p.1), norm_nonneg (x.1 - p.1)]
+      exact lt_of_le_of_lt hdist_le hinner
+    exact ⟨Metric.ball p r', ⟨Metric.ball_mem_nhds p hr'_pos, ⟨p, Metric.mem_ball_self hr'_pos, hball_path⟩⟩,
       (Metric.ball_subset_ball (min_le_left r 1)).trans hr_sub⟩
-    intro q hq
-  have hball_path : ∀ x ∈ Metric.ball p r', JoinedIn (Metric.ball p r') p x := by
-    intro x hx
-    have hdist_lt1 : ‖p.1 - x.1‖ < 1 := by
-      rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, norm_sub_rev] at hx
-      exact lt_of_lt_of_le hx (min_le_right r 1)
-    have hne : ∀ t : I, (1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1 ≠ 0 := fun t ↦
-      convex_comb_ne_zero_of_dist_lt_two (by linarith) t
-    let γ : Path p x :=
-      { toFun := fun t ↦ normalizeVec4 ((1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1) (hne t)
-        continuous_toFun := by
-          refine Continuous.subtype_mk ?_ _
-          have hlin : Continuous (fun t : I ↦ (1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1) :=
-            ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-              (continuous_subtype_val.smul continuous_const)
-          exact (hlin.norm.inv₀ (fun t ↦ norm_ne_zero_iff.mpr (hne t))).smul hlin
-        source' := by apply Subtype.ext; simp [normalizeVec4, p.2]
-        target' := by apply Subtype.ext; simp [normalizeVec4, x.2] }
-    refine ⟨γ, fun t ↦ ?_⟩
-    rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm]
-    set v : Vec4 := (1 - (t : ℝ)) • p.1 + (t : ℝ) • x.1
-    have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr (hne t)
-    have hinner : ‖x.1 - p.1‖ < r' := by
-      rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] at hx; exact hx
-    have hv_sq : ‖v‖ ^ 2 = (1 - (t : ℝ)) ^ 2 + (t : ℝ) ^ 2 +
-        2 * (1 - (t : ℝ)) * (t : ℝ) * inner ℝ p.1 x.1 := by
-      have h := norm_add_sq_real ((1 - (t : ℝ)) • p.1) ((t : ℝ) • x.1)
-      rw [norm_smul, norm_smul, p.2, x.2, mul_one, mul_one,
-        Real.norm_of_nonneg (sub_nonneg.mpr t.2.2), Real.norm_of_nonneg t.2.1,
-        inner_smul_left, inner_smul_right] at h
-      simp only [conj_trivial] at h
-      linarith
-    have hpx_sq : ‖x.1 - p.1‖ ^ 2 = 2 - 2 * inner ℝ p.1 x.1 := by
-      have h := norm_sub_sq_real x.1 p.1
-      rw [x.2, p.2, real_inner_comm] at h; linarith
-    have hip_le1 : inner ℝ p.1 x.1 ≤ 1 := by
-      have h := abs_real_inner_le_norm p.1 x.1
-      rw [p.2, x.2, mul_one] at h; exact (abs_le.mp h).2
-    have hip_ge : 1 / 2 < inner ℝ p.1 x.1 := by
-      have hsq : ‖x.1 - p.1‖ ^ 2 < 1 := by
-        rw [norm_sub_rev] at hdist_lt1; nlinarith [norm_nonneg (x.1 - p.1)]
-      linarith
-    have hv_le1 : ‖v‖ ≤ 1 := by
-      have ht01 : 0 ≤ (1 - (t : ℝ)) * (t : ℝ) := mul_nonneg (sub_nonneg.mpr t.2.2) t.2.1
-      have hsq : ‖v‖ ^ 2 ≤ 1 := by nlinarith [t.2.1, t.2.2, ht01]
-      nlinarith [norm_nonneg v]
-    have hvp : inner ℝ v p.1 = (1 - (t : ℝ)) + (t : ℝ) * inner ℝ p.1 x.1 := by
-      dsimp [v]; rw [inner_add_left, inner_smul_left, inner_smul_left,
-        real_inner_self_eq_norm_sq, p.2, real_inner_comm]
-      simp
-    have hnorm_ge : inner ℝ p.1 x.1 ≤ inner ℝ v p.1 / ‖v‖ := by
-      rw [le_div_iff₀ hv_pos]
-      have h1 : inner ℝ p.1 x.1 ≤ inner ℝ v p.1 := by rw [hvp]; nlinarith [t.2.1, t.2.2]
-      nlinarith
-    have hdist_sq : ‖(γ t).1 - p.1‖ ^ 2 ≤ ‖x.1 - p.1‖ ^ 2 := by
-      have h := norm_sub_sq_real (γ t).1 p.1
-      rw [(γ t).2, p.2] at h
-      have hinner_γ : inner ℝ (γ t).1 p.1 = inner ℝ v p.1 / ‖v‖ := by
-        change inner ℝ (‖v‖⁻¹ • v) p.1 = inner ℝ v p.1 / ‖v‖
-        rw [inner_smul_left]; simp [div_eq_inv_mul]
-      rw [hinner_γ] at h
-      linarith
-    have hdist_le : ‖(γ t).1 - p.1‖ ≤ ‖x.1 - p.1‖ := by
-      nlinarith [norm_nonneg ((γ t).1 - p.1), norm_nonneg (x.1 - p.1)]
-    exact lt_of_le_of_lt hdist_le hinner
-    exact hball_path q hq
   · rintro ⟨s, ⟨hs, _⟩, hsub⟩
     exact Filter.mem_of_superset hs hsub
 
@@ -331,7 +329,7 @@ lemma loop_homotopic_refl_of_avoids {p0 q0 : SU2} (γ : Path p0 p0)
         rcases ht with rfl | rfl
         · exact γ.source
         · exact γ.target
-      change stereoInvVec4 q0 ((1 - (s : ℝ)) • stereoVec4 q0 (γ t).1 + (s : ℝ) • stereoVec4 q0 p0.1) = p0.1
+      change stereoInvVec4 q0 ((1 - (s : ℝ)) • stereoVec4 q0 (γ t).1 + (s : ℝ) • stereoVec4 q0 p0.1) = (γ t).1
       rw [hγt, ← add_smul, sub_add_cancel, one_smul]
       exact stereoInvVec4_stereoVec4 (by simpa [γ.source] using havoid 0) }⟩
 
@@ -568,7 +566,8 @@ instance : SimplyConnectedSpace SU2 := by
     have hn2 : ‖(γ (pt (k + 1))).1 - (γ t).1‖ < 1 / 2 := by simpa [dist_eq_norm] using hδ hd2
     have hrew : L t - (γ t).1 =
         (1 - u) • ((γ (pt k)).1 - (γ t).1) + u • ((γ (pt (k + 1))).1 - (γ t).1) := by
-      dsimp [L]; simp only [smul_sub]; module
+      have hLt : L t = (1 - u) • (γ (pt k)).1 + u • (γ (pt (k + 1))).1 := rfl
+      rw [hLt]; simp only [smul_sub]; module
     rw [hrew]
     calc ‖(1 - u) • ((γ (pt k)).1 - (γ t).1) + u • ((γ (pt (k + 1))).1 - (γ t).1)‖
         ≤ ‖(1 - u) • ((γ (pt k)).1 - (γ t).1)‖ + ‖u • ((γ (pt (k + 1))).1 - (γ t).1)‖ :=
@@ -606,7 +605,7 @@ instance : SimplyConnectedSpace SU2 := by
     have hu : (N : ℝ) - ((N - 1 : ℕ) : ℝ) = 1 := by rw [Nat.cast_sub hN_pos, Nat.cast_one]; ring
     rw [hu, sub_self, zero_smul, one_smul, zero_add]
     have hptN : pt (N - 1 + 1) = 1 := by
-      ext; dsimp [pt]; rw [Nat.sub_add_cancel hN_pos, div_self hN'.ne', min_self]; rfl
+      ext; dsimp [pt]; rw [Nat.sub_add_cancel hN_pos, div_self hN'.ne', min_self]
     rw [hptN, γ.target]
   let γtilde : Path p0 p0 :=
     { toFun := fun t ↦ normalizeVec4 (L t) (by simpa using hhom_ne 1 t)
@@ -964,11 +963,7 @@ lemma hasDerivAt_su2FundRep_expMap (k : Fin 3) :
       · norm_num
     simpa using h1.ofReal_comp
   rw [su2Gen_eq_of k]
-  change HasDerivAt (fun t : ℝ ↦ (su2FundRep.toFun (su2ExpMap k t) : Fin 2 → Fin 2 → ℂ)) _ 0
-  rw [hasDerivAt_pi]
-  intro r
-  rw [hasDerivAt_pi]
-  intro c
+  refine hasDerivAt_pi.mpr fun r ↦ hasDerivAt_pi.mpr fun c ↦ ?_
   fin_cases k <;> fin_cases r <;> fin_cases c <;>
   · simp only [su2FundRep, su2FundMat, su2ExpMap, mkVec4, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.tail_cons,
@@ -1019,7 +1014,7 @@ lemma su2AdMat_conj (h : SU2) (k : Fin 3) :
     push_cast
     ring_nf
     try simp only [Complex.I_sq, hI3]
-    ring
+    try ring
 
 lemma su2Gen_zero_imp_trivial :
     (∀ k : Fin 3, su2Gen k = 0) → ∀ h : SU2, su2FundRep.toFun h = 1 := by
