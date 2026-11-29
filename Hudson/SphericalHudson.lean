@@ -265,7 +265,7 @@ lemma isTrigPoly_mul {N1 N2 : ℕ} {f g : ℝ → ℂ} (hf : IsTrigPoly N1 f) (h
     rw [← Finset.sum_filter]
     have hfilt : (Finset.Icc (-((N1 + N2 : ℕ) : ℤ)) ((N1 + N2 : ℕ) : ℤ)).filter
         (fun m ↦ m - k ∈ Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)) =
-        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, fun _ _ h ↦ by omega⟩ := by
+        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, fun _ _ h ↦ add_left_cancel h⟩ := by
       ext m
       simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_map, Function.Embedding.coeFn_mk]
       constructor
@@ -327,7 +327,6 @@ lemma isTrigPoly_eval_greatCircle {M : ℕ} (P : MvPolynomial (Fin 3) ℂ)
       congr 1; push_cast; ring
     rw [h1', h2']
     field_simp [Complex.I_ne_zero]
-    rw [Complex.I_sq]
     ring
   have hmon : ∀ (d : Fin 3 →₀ ℕ) (c0 : ℂ), d.sum (fun _ e ↦ e) ≤ M →
       IsTrigPoly M (fun t : ℝ ↦
