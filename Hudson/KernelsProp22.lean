@@ -5,7 +5,6 @@ Authors: Prince Anand
 -/
 import Hudson.KernelsSWProof
 
-open HudsonChallenge
 open scoped BigOperators Matrix ComplexOrder
 
 namespace Hudson
@@ -23,7 +22,7 @@ theorem generalSWKernel_injective (twoJ : ℕ) : Function.Injective (generalSWKe
     intro ε
     unfold generalSWKernel
     rw [hdot_ez, Matrix.mul_sum, Matrix.trace_sum, Finset.sum_eq_single l]
-    · rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, evalRealPolyOp_diagonal,
+    · rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, spinJz, evalRealPolyOp_diagonal,
         Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
       have h1 : ∑ m : Fin (twoJ + 1),
           ((Polynomial.eval (spinM twoJ m) (discPoly twoJ l) : ℝ) : ℂ) *
@@ -32,7 +31,7 @@ theorem generalSWKernel_injective (twoJ : ℕ) : Function.Injective (generalSWKe
         rw [if_pos rfl] at h; unfold discIP at h; exact_mod_cast h
       rw [h1, mul_one]
     · intro l' _ hll'
-      rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, evalRealPolyOp_diagonal,
+      rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, spinJz, evalRealPolyOp_diagonal,
         evalRealPolyOp_diagonal, Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
       have h0 : ∑ m : Fin (twoJ + 1),
           ((Polynomial.eval (spinM twoJ m) (discPoly twoJ l) : ℝ) : ℂ) *

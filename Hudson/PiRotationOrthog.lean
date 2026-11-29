@@ -384,19 +384,25 @@ lemma eq_zero_of_orbLz_eigenvalue_gt {j : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
     have hu : (X 0 + C Complex.I * X 1) ^ (d 0 - 1) * (X 0 + C Complex.I * X 1) =
         if d 0 = 0 then (X 0 + C Complex.I * X 1) else (X 0 + C Complex.I * X 1) ^ d 0 := by
       split_ifs with h0
-      · subst h0; simp
+      · rw [h0]; simp
       · rw [← pow_succ, Nat.sub_add_cancel (Nat.pos_of_ne_zero h0)]
     have hv : (X 0 - C Complex.I * X 1) ^ (d 1 - 1) * (X 0 - C Complex.I * X 1) =
         if d 1 = 0 then (X 0 - C Complex.I * X 1) else (X 0 - C Complex.I * X 1) ^ d 1 := by
       split_ifs with h1
-      · subst h1; simp
+      · rw [h1]; simp
       · rw [← pow_succ, Nat.sub_add_cancel (Nat.pos_of_ne_zero h1)]
     push_cast; simp only [map_sub]
-    by_cases h0 : d 0 = 0 <;> by_cases h1 : d 1 = 0 <;> simp [h0, h1] at hu hv ⊢
-    · ring
-    · linear_combination -(C c * C (d 1 : ℂ) * X 2 ^ d 2) * hv
-    · linear_combination (C c * C (d 0 : ℂ) * X 2 ^ d 2) * hu
-    · linear_combination (C c * C (d 0 : ℂ) * (X 0 - C Complex.I * X 1) ^ d 1 * X 2 ^ d 2) * hu -
+    by_cases h0 : d 0 = 0 <;> by_cases h1 : d 1 = 0
+    · simp [h0, h1]
+    · simp only [h1, ↓reduceIte] at hv
+      simp only [h0, Nat.cast_zero, map_zero, zero_mul, zero_add, sub_zero, zero_sub,
+        pow_zero, one_mul]
+      linear_combination -(C c * C (d 1 : ℂ) * X 2 ^ d 2) * hv
+    · simp only [h0, ↓reduceIte] at hu
+      simp only [h1, Nat.cast_zero, map_zero, zero_mul, add_zero, sub_zero, pow_zero, one_mul]
+      linear_combination (C c * C (d 0 : ℂ) * X 2 ^ d 2) * hu
+    · simp only [h0, h1, ↓reduceIte] at hu hv
+      linear_combination (C c * C (d 0 : ℂ) * (X 0 - C Complex.I * X 1) ^ d 1 * X 2 ^ d 2) * hu -
         (C c * C (d 1 : ℂ) * (X 0 + C Complex.I * X 1) ^ d 0 * X 2 ^ d 2) * hv
   have hQ_eq : Q = Ψ R := (hΨΦ Q).symm
   have horb_R : orbLz Q = Ψ (∑ d ∈ R.support, MvPolynomial.monomial d
@@ -955,7 +961,7 @@ private lemma spinRot_rodrigues_conj (twoJ : ℕ) (b : Sphere2) (θ : ℝ) (a : 
     have hs := HasDerivAt.sum (u := Finset.univ) fun k _ ↦
       (hasDerivAt_spinRot_neg_entry twoJ (rodriguesVec b θ a) t r k).mul_const (U k l)
     refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ by simp [Finset.sum_apply])).congr_deriv ?_
-    exact (Matrix.mul_apply _ _ _ _).symm
+    exact Matrix.mul_apply.symm
   have hB_deriv : ∀ (t : ℝ) (l c : Fin (twoJ + 1)),
       HasDerivAt (fun s ↦ B s l c)
         ((spinRot twoJ a t * ((-Complex.I) • spinDotJ twoJ a) * Uᴴ) l c) t := by
@@ -967,7 +973,7 @@ private lemma spinRot_rodrigues_conj (twoJ : ℕ) (b : Sphere2) (θ : ℝ) (a : 
     have hs := HasDerivAt.sum (u := Finset.univ) fun m _ ↦
       (hasDerivAt_spinRot_entry twoJ a t l m).mul_const (Uᴴ m c)
     refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ by simp [Finset.sum_apply])).congr_deriv ?_
-    exact (Matrix.mul_apply _ _ _ _).symm
+    exact Matrix.mul_apply.symm
   have hG_deriv : ∀ t : ℝ, ∀ r c : Fin (twoJ + 1), HasDerivAt (fun s ↦ G s r c) 0 t := by
     intro t r c
     have hfn : (fun s : ℝ ↦ G s r c) = fun s ↦ ∑ l : Fin (twoJ + 1), A s r l * B s l c := by
@@ -1385,7 +1391,6 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
         _ = _ := by
             refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
             simp only [Finset.sum_mul, Finset.mul_sum]
-            refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
     rw [hstep, expectVal_hermitian_eq_re' (hherm (eqAxis α0)) φ]
     change (hfun α0 : ℂ) = 0
     rw [hα0, Complex.ofReal_zero]
