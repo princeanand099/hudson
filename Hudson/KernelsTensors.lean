@@ -10,15 +10,16 @@ import Hudson.SphereIntegral
 import Hudson.KernelsPoly
 
 /-!
-# Adjoint Ladder Algebra and Orthonormal Irreducible Tensor Basis
+# Orthonormal Irreducible Tensor Basis of `End(ℋ_j)`
 
-Constructs the `(2j+1)²`-element orthonormal irreducible spherical tensor basis
-`tensorONB twoJ : TensorIdx twoJ → SpinOp twoJ` via iterated adjoint ladder operators
-on `q_l(J_z)`, and proves completeness (`tensorONB_expand`).
+Constructs the orthonormal irreducible tensor basis `tensorONB` of `SpinOp twoJ` from the
+discrete Chebyshev polynomials `discPoly` via the adjoint ladder algebra `ad(J_±), ad(J_z)`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators Polynomial
 open Polynomial
+
+/-! ### 4. Adjoint Ladder Algebra and Orthonormal Irreducible Tensor Basis -/
 
 namespace Hudson
 
@@ -42,6 +43,10 @@ lemma adOp_neg {twoJ : ℕ} (X A : SpinOp twoJ) :
     adOp X (-A) = -adOp X A := by
   unfold adOp; noncomm_ring
 
+lemma adOp_neg_left {twoJ : ℕ} (X A : SpinOp twoJ) :
+    adOp (-X) A = -adOp X A := by
+  unfold adOp; noncomm_ring
+
 lemma adOp_spinJz_spinJp (twoJ : ℕ) :
     adOp (spinJz twoJ) (spinJp twoJ) = spinJp twoJ := by
   ext r c
@@ -51,7 +56,7 @@ lemma adOp_spinJz_spinJp (twoJ : ℕ) :
   · simp only [Matrix.of_apply, hrc, ↓reduceIte]
     have hdiff : ((spinM twoJ r : ℝ) : ℂ) - ((spinM twoJ c : ℝ) : ℂ) = 1 := by
       unfold spinM; push_cast [hrc]; ring
-    linear_combination ((((Real.sqrt (((c.val : ℝ) + 1) * ((twoJ : ℝ) - (c.val : ℝ))) : ℝ) : ℂ)) * hdiff)
+    linear_combination (((Real.sqrt (((twoJ - c.val) * (c.val + 1) : ℕ) : ℝ) : ℝ) : ℂ) * hdiff)
   · simp [hrc]
 
 lemma adOp_spinJz_spinJm (twoJ : ℕ) :
@@ -61,17 +66,20 @@ lemma adOp_spinJz_spinJm (twoJ : ℕ) :
   rw [Matrix.conjTranspose_sub, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
     (spinJz_isHermitian twoJ).eq] at h
   change spinJm twoJ * spinJz twoJ - spinJz twoJ * spinJm twoJ = spinJm twoJ at h
-  rw [← h]; noncomm_ring
+  calc spinJz twoJ * spinJm twoJ - spinJm twoJ * spinJz twoJ
+      = -(spinJm twoJ * spinJz twoJ - spinJz twoJ * spinJm twoJ) := by noncomm_ring
+    _ = -spinJm twoJ := by rw [h]
 
 lemma adOp_spinJp_spinJm (twoJ : ℕ) :
     adOp (spinJp twoJ) (spinJm twoJ) = (2 : ℂ) • spinJz twoJ := by
   ext r c
-  unfold adOp spinJp spinJm spinJz
-  rw [Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
-    Matrix.diagonal_apply]
+  unfold adOp spinJm spinJp spinJz
+  simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
+    Matrix.diagonal_apply, Matrix.conjTranspose_apply, Matrix.of_apply, apply_ite star,
+    star_zero, Complex.star_def, Complex.conj_ofReal]
   have h1 : ∑ k : Fin (twoJ + 1),
-      (if r.val = k.val + 1 then ((Real.sqrt (((k.val : ℝ) + 1) * ((twoJ : ℝ) - (k.val : ℝ))) : ℝ) : ℂ) else 0) *
-      (if c.val = k.val + 1 then ((Real.sqrt (((k.val : ℝ) + 1) * ((twoJ : ℝ) - (k.val : ℝ))) : ℝ) : ℂ) else 0) =
+      (if r.val = k.val + 1 then ((Real.sqrt (((twoJ - k.val) * (k.val + 1) : ℕ) : ℝ) : ℝ) : ℂ) else 0) *
+      (if c.val = k.val + 1 then ((Real.sqrt (((twoJ - k.val) * (k.val + 1) : ℕ) : ℝ) : ℝ) : ℂ) else 0) =
       if r = c then
         if r.val = 0 then 0
         else ((((r.val : ℝ)) * ((twoJ : ℝ) - ((r.val : ℝ) - 1)) : ℝ) : ℂ)
@@ -88,18 +96,16 @@ lemma adOp_spinJp_spinJm (twoJ : ℕ) :
         let k0 : Fin (twoJ + 1) := ⟨r.val - 1, by omega⟩
         rw [Finset.sum_eq_single k0]
         · have hk0 : r.val = k0.val + 1 := by dsimp [k0]; omega
-          rw [if_pos hk0, if_pos hk0]
-          have hnn : 0 ≤ ((k0.val : ℝ) + 1) * ((twoJ : ℝ) - (k0.val : ℝ)) := by
-            have hk_le : (k0.val : ℝ) ≤ (twoJ : ℝ) := by exact_mod_cast (show k0.val ≤ twoJ by omega)
-            have hk_nn : (0 : ℝ) ≤ (k0.val : ℝ) := Nat.cast_nonneg _
-            nlinarith
-          have hsq : Real.sqrt (((k0.val : ℝ) + 1) * ((twoJ : ℝ) - (k0.val : ℝ))) *
-              Real.sqrt (((k0.val : ℝ) + 1) * ((twoJ : ℝ) - (k0.val : ℝ))) =
-              ((k0.val : ℝ) + 1) * ((twoJ : ℝ) - (k0.val : ℝ)) := Real.mul_self_sqrt hnn
+          simp only [hk0, ↓reduceIte]
+          have hsq : Real.sqrt (((twoJ - k0.val) * (k0.val + 1) : ℕ) : ℝ) *
+              Real.sqrt (((twoJ - k0.val) * (k0.val + 1) : ℕ) : ℝ) =
+              (((twoJ - k0.val) * (k0.val + 1) : ℕ) : ℝ) := Real.mul_self_sqrt (Nat.cast_nonneg _)
           rw [← Complex.ofReal_mul, hsq]
           have hkval : (k0.val : ℝ) = (r.val : ℝ) - 1 := by
             dsimp [k0]; rw [Nat.cast_sub (by omega : 1 ≤ r.val), Nat.cast_one]
-          rw [hkval]; congr 1; ring
+          have hsub : ((twoJ - k0.val : ℕ) : ℝ) = (twoJ : ℝ) - (k0.val : ℝ) :=
+            Nat.cast_sub (by dsimp [k0]; omega)
+          push_cast [hsub, hkval]; ring
         · intro k _ hk
           have hne : r.val ≠ k.val + 1 := by
             intro heq; apply hk; ext; dsimp [k0]; omega
@@ -112,8 +118,8 @@ lemma adOp_spinJp_spinJm (twoJ : ℕ) :
           simp [h2]
         · simp [h1]
   have h2 : ∑ k : Fin (twoJ + 1),
-      (if k.val = r.val + 1 then ((Real.sqrt (((r.val : ℝ) + 1) * ((twoJ : ℝ) - (r.val : ℝ))) : ℝ) : ℂ) else 0) *
-      (if k.val = c.val + 1 then ((Real.sqrt (((c.val : ℝ) + 1) * ((twoJ : ℝ) - (c.val : ℝ))) : ℝ) : ℂ) else 0) =
+      (if k.val = r.val + 1 then ((Real.sqrt (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) : ℝ) : ℂ) else 0) *
+      (if k.val = c.val + 1 then ((Real.sqrt (((twoJ - c.val) * (c.val + 1) : ℕ) : ℝ) : ℝ) : ℂ) else 0) =
       if r = c then
         if r.val = twoJ then 0
         else ((((r.val : ℝ) + 1) * ((twoJ : ℝ) - (r.val : ℝ)) : ℝ) : ℂ)
@@ -130,15 +136,14 @@ lemma adOp_spinJp_spinJm (twoJ : ℕ) :
         let k0 : Fin (twoJ + 1) := ⟨r.val + 1, by omega⟩
         rw [Finset.sum_eq_single k0]
         · have hk0 : k0.val = r.val + 1 := rfl
-          rw [if_pos hk0, if_pos hk0]
-          have hnn : 0 ≤ ((r.val : ℝ) + 1) * ((twoJ : ℝ) - (r.val : ℝ)) := by
-            have hr_le : (r.val : ℝ) ≤ (twoJ : ℝ) := by exact_mod_cast (show r.val ≤ twoJ by omega)
-            have hr_nn : (0 : ℝ) ≤ (r.val : ℝ) := Nat.cast_nonneg _
-            nlinarith
-          have hsq : Real.sqrt (((r.val : ℝ) + 1) * ((twoJ : ℝ) - (r.val : ℝ))) *
-              Real.sqrt (((r.val : ℝ) + 1) * ((twoJ : ℝ) - (r.val : ℝ))) =
-              ((r.val : ℝ) + 1) * ((twoJ : ℝ) - (r.val : ℝ)) := Real.mul_self_sqrt hnn
+          simp only [hk0, ↓reduceIte]
+          have hsq : Real.sqrt (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) *
+              Real.sqrt (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) =
+              (((twoJ - r.val) * (r.val + 1) : ℕ) : ℝ) := Real.mul_self_sqrt (Nat.cast_nonneg _)
           rw [← Complex.ofReal_mul, hsq]
+          have hsub : ((twoJ - r.val : ℕ) : ℝ) = (twoJ : ℝ) - (r.val : ℝ) :=
+            Nat.cast_sub (by omega)
+          push_cast [hsub]; ring
         · intro k _ hk
           have hne : k.val ≠ r.val + 1 := by
             intro heq; apply hk; ext; dsimp [k0]; omega
@@ -150,33 +155,7 @@ lemma adOp_spinJp_spinJm (twoJ : ℕ) :
         · have h2 : k.val ≠ c.val + 1 := fun h2 ↦ hrc (Fin.ext (by omega))
           simp [h2]
         · simp [h1]
-  have h1' : ∑ k : Fin (twoJ + 1),
-      Matrix.of (fun i k : Fin (twoJ + 1) ↦
-        if i.val = k.val + 1 then ((Real.sqrt (((k.val : ℝ) + 1) * ((twoJ : ℝ) - (k.val : ℝ))) : ℝ) : ℂ) else 0) r k *
-      (Matrix.of (fun i k : Fin (twoJ + 1) ↦
-        if i.val = k.val + 1 then ((Real.sqrt (((k.val : ℝ) + 1) * ((twoJ : ℝ) - (k.val : ℝ))) : ℝ) : ℂ) else 0))ᴴ k c =
-      if r = c then
-        if r.val = 0 then 0
-        else ((((r.val : ℝ)) * ((twoJ : ℝ) - ((r.val : ℝ) - 1)) : ℝ) : ℂ)
-      else 0 := by
-    convert h1 using 1
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [Matrix.of_apply, Matrix.conjTranspose_apply, apply_ite star, star_zero,
-      Complex.star_def, Complex.conj_ofReal]
-  have h2' : ∑ k : Fin (twoJ + 1),
-      (Matrix.of (fun i k : Fin (twoJ + 1) ↦
-        if i.val = k.val + 1 then ((Real.sqrt (((k.val : ℝ) + 1) * ((twoJ : ℝ) - (k.val : ℝ))) : ℝ) : ℂ) else 0))ᴴ r k *
-      Matrix.of (fun i k : Fin (twoJ + 1) ↦
-        if i.val = k.val + 1 then ((Real.sqrt (((k.val : ℝ) + 1) * ((twoJ : ℝ) - (k.val : ℝ))) : ℝ) : ℂ) else 0) k c =
-      if r = c then
-        if r.val = twoJ then 0
-        else ((((r.val : ℝ) + 1) * ((twoJ : ℝ) - (r.val : ℝ)) : ℝ) : ℂ)
-      else 0 := by
-    convert h2 using 1
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [Matrix.of_apply, Matrix.conjTranspose_apply, apply_ite star, star_zero,
-      Complex.star_def, Complex.conj_ofReal]
-  rw [h1', h2']
+  rw [h1, h2]
   by_cases hrc : r = c
   · subst hrc
     simp only [↓reduceIte, spinM]
@@ -205,7 +184,7 @@ lemma ad_Jm_ad_Jp {twoJ : ℕ} (A : SpinOp twoJ) :
   have h1 := congr_fun (congr_fun hcas r) c
   have h2 := congr_fun (congr_fun hjac r) c
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul] at h1 h2 ⊢
-  linear_combination h1 - (1 / 2 : ℂ) * h2
+  linear_combination -h1 - (1 / 2 : ℂ) * h2
 
 lemma ad_Jp_ad_Jm {twoJ : ℕ} (A : SpinOp twoJ) :
     adOp (spinJp twoJ) (adOp (spinJm twoJ) A) =
@@ -246,7 +225,7 @@ lemma adCasimir_comm_adOp_Jp {twoJ : ℕ} (A : SpinOp twoJ) :
     have h := ad_Jm_ad_Jp (adOp (spinJp twoJ) A)
     ext r c; have hc := congr_fun (congr_fun h r) c
     simp only [Matrix.add_apply, Matrix.sub_apply] at hc ⊢; linear_combination -hc
-  rw [hcasA, adOp_add, adOp_add, hjac_pm, hjac_zp, hjac_zp, adOp_sub, hjac_zp, hcasJpA]
+  rw [hcasA, adOp_add, adOp_add, hjac_pm, hjac_zp, hjac_zp, adOp_sub, hcasJpA]
   ext r c; simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]; ring
 
 lemma adCasimir_comm_adOp_Jm {twoJ : ℕ} (A : SpinOp twoJ) :
@@ -261,7 +240,7 @@ lemma adCasimir_comm_adOp_Jm {twoJ : ℕ} (A : SpinOp twoJ) :
       adOp (spinJm twoJ) (adOp (spinJz twoJ) B) =
         adOp (spinJz twoJ) (adOp (spinJm twoJ) B) + adOp (spinJm twoJ) B := fun B ↦ by
     have h := adOp_jacobi (spinJz twoJ) (spinJm twoJ) B
-    rw [adOp_spinJz_spinJm, adOp_neg] at h
+    rw [adOp_spinJz_spinJm, adOp_neg_left] at h
     ext r c; have hc := congr_fun (congr_fun h r) c
     simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.neg_apply] at hc ⊢; linear_combination -hc
   have hcasA : adCasimir A = adOp (spinJp twoJ) (adOp (spinJm twoJ) A) +
@@ -276,7 +255,7 @@ lemma adCasimir_comm_adOp_Jm {twoJ : ℕ} (A : SpinOp twoJ) :
     have h := ad_Jp_ad_Jm (adOp (spinJm twoJ) A)
     ext r c; have hc := congr_fun (congr_fun h r) c
     simp only [Matrix.add_apply, Matrix.sub_apply] at hc ⊢; linear_combination -hc
-  rw [hcasA, adOp_sub, adOp_add, hjac_mp, hjac_zm, hjac_zm, adOp_add, hjac_zm, hcasJmA]
+  rw [hcasA, adOp_sub, adOp_add, hjac_mp, hjac_zm, hjac_zm, adOp_add, hcasJmA]
   ext r c; simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]; ring
 
 lemma trace_conjTranspose_adOp_Jp {twoJ : ℕ} (A B : SpinOp twoJ) :
@@ -286,7 +265,7 @@ lemma trace_conjTranspose_adOp_Jp {twoJ : ℕ} (A B : SpinOp twoJ) :
     sub_mul, Matrix.mul_sub, Matrix.trace_sub, Matrix.trace_sub]
   change (Aᴴ * spinJm twoJ * B).trace - (spinJm twoJ * Aᴴ * B).trace =
     (Aᴴ * (spinJm twoJ * B)).trace - (Aᴴ * (B * spinJm twoJ)).trace
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_cycle (spinJm twoJ) Aᴴ B, Matrix.mul_assoc]
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_comm (spinJm twoJ) (Aᴴ * B), Matrix.mul_assoc]
 
 lemma trace_conjTranspose_adOp_Jm {twoJ : ℕ} (A B : SpinOp twoJ) :
     ((adOp (spinJm twoJ) A)ᴴ * B).trace = (Aᴴ * adOp (spinJp twoJ) B).trace := by
@@ -294,7 +273,7 @@ lemma trace_conjTranspose_adOp_Jm {twoJ : ℕ} (A B : SpinOp twoJ) :
   rw [Matrix.conjTranspose_sub, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
     sub_mul, Matrix.mul_sub, Matrix.trace_sub, Matrix.trace_sub]
   have hjm : (spinJm twoJ)ᴴ = spinJp twoJ := Matrix.conjTranspose_conjTranspose _
-  rw [hjm, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_cycle (spinJp twoJ) Aᴴ B, Matrix.mul_assoc]
+  rw [hjm, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_comm (spinJp twoJ) (Aᴴ * B), Matrix.mul_assoc]
 
 /-- Iterated ladder operator applied to `q_l(J_z)`. -/
 noncomputable def tensorRaw (twoJ : ℕ) (l : Fin (twoJ + 1)) (k : Fin (2 * l.val + 1)) : SpinOp twoJ :=
@@ -357,7 +336,7 @@ lemma adJz_iter_Jm (twoJ : ℕ) (l : Fin (twoJ + 1)) (a : ℕ) :
     rw [Function.iterate_succ_apply']
     have hjac := adOp_jacobi (spinJz twoJ) (spinJm twoJ)
       ((adOp (spinJm twoJ))^[m] (evalRealPolyOp (discPoly twoJ l) (spinJz twoJ)))
-    rw [adOp_spinJz_spinJm, adOp_neg, ih, adOp_smul] at hjac
+    rw [adOp_spinJz_spinJm, adOp_neg_left, ih, adOp_smul] at hjac
     have heq := eq_add_of_sub_eq hjac
     rw [heq, Nat.cast_add, Nat.cast_one]
     ext r c; simp only [Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul]; ring
@@ -385,8 +364,9 @@ lemma tensorRaw_normSq_pos (twoJ : ℕ) (l : Fin (twoJ + 1)) (k : Fin (2 * l.val
     ∃ r : ℝ, 0 < r ∧ ((tensorRaw twoJ l k)ᴴ * tensorRaw twoJ l k).trace = (r : ℂ) := by
   have hbase : ((evalRealPolyOp (discPoly twoJ l) (spinJz twoJ))ᴴ *
       evalRealPolyOp (discPoly twoJ l) (spinJz twoJ)).trace = (1 : ℝ) := by
-    rw [(evalRealPolyOp_isHermitian _ (spinJz_isHermitian twoJ)).eq,
-      evalRealPolyOp_diagonal, Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
+    rw [(evalRealPolyOp_isHermitian _ (spinJz_isHermitian twoJ)).eq]
+    unfold spinJz
+    rw [evalRealPolyOp_diagonal, Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
     have h := discPoly_orthonormal twoJ l l
     rw [if_pos rfl] at h
     unfold discIP at h
@@ -492,7 +472,8 @@ lemma tensorONB_orthonormal (twoJ : ℕ) (p q : TensorIdx twoJ) :
     suffices horth : ((tensorRaw twoJ p.1 p.2)ᴴ * tensorRaw twoJ q.1 q.2).trace = 0 by
       rw [horth, mul_zero, mul_zero]
     by_cases hl : p.1 = q.1
-    · have hsym : ((adOp (spinJz twoJ) (tensorRaw twoJ p.1 p.2))ᴴ * tensorRaw twoJ q.1 q.2).trace =
+    · -- Different `k` in same `l`-multiplet: distinct eigenvalues of self-adjoint `adOp (spinJz twoJ)`.
+      have hsym : ((adOp (spinJz twoJ) (tensorRaw twoJ p.1 p.2))ᴴ * tensorRaw twoJ q.1 q.2).trace =
           ((tensorRaw twoJ p.1 p.2)ᴴ * adOp (spinJz twoJ) (tensorRaw twoJ q.1 q.2)).trace := by
         have h := trace_conjTranspose_adOp (spinJz twoJ) (tensorRaw twoJ p.1 p.2) (tensorRaw twoJ q.1 q.2)
         rw [(spinJz_isHermitian twoJ).eq] at h
@@ -511,7 +492,8 @@ lemma tensorONB_orthonormal (twoJ : ℕ) (p q : TensorIdx twoJ) :
           ((tensorRaw twoJ p.1 p.2)ᴴ * tensorRaw twoJ q.1 q.2).trace = 0 := by
         linear_combination hsym
       exact (mul_eq_zero.mp hmul0).resolve_left (sub_ne_zero.mpr hne_eig)
-    · have hsym := trace_conjTranspose_adCasimir (tensorRaw twoJ p.1 p.2) (tensorRaw twoJ q.1 q.2)
+    · -- Different `l`: distinct eigenvalues `l(l+1)` of self-adjoint `adCasimir`.
+      have hsym := trace_conjTranspose_adCasimir (tensorRaw twoJ p.1 p.2) (tensorRaw twoJ q.1 q.2)
       rw [adCasimir_tensorRaw, adCasimir_tensorRaw, Matrix.conjTranspose_smul, Matrix.smul_mul,
         Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul, smul_eq_mul, smul_eq_mul] at hsym
       simp only [Complex.star_def, Complex.conj_ofReal] at hsym
@@ -546,7 +528,7 @@ lemma tensorONB_expand (twoJ : ℕ) (X : SpinOp twoJ) :
     rw [hsum] at h
     exact h
   have hcard : Fintype.card (TensorIdx twoJ) = Module.finrank ℂ (SpinOp twoJ) := by
-    rw [card_tensorIdx, Module.finrank_matrix, Fintype.card_fin]; ring
+    rw [card_tensorIdx, Module.finrank_matrix, Module.finrank_self, Fintype.card_fin]; ring
   let b := basisOfLinearIndependentOfCardEqFinrank hli hcard
   have hexp := b.sum_repr X
   have hcoeff : ∀ q : TensorIdx twoJ, b.repr X q = ((tensorONB twoJ q)ᴴ * X).trace := by
@@ -554,7 +536,7 @@ lemma tensorONB_expand (twoJ : ℕ) (X : SpinOp twoJ) :
     conv_rhs => rw [← hexp]
     rw [Matrix.mul_sum, Matrix.trace_sum, Finset.sum_eq_single q]
     · simp only [b, coe_basisOfLinearIndependentOfCardEqFinrank, Matrix.mul_smul, Matrix.trace_smul,
-        smul_eq_mul, tensorONB_orthonormal, if_pos rfl, mul_one]
+        smul_eq_mul, tensorONB_orthonormal, ↓reduceIte, mul_one]
     · intro p _ hpq
       simp only [b, coe_basisOfLinearIndependentOfCardEqFinrank, Matrix.mul_smul, Matrix.trace_smul,
         smul_eq_mul, tensorONB_orthonormal, if_neg hpq.symm, mul_zero]
@@ -562,5 +544,6 @@ lemma tensorONB_expand (twoJ : ℕ) (X : SpinOp twoJ) :
   conv_lhs => rw [← hexp]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   simp only [b, coe_basisOfLinearIndependentOfCardEqFinrank, hcoeff p]
+
 
 end Hudson
