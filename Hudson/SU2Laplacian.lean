@@ -56,6 +56,7 @@ lemma continuousOn_projSU2 : ContinuousOn projSU2 {x : Vec4 | x ≠ 0} := by
 
 lemma measurable_projSU2 : Measurable projSU2 := by
   have hopen : IsOpen ({x : Vec4 | x ≠ 0} : Set Vec4) := isOpen_ne
+  have hmeas_on : MeasurableSet ({x : Vec4 | x ≠ 0} : Set Vec4) := hopen.measurableSet
   refine measurable_of_isOpen fun U hU ↦ ?_
   have hsplit : projSU2 ⁻¹' U =
       (projSU2 ⁻¹' U ∩ {x : Vec4 | x ≠ 0}) ∪ (projSU2 ⁻¹' U ∩ {0}) := by
@@ -289,36 +290,38 @@ noncomputable def su2BasisImag (k : Fin 3) : Vec4 :=
   | ⟨1, _⟩ => mkVec4 0 0 1 0
   | ⟨2, _⟩ => mkVec4 0 0 0 1
 
-/-- Left-invariant tangent vector field `X_k(x) = x · e_{k+1}` on `ℝ⁴`, linear in `x`. -/
+/-- Left-invariant tangent vector field `X_k(x) = (1/2) (x · e_{k+1})` on `ℝ⁴`, linear in `x`. -/
 noncomputable def su2TangentCLM (k : Fin 3) : Vec4 →L[ℝ] Vec4 :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun x ↦ qmulVec x (su2BasisImag k)
+    { toFun := fun x ↦ (1 / 2 : ℝ) • qmulVec x (su2BasisImag k)
       map_add' := fun x y ↦ by ext i; fin_cases k <;> fin_cases i <;> simp [qmulVec, su2BasisImag, mkVec4] <;> ring
       map_smul' := fun c x ↦ by ext i; fin_cases k <;> fin_cases i <;> simp [qmulVec, su2BasisImag, mkVec4] <;> ring }
 
 lemma su2ExpMap_curve_hasDerivAt (k : Fin 3) (x : Vec4) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ qmulVec x (su2ExpMap k s).1)
-      ((1 / 2 : ℝ) • su2TangentCLM k (qmulVec x (su2ExpMap k t).1)) t := by
+      (su2TangentCLM k (qmulVec x (su2ExpMap k t).1)) t := by
   have h1 : ∀ s : ℝ, qmulVec x (su2ExpMap k s).1 =
-      Real.cos (s / 2) • x + Real.sin (s / 2) • su2TangentCLM k x := by
+      Real.cos (s / 2) • x + Real.sin (s / 2) • qmulVec x (su2BasisImag k) := by
     intro s
     ext i
     fin_cases k <;> fin_cases i <;>
-      simp [qmulVec, su2ExpMap, su2TangentCLM, su2BasisImag, mkVec4] <;> ring
-  have h2 : (1 / 2 : ℝ) • su2TangentCLM k (qmulVec x (su2ExpMap k t).1) =
-      (-(Real.sin (t / 2) / 2)) • x + (Real.cos (t / 2) / 2) • su2TangentCLM k x := by
+      simp [qmulVec, su2ExpMap, su2BasisImag, mkVec4] <;> ring
+  have h2 : su2TangentCLM k (qmulVec x (su2ExpMap k t).1) =
+      (-(Real.sin (t / 2)) / 2) • x + (Real.cos (t / 2) / 2) • qmulVec x (su2BasisImag k) := by
     ext i
     fin_cases k <;> fin_cases i <;>
       simp [qmulVec, su2ExpMap, su2TangentCLM, su2BasisImag, mkVec4] <;> ring
-  simp_rw [h1]
-  rw [h2]
-  have hcos : HasDerivAt (fun s : ℝ ↦ Real.cos (s / 2)) (-(Real.sin (t / 2) / 2)) t := by
+  have hcos : HasDerivAt (fun s : ℝ ↦ Real.cos (s / 2)) (-(Real.sin (t / 2)) / 2) t := by
     have h := (Real.hasDerivAt_cos (t / 2)).comp t ((hasDerivAt_id t).div_const 2)
-    convert h using 1; ring
+    convert h using 1
+    ring
   have hsin : HasDerivAt (fun s : ℝ ↦ Real.sin (s / 2)) (Real.cos (t / 2) / 2) t := by
     have h := (Real.hasDerivAt_sin (t / 2)).comp t ((hasDerivAt_id t).div_const 2)
-    convert h using 1; ring
-  exact (hcos.smul_const x).add (hsin.smul_const (su2TangentCLM k x))
+    convert h using 1
+    ring
+  simp_rw [h1]
+  rw [h2]
+  exact (hcos.smul_const x).add (hsin.smul_const (qmulVec x (su2BasisImag k)))
 
 /-- Left-invariant directional derivative `L_k f h = d/dt|_{t=0} f(h · exp(t X_k))` (real). -/
 noncomputable def su2DerivR (k : Fin 3) (f : SU2 → ℝ) (h : SU2) : ℝ :=
@@ -331,7 +334,7 @@ noncomputable def su2DerivC (k : Fin 3) (f : SU2 → ℂ) (h : SU2) : ℂ :=
 lemma hasDerivAt_su2ExtR_curve {f : SU2 → ℝ} (hf : ContDiffOn ℝ 1 (su2ExtR f) {x : Vec4 | x ≠ 0})
     (k : Fin 3) (h : SU2) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ f (h * su2ExpMap k s))
-      (fderiv ℝ (su2ExtR f) (h * su2ExpMap k t).1 ((1 / 2 : ℝ) • su2TangentCLM k (h * su2ExpMap k t).1)) t := by
+      (fderiv ℝ (su2ExtR f) (h * su2ExpMap k t).1 (su2TangentCLM k (h * su2ExpMap k t).1)) t := by
   have heq : (fun s : ℝ ↦ f (h * su2ExpMap k s)) =
       (fun s : ℝ ↦ su2ExtR f (qmulVec h.1 (su2ExpMap k s).1)) := by
     ext s; exact (su2ExtR_coe f (h * su2ExpMap k s)).symm
@@ -345,7 +348,7 @@ lemma hasDerivAt_su2ExtR_curve {f : SU2 → ℝ} (hf : ContDiffOn ℝ 1 (su2ExtR
 lemma hasDerivAt_su2ExtC_curve {f : SU2 → ℂ} (hf : ContDiffOn ℝ 1 (su2ExtC f) {x : Vec4 | x ≠ 0})
     (k : Fin 3) (h : SU2) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ f (h * su2ExpMap k s))
-      (fderiv ℝ (su2ExtC f) (h * su2ExpMap k t).1 ((1 / 2 : ℝ) • su2TangentCLM k (h * su2ExpMap k t).1)) t := by
+      (fderiv ℝ (su2ExtC f) (h * su2ExpMap k t).1 (su2TangentCLM k (h * su2ExpMap k t).1)) t := by
   have heq : (fun s : ℝ ↦ f (h * su2ExpMap k s)) =
       (fun s : ℝ ↦ su2ExtC f (qmulVec h.1 (su2ExpMap k s).1)) := by
     ext s; exact (su2ExtC_coe f (h * su2ExpMap k s)).symm
@@ -358,14 +361,14 @@ lemma hasDerivAt_su2ExtC_curve {f : SU2 → ℂ} (hf : ContDiffOn ℝ 1 (su2ExtC
 
 lemma su2DerivR_eq_fderiv {f : SU2 → ℝ} (hf : ContDiffOn ℝ 1 (su2ExtR f) {x : Vec4 | x ≠ 0})
     (k : Fin 3) (h : SU2) :
-    su2DerivR k f h = fderiv ℝ (su2ExtR f) h.1 ((1 / 2 : ℝ) • su2TangentCLM k h.1) := by
+    su2DerivR k f h = fderiv ℝ (su2ExtR f) h.1 (su2TangentCLM k h.1) := by
   have hd := hasDerivAt_su2ExtR_curve hf k h 0
   rw [su2ExpMap_zero, mul_one] at hd
   exact hd.deriv
 
 lemma su2DerivC_eq_fderiv {f : SU2 → ℂ} (hf : ContDiffOn ℝ 1 (su2ExtC f) {x : Vec4 | x ≠ 0})
     (k : Fin 3) (h : SU2) :
-    su2DerivC k f h = fderiv ℝ (su2ExtC f) h.1 ((1 / 2 : ℝ) • su2TangentCLM k h.1) := by
+    su2DerivC k f h = fderiv ℝ (su2ExtC f) h.1 (su2TangentCLM k h.1) := by
   have hd := hasDerivAt_su2ExtC_curve hf k h 0
   rw [su2ExpMap_zero, mul_one] at hd
   exact hd.deriv
@@ -422,38 +425,39 @@ lemma fderiv_su2ExtC_smul_pos {f : SU2 → ℂ} (hf : ContDiffOn ℝ 1 (su2ExtC 
 
 lemma su2ExtR_su2DerivR_eq {f : SU2 → ℝ} (hf : ContDiffOn ℝ 1 (su2ExtR f) {x : Vec4 | x ≠ 0})
     (k : Fin 3) {x : Vec4} (hx : x ≠ 0) :
-    su2ExtR (su2DerivR k f) x = fderiv ℝ (su2ExtR f) x ((1 / 2 : ℝ) • su2TangentCLM k x) := by
+    su2ExtR (su2DerivR k f) x = fderiv ℝ (su2ExtR f) x (su2TangentCLM k x) := by
   rw [su2ExtR_of_ne_zero _ hx, su2DerivR_eq_fderiv hf k (normalizeVec4 x hx)]
   have hpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
   have hsmul : ‖x‖ • (normalizeVec4 x hx).1 = x := by
     simp [normalizeVec4, smul_smul, mul_inv_cancel₀ hpos.ne']
   have h1 := fderiv_su2ExtR_smul_pos hf (x := (normalizeVec4 x hx).1)
     (by intro h0; have := (normalizeVec4 x hx).2; rw [h0, norm_zero] at this; norm_num at this)
-    hpos ((1 / 2 : ℝ) • su2TangentCLM k (normalizeVec4 x hx).1)
-  rw [hsmul, smul_comm, ← map_smul, hsmul] at h1
+    hpos (su2TangentCLM k (normalizeVec4 x hx).1)
+  rw [hsmul, ← map_smul, hsmul] at h1
   exact h1.symm
 
 lemma su2ExtC_su2DerivC_eq {f : SU2 → ℂ} (hf : ContDiffOn ℝ 1 (su2ExtC f) {x : Vec4 | x ≠ 0})
     (k : Fin 3) {x : Vec4} (hx : x ≠ 0) :
-    su2ExtC (su2DerivC k f) x = fderiv ℝ (su2ExtC f) x ((1 / 2 : ℝ) • su2TangentCLM k x) := by
+    su2ExtC (su2DerivC k f) x = fderiv ℝ (su2ExtC f) x (su2TangentCLM k x) := by
   rw [su2ExtC_of_ne_zero _ hx, su2DerivC_eq_fderiv hf k (normalizeVec4 x hx)]
   have hpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
   have hsmul : ‖x‖ • (normalizeVec4 x hx).1 = x := by
     simp [normalizeVec4, smul_smul, mul_inv_cancel₀ hpos.ne']
   have h1 := fderiv_su2ExtC_smul_pos hf (x := (normalizeVec4 x hx).1)
     (by intro h0; have := (normalizeVec4 x hx).2; rw [h0, norm_zero] at this; norm_num at this)
-    hpos ((1 / 2 : ℝ) • su2TangentCLM k (normalizeVec4 x hx).1)
-  rw [hsmul, smul_comm, ← map_smul, hsmul] at h1
+    hpos (su2TangentCLM k (normalizeVec4 x hx).1)
+  rw [hsmul, ← map_smul, hsmul] at h1
   exact h1.symm
 
 lemma contDiffOn_su2ExtR_su2DerivR {f : SU2 → ℝ} (hf : su2IsSmoothR f) (k : Fin 3) :
     ContDiffOn ℝ 1 (su2ExtR (su2DerivR k f)) {x : Vec4 | x ≠ 0} := by
   have h1 : ContDiffOn ℝ 1 (su2ExtR f) {x : Vec4 | x ≠ 0} := hf.of_le (by norm_num)
-  have hfd : ContDiffOn ℝ 1 (fderiv ℝ (su2ExtR f)) {x : Vec4 | x ≠ 0} :=
-    hf.fderiv_of_isOpen isOpen_ne (m := 1) (by norm_num)
-  have hcomp : ContDiffOn ℝ 1 (fun x : Vec4 ↦ fderiv ℝ (su2ExtR f) x ((1 / 2 : ℝ) • su2TangentCLM k x))
+  have hfd : ContDiffOn ℝ 1 (fderiv ℝ (su2ExtR f)) {x : Vec4 | x ≠ 0} := by
+    have := hf.fderiv_of_isOpen isOpen_ne (m := 1) (by norm_num)
+    exact this
+  have hcomp : ContDiffOn ℝ 1 (fun x : Vec4 ↦ fderiv ℝ (su2ExtR f) x (su2TangentCLM k x))
       {x : Vec4 | x ≠ 0} :=
-    hfd.clm_apply (contDiffOn_const.smul (su2TangentCLM k).contDiff.contDiffOn)
+    hfd.clm_apply (su2TangentCLM k).contDiff.contDiffOn
   exact hcomp.congr fun x hx ↦ su2ExtR_su2DerivR_eq h1 k hx
 
 lemma contDiffOn_su2ExtC_su2DerivC {f : SU2 → ℂ} (hf : su2IsSmoothC f) (k : Fin 3) :
@@ -461,19 +465,19 @@ lemma contDiffOn_su2ExtC_su2DerivC {f : SU2 → ℂ} (hf : su2IsSmoothC f) (k : 
   have h1 : ContDiffOn ℝ 1 (su2ExtC f) {x : Vec4 | x ≠ 0} := hf.of_le (by norm_num)
   have hfd : ContDiffOn ℝ 1 (fderiv ℝ (su2ExtC f)) {x : Vec4 | x ≠ 0} :=
     hf.fderiv_of_isOpen isOpen_ne (m := 1) (by norm_num)
-  have hcomp : ContDiffOn ℝ 1 (fun x : Vec4 ↦ fderiv ℝ (su2ExtC f) x ((1 / 2 : ℝ) • su2TangentCLM k x))
+  have hcomp : ContDiffOn ℝ 1 (fun x : Vec4 ↦ fderiv ℝ (su2ExtC f) x (su2TangentCLM k x))
       {x : Vec4 | x ≠ 0} :=
-    hfd.clm_apply (contDiffOn_const.smul (su2TangentCLM k).contDiff.contDiffOn)
+    hfd.clm_apply (su2TangentCLM k).contDiff.contDiffOn
   exact hcomp.congr fun x hx ↦ su2ExtC_su2DerivC_eq h1 k hx
 
 lemma continuous_su2DerivR {f : SU2 → ℝ} (hf : ContDiffOn ℝ 1 (su2ExtR f) {x : Vec4 | x ≠ 0})
     (k : Fin 3) : Continuous (su2DerivR k f) := by
   have hfd : ContinuousOn (fderiv ℝ (su2ExtR f)) {x : Vec4 | x ≠ 0} :=
     (hf.fderiv_of_isOpen isOpen_ne (m := 0) (by norm_num)).continuousOn
-  have hcont : ContinuousOn (fun x : Vec4 ↦ fderiv ℝ (su2ExtR f) x ((1 / 2 : ℝ) • su2TangentCLM k x))
+  have hcont : ContinuousOn (fun x : Vec4 ↦ fderiv ℝ (su2ExtR f) x (su2TangentCLM k x))
       {x : Vec4 | x ≠ 0} :=
-    hfd.clm_apply (continuousOn_const.smul (su2TangentCLM k).continuous.continuousOn)
-  have heq : su2DerivR k f = fun h : SU2 ↦ fderiv ℝ (su2ExtR f) h.1 ((1 / 2 : ℝ) • su2TangentCLM k h.1) := by
+    hfd.clm_apply (su2TangentCLM k).continuous.continuousOn
+  have heq : su2DerivR k f = fun h : SU2 ↦ fderiv ℝ (su2ExtR f) h.1 (su2TangentCLM k h.1) := by
     ext h; exact su2DerivR_eq_fderiv hf k h
   rw [heq]
   exact hcont.comp_continuous continuous_subtype_val fun q ↦ by
@@ -483,10 +487,10 @@ lemma continuous_su2DerivC {f : SU2 → ℂ} (hf : ContDiffOn ℝ 1 (su2ExtC f) 
     (k : Fin 3) : Continuous (su2DerivC k f) := by
   have hfd : ContinuousOn (fderiv ℝ (su2ExtC f)) {x : Vec4 | x ≠ 0} :=
     (hf.fderiv_of_isOpen isOpen_ne (m := 0) (by norm_num)).continuousOn
-  have hcont : ContinuousOn (fun x : Vec4 ↦ fderiv ℝ (su2ExtC f) x ((1 / 2 : ℝ) • su2TangentCLM k x))
+  have hcont : ContinuousOn (fun x : Vec4 ↦ fderiv ℝ (su2ExtC f) x (su2TangentCLM k x))
       {x : Vec4 | x ≠ 0} :=
-    hfd.clm_apply (continuousOn_const.smul (su2TangentCLM k).continuous.continuousOn)
-  have heq : su2DerivC k f = fun h : SU2 ↦ fderiv ℝ (su2ExtC f) h.1 ((1 / 2 : ℝ) • su2TangentCLM k h.1) := by
+    hfd.clm_apply (su2TangentCLM k).continuous.continuousOn
+  have heq : su2DerivC k f = fun h : SU2 ↦ fderiv ℝ (su2ExtC f) h.1 (su2TangentCLM k h.1) := by
     ext h; exact su2DerivC_eq_fderiv hf k h
   rw [heq]
   exact hcont.comp_continuous continuous_subtype_val fun q ↦ by
@@ -503,20 +507,21 @@ lemma integral_su2DerivR_eq_zero {F : SU2 → ℝ} (hF : ContDiffOn ℝ 1 (su2Ex
       intro h0; have := q.2; rw [h0, norm_zero] at this; norm_num at this
   have hdF_cont : Continuous (su2DerivR k F) := continuous_su2DerivR hF k
   obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hdF_cont.continuousOn
+  have hM_nonneg : 0 ≤ max M 0 := le_max_right M 0
   have hconst : (fun t : ℝ ↦ ∫ h, F (h * su2ExpMap k t) ∂su2Vol) =
       fun _ ↦ ∫ h, F h ∂su2Vol := by
     ext t; exact integral_mul_right_su2Vol (su2ExpMap k t) F
   have hd_const : HasDerivAt (fun t : ℝ ↦ ∫ h, F (h * su2ExpMap k t) ∂su2Vol) 0 0 := by
     rw [hconst]; exact hasDerivAt_const 0 _
   have hcont_shift : ∀ t : ℝ, Continuous (fun h : SU2 ↦ F (h * su2ExpMap k t)) := fun t ↦
-    hF_cont.comp (Continuous.subtype_mk ((rmulLinearIsometryEquiv (su2ExpMap k t)).continuous.comp continuous_subtype_val) _)
+    hF_cont.comp (continuous_id.mul continuous_const)
   have hd_int : HasDerivAt (fun t : ℝ ↦ ∫ h, F (h * su2ExpMap k t) ∂su2Vol)
       (∫ h, su2DerivR k F (h * su2ExpMap k 0) ∂su2Vol) 0 := by
     refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds 0 zero_lt_one)
       ?_ ?_ ?_ ?_ ?_ ?_).2
     · exact Filter.Eventually.of_forall fun t ↦ (hcont_shift t).aestronglyMeasurable
     · exact (hcont_shift 0).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    · exact (hdF_cont.comp (Continuous.subtype_mk ((rmulLinearIsometryEquiv (su2ExpMap k 0)).continuous.comp continuous_subtype_val) _)).aestronglyMeasurable
+    · exact (hdF_cont.comp (continuous_id.mul continuous_const)).aestronglyMeasurable
     · exact Filter.Eventually.of_forall fun h t _ ↦
         (hM (h * su2ExpMap k t) (Set.mem_univ _)).trans (le_max_left M 0)
     · exact integrable_const (max M 0)
@@ -539,14 +544,14 @@ lemma integral_su2DerivC_eq_zero {F : SU2 → ℂ} (hF : ContDiffOn ℝ 1 (su2Ex
   have hd_const : HasDerivAt (fun t : ℝ ↦ ∫ h, F (h * su2ExpMap k t) ∂su2Vol) 0 0 := by
     rw [hconst]; exact hasDerivAt_const 0 _
   have hcont_shift : ∀ t : ℝ, Continuous (fun h : SU2 ↦ F (h * su2ExpMap k t)) := fun t ↦
-    hF_cont.comp (Continuous.subtype_mk ((rmulLinearIsometryEquiv (su2ExpMap k t)).continuous.comp continuous_subtype_val) _)
+    hF_cont.comp (continuous_id.mul continuous_const)
   have hd_int : HasDerivAt (fun t : ℝ ↦ ∫ h, F (h * su2ExpMap k t) ∂su2Vol)
       (∫ h, su2DerivC k F (h * su2ExpMap k 0) ∂su2Vol) 0 := by
     refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds 0 zero_lt_one)
       ?_ ?_ ?_ ?_ ?_ ?_).2
     · exact Filter.Eventually.of_forall fun t ↦ (hcont_shift t).aestronglyMeasurable
     · exact (hcont_shift 0).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    · exact (hdF_cont.comp (Continuous.subtype_mk ((rmulLinearIsometryEquiv (su2ExpMap k 0)).continuous.comp continuous_subtype_val) _)).aestronglyMeasurable
+    · exact (hdF_cont.comp (continuous_id.mul continuous_const)).aestronglyMeasurable
     · exact Filter.Eventually.of_forall fun h t _ ↦
         (hM (h * su2ExpMap k t) (Set.mem_univ _)).trans (le_max_left M 0)
     · exact integrable_const (max M 0)
@@ -568,6 +573,7 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
     refine hnorm.congr fun x hx ↦ ?_
     simp [su2ExtR, su2ExtC, hx]
   refine ⟨hr_smooth, ?_⟩
+  -- For `α`, show `ContDiffAt ℝ 2 (su2ExtR α) x0` at every `x0 ≠ 0` via `Complex.log`.
   rw [contDiffOn_iff_contDiffAt isOpen_ne]
   intro x0 hx0
   set w0 : ℂ := su2ExtC f x0
@@ -590,6 +596,7 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
     have hcomp : ContDiffAt ℝ 2 (fun x : Vec4 ↦ Complex.log (su2ExtC f x / w0)) x0 :=
       hlog_at.comp x0 hdiv_at
     exact contDiffAt_const.add (Complex.imCLM.contDiff.contDiffAt.comp x0 hcomp)
+  -- Show `su2ExtR α = g` on `Metric.ball x0 δ` (connected) by continuity + `exp(i(α - g)) = 1`.
   have heq_ball : ∀ x ∈ Metric.ball x0 δ, su2ExtR α x = g x := by
     have hα_ball : ContinuousOn (su2ExtR α) (Metric.ball x0 δ) := by
       have hsub : Metric.ball x0 δ ⊆ {x : Vec4 | x ≠ 0} := fun x hx ↦ (hball hx).1
@@ -665,6 +672,10 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
     intro x hx
     have hmem0 : (0 : ℝ) ∈ (fun x : Vec4 ↦ (su2ExtR α x - g x) / (2 * Real.pi)) '' Metric.ball x0 δ :=
       ⟨x0, Metric.mem_ball_self hδ_pos, h0_val⟩
+    have hmemx : (su2ExtR α x - g x) / (2 * Real.pi) ∈
+        (fun x : Vec4 ↦ (su2ExtR α x - g x) / (2 * Real.pi)) '' Metric.ball x0 δ :=
+      ⟨x, hx, rfl⟩
+    -- An image in `ℤ ⊂ ℝ` that is preconnected must be a singleton.
     by_contra hne_val
     have hdiff_ne : (su2ExtR α x - g x) / (2 * Real.pi) ≠ 0 := by
       intro h0
@@ -673,9 +684,9 @@ lemma su2_smooth_polar {f : SU2 → ℂ} {α : SU2 → ℝ}
       exact hne_val (sub_eq_zero.mp this)
     rcases hdiff_int x hx with ⟨k, hk⟩
     have hk_ne : k ≠ 0 := by intro hk0; rw [hk0, Int.cast_zero] at hk; exact hdiff_ne hk
+    have hsplit := himg_pre (Set.Iio (1 / 2 : ℝ)) (Set.Ioi (1 / 2 : ℝ)) isOpen_Iio isOpen_Ioi
     by_cases hk_pos : 0 < k
     · have hk_ge1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk_pos
-      have hsplit := himg_pre (Set.Iio (1 / 2 : ℝ)) (Set.Ioi (1 / 2 : ℝ)) isOpen_Iio isOpen_Ioi
       have hcov : (fun x : Vec4 ↦ (su2ExtR α x - g x) / (2 * Real.pi)) '' Metric.ball x0 δ ⊆
           Set.Iio (1 / 2 : ℝ) ∪ Set.Ioi (1 / 2 : ℝ) := by
         intro y hy
@@ -726,11 +737,8 @@ lemma su2_const_of_gradNormSq_zero {α : SU2 → ℝ} (hα : su2IsSmoothR α)
       exact hcomp.unique ((hasDerivAt_const 0 (su2ExtR α x)).congr_of_eventuallyEq hev)
     have htan : ∀ k : Fin 3, fderiv ℝ (su2ExtR α) x (su2TangentCLM k x) = 0 := by
       intro k
-      have hhalf : fderiv ℝ (su2ExtR α) x ((1 / 2 : ℝ) • su2TangentCLM k x) = 0 := by
-        rw [← su2ExtR_su2DerivR_eq h1 k hx, su2ExtR_of_ne_zero _ hx]
-        exact hLk0 (normalizeVec4 x hx) k
-      rw [map_smul, smul_eq_mul] at hhalf
-      linarith
+      rw [← su2ExtR_su2DerivR_eq h1 k hx, su2ExtR_of_ne_zero _ hx]
+      exact hLk0 (normalizeVec4 x hx) k
     ext w
     have hx2 : x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 ≠ 0 := by
       rw [← norm_sq_vec4]; exact pow_ne_zero 2 (norm_ne_zero_iff.mpr hx)
@@ -738,7 +746,7 @@ lemma su2_const_of_gradNormSq_zero {α : SU2 → ℝ} (hα : su2IsSmoothR α)
     set c1 : ℝ := (w 0 * (-x 1) + w 1 * x 0 + w 2 * x 3 + w 3 * (-x 2)) / (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2)
     set c2 : ℝ := (w 0 * (-x 2) + w 1 * (-x 3) + w 2 * x 0 + w 3 * x 1) / (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2)
     set c3 : ℝ := (w 0 * (-x 3) + w 1 * x 2 + w 2 * (-x 1) + w 3 * x 0) / (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2)
-    have hw : w = c0 • x + c1 • su2TangentCLM 0 x + c2 • su2TangentCLM 1 x + c3 • su2TangentCLM 2 x := by
+    have hw : w = c0 • x + (2 * c1) • su2TangentCLM 0 x + (2 * c2) • su2TangentCLM 1 x + (2 * c3) • su2TangentCLM 2 x := by
       ext i
       fin_cases i <;>
         simp only [c0, c1, c2, c3, su2TangentCLM, su2BasisImag, qmulVec, mkVec4,
@@ -812,6 +820,7 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
   polar_laplacian hf hr hα hpolar p := by
     have hr1 : ContDiffOn ℝ 1 (su2ExtR r) {x : Vec4 | x ≠ 0} := hr.of_le (by norm_num)
     have hα1 : ContDiffOn ℝ 1 (su2ExtR α) {x : Vec4 | x ≠ 0} := hα.of_le (by norm_num)
+    have hf1 : ContDiffOn ℝ 1 (su2ExtC f) {x : Vec4 | x ≠ 0} := hf.of_le (by norm_num)
     have h1st : ∀ (k : Fin 3) (q : SU2),
         su2DerivC k f q = Complex.exp (Complex.I * (α q : ℂ)) *
           ((su2DerivR k r q : ℂ) + Complex.I * (r q : ℂ) * (su2DerivR k α q : ℂ)) := by
@@ -945,7 +954,12 @@ lemma su2DerivC_expectVal_fundRep (ψ : EuclideanSpace ℂ (Fin 2)) (B : Matrix 
   have hd_entry : ∀ r c : Fin 2,
       HasDerivAt (fun t : ℝ ↦ su2FundRep.toFun (su2ExpMap k t) r c) (su2Gen k r c) 0 := by
     intro r c
-    exact hasDerivAt_pi.mp (hasDerivAt_pi.mp hd r) c
+    have hproj : ContinuousLinearMap ℝ (Matrix (Fin 2) (Fin 2) ℂ) ℂ :=
+      LinearMap.toContinuousLinearMap
+        { toFun := fun M ↦ M r c
+          map_add' := fun _ _ ↦ rfl
+          map_smul' := fun _ _ ↦ rfl }
+    exact hproj.hasFDerivAt.comp_hasDerivAt 0 hd
   have hprod : ∀ r c : Fin 2,
       HasDerivAt (fun t : ℝ ↦ (su2FundRep.toFun (h * su2ExpMap k t) * B) r c)
         ((su2FundRep.toFun h * su2Gen k * B) r c) 0 := by
