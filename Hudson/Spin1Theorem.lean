@@ -445,12 +445,12 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
         have hB : Bmin ≠ 0 := by dsimp [Bmin]; norm_num
         have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
         have hs_ne : s ≠ 0 := hs_pos.ne'
-        field_simp [hM2, hB, hpi, hs_ne]; ring
+        field_simp [hM2, hB, hpi, hs_ne]
       rw [hfact, ge_iff_le]
       refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg s)
       rw [le_div_iff₀ (by dsimp [Bmin, M2]; positivity)]
       dsimp [Bmin, M2]
-      nlinarith [hpi_lt]
+      linarith [hpi_lt]
     linarith
   nlinarith [sq_nonneg s, hs_pos]
 

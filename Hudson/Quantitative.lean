@@ -308,8 +308,9 @@ theorem theorem_1_2_quantitative_wigner_negativity
   let Mf : ℝ := |f nMax|
   have hMf_ge : ∀ n : Sphere2, |f n| ≤ Mf := fun n ↦ hnMax (Set.mem_univ n)
   have hMf_sq_lb : 1 ≤ ((twoJ : ℝ) + 1) * Mf ^ 2 := by
-    have hle := sphereMuIntegral_mono (twoJ := twoJ) (hf_cont.pow 2) continuous_const
-      (fun n ↦ by show f n ^ 2 ≤ Mf ^ 2; rw [← sq_abs (f n)]; exact pow_le_pow_left₀ (abs_nonneg _) (hMf_ge n) 2)
+    have hc_sq : Continuous (fun n ↦ f n ^ 2) := hf_cont.pow 2
+    have hle := sphereMuIntegral_mono (twoJ := twoJ) hc_sq continuous_const
+      (fun n ↦ by rw [← sq_abs (f n)]; exact pow_le_pow_left₀ (abs_nonneg _) (hMf_ge n) 2)
     rw [hint_sq_one, sphereMuIntegral_const] at hle
     exact hle
   have hMf_pos : 0 < Mf := by
