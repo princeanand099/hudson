@@ -649,16 +649,19 @@ private lemma sp_step4_phi_bound
       ext i; fin_cases i <;> simp [spherePtS2, spherePtVec, spherePtC, mkVec3, hclamp]
     have := hno (spherePtS2 u φ)
     rwa [hpt] at this
-  let fφ : ℝ × ℝ → ℝ := fun p ↦ |(Function.uncurry (spGφ P) p / Function.uncurry (spG P) p).im|
-  have hαφ_cont : ContinuousOn fφ (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
+  have hg_cont : Continuous (fun p : ℝ × ℝ ↦ spG P p.1 p.2) :=
+    (continuous_eval_spherePtC P).congr fun ⟨_, _⟩ ↦ rfl
+  have hgφ_cont : Continuous (fun p : ℝ × ℝ ↦ spGφ P p.1 p.2) :=
+    (continuous_eval_spherePtC (polyLPhi P)).congr fun ⟨_, _⟩ ↦ rfl
+  have hαφ_cont : ContinuousOn (fun p : ℝ × ℝ ↦ |spAlphaPhi P p.1 p.2|)
+      (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
     (Complex.continuous_im.comp_continuousOn
-      ((continuous_eval_spherePtC (polyLPhi P)).continuousOn.div
-        (continuous_eval_spherePtC P).continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)).abs
+      (hgφ_cont.continuousOn.div hg_cont.continuousOn fun p hp ↦ hg_ne p.1 hp.1 p.2)).abs
   obtain ⟨pMaxφ, _, hpMaxφ⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMaxOn
     (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
     ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
     hαφ_cont
-  let Mφ : ℝ := fφ pMaxφ
+  let Mφ : ℝ := |spAlphaPhi P pMaxφ.1 pMaxφ.2|
   have hMφ_nn : 0 ≤ Mφ := abs_nonneg _
   have hle_Mφ : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
       |spAlphaPhi P u t| ≤ Mφ := fun u hu t ht ↦

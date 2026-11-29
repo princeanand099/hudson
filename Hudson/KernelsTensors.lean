@@ -159,15 +159,12 @@ lemma adOp_spinJp_spinJm (twoJ : ℕ) :
   by_cases hrc : r = c
   · subst hrc
     simp only [↓reduceIte, spinM]
-    split_ifs with h0 ht
-    · have : (twoJ : ℝ) = 0 := by exact_mod_cast (by omega : twoJ = 0)
-      have : (r.val : ℝ) = 0 := by exact_mod_cast h0
-      push_cast; simp [this, ‹(twoJ : ℝ) = 0›]
-    · have hr0 : (r.val : ℝ) = 0 := by exact_mod_cast h0
-      push_cast; rw [hr0]; ring
-    · have hrt : (r.val : ℝ) = (twoJ : ℝ) := by exact_mod_cast ht
-      push_cast; rw [hrt]; ring
-    · push_cast; ring
+    by_cases h0 : r.val = 0 <;> by_cases ht : r.val = twoJ
+    · have htwoJ : twoJ = 0 := by omega
+      simp [h0, htwoJ]
+    · simp only [h0, ht, ↓reduceIte, Nat.cast_zero]; push_cast; ring
+    · simp only [h0, ht, ↓reduceIte]; push_cast; ring
+    · simp only [h0, ht, ↓reduceIte]; push_cast; ring
   · simp [hrc]
 
 lemma ad_Jm_ad_Jp {twoJ : ℕ} (A : SpinOp twoJ) :
