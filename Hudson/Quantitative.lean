@@ -238,8 +238,9 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hrot_neg : spinRot twoJ a0.1 (-Real.pi) = Uᴴ := spinRot_neg_eq_conjTranspose twoJ a0.1 Real.pi
     rw [hrot_neg, Matrix.conjTranspose_conjTranspose] at hcov
     calc (U * rankOneProj ψ * Uᴴ * Δ n).trace
-        = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by
-          rw [Matrix.mul_assoc, Matrix.trace_mul_comm]; simp [Matrix.mul_assoc]
+        = (U * (rankOneProj ψ * (Uᴴ * Δ n))).trace := by simp [Matrix.mul_assoc]
+      _ = (rankOneProj ψ * (Uᴴ * Δ n) * U).trace := Matrix.trace_mul_comm _ _
+      _ = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by simp [Matrix.mul_assoc]
       _ = (rankOneProj ψ * Δ (O n)).trace := by rw [hcov]
   have htr0 : (rankOneProj ψ * rankOneProj φ).trace = 0 := by
     unfold Matrix.trace Matrix.diag
@@ -303,7 +304,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
   let Mf : ℝ := |f nMax|
   have hMf_ge : ∀ n : Sphere2, |f n| ≤ Mf := fun n ↦ hnMax (Set.mem_univ n)
   have hMf_sq_lb : 1 ≤ ((twoJ : ℝ) + 1) * Mf ^ 2 := by
-    have hle := sphereMuIntegral_mono (twoJ := twoJ) hc_sq continuous_const
+    have hle := sphereMuIntegral_mono (twoJ := twoJ) (hf_cont.pow 2) continuous_const
       (fun n ↦ by rw [← sq_abs (f n)]; exact pow_le_pow_left₀ (abs_nonneg _) (hMf_ge n) 2)
     rw [hint_sq_one, sphereMuIntegral_const] at hle
     exact hle
@@ -333,7 +334,9 @@ theorem theorem_1_2_quantitative_wigner_negativity
       have hsc := Real.cos_sq_add_sin_sq t
       have hsq : ‖Real.cos t • nMax.1 + Real.sin t • u.1‖ ^ 2 = 1 := by
         rw [norm_sq_vec3]; unfold dot3 at *
-        simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; nlinarith
+        simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+        linear_combination Real.cos t ^ 2 * hn1_sq + Real.sin t ^ 2 * hu_sq +
+          2 * Real.cos t * Real.sin t * hu_orth + hsc
       nlinarith [norm_nonneg (Real.cos t • nMax.1 + Real.sin t • u.1)]
     let γ : ℝ → Sphere2 := fun t ↦ ⟨Real.cos t • nMax.1 + Real.sin t • u.1, hγ_norm t⟩
     let q1 : ℝ → ℂ := fun t ↦ (f (γ t) : ℂ)
@@ -505,7 +508,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hne2 : (2 * (twoJ : ℝ) + 1) ^ 2 ≠ 0 := by positivity
     have hne3 : ((twoJ : ℝ) + 1) ≠ 0 := by positivity
     field_simp [hne1, hne2, hne3]
-    rw [hsq]; ring
+    rw [hsq]
   rw [ge_iff_le, ← hdiv, div_le_iff₀ (by positivity : (0 : ℝ) < (twoJ : ℝ) + 1)]
   linarith
 
@@ -592,7 +595,9 @@ theorem corollary_5_3_mixed_state_purity_threshold
         conv_lhs => rw [hdecomp]
         simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Matrix.mulVec_sum, Matrix.mulVec_smul]
       rw [hlin]
-      simp_rw [hherm.mulVec_eigenvectorBasis]
+      have heig : ∀ k : Fin (twoJ + 1), ρ *ᵥ (b k).ofLp = (ev k : ℂ) • (b k).ofLp := fun k ↦ by
+        simpa [b, ev] using hherm.mulVec_eigenvectorBasis k
+      simp_rw [heig]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
         Matrix.mulVec, dotProduct, Matrix.sum_apply, Matrix.smul_apply, rankOneProj, Matrix.of_apply,
         Finset.sum_mul]
@@ -688,7 +693,7 @@ theorem corollary_5_3_mixed_state_purity_threshold
         have hne3 : (2 : ℝ) ^ (4 * twoJ) ≠ 0 := by positivity
         have hne4 : ((twoJ : ℝ) + 1) ≠ 0 := by positivity
         field_simp [hne1, hne2, hne3, hne4]
-        rw [hsq]; ring
+        rw [hsq]
       rw [heps_eq, hpt_eq]
       have h1R : 1 + R ≠ 0 := by linarith
       field_simp [hR_pos.ne', h1R]; ring

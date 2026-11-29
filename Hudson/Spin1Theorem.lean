@@ -102,7 +102,7 @@ lemma spin1_T1_exact (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 0.46) :
     dsimp [um, up]
     have hne : 2 * spin1_a0 ≠ 0 := by positivity
     field_simp [hne]
-    rw [hd_sq, ← hdisc]; ring
+    ring_nf; rw [hd_sq, ← hdisc]; ring
   have hum_lt_up : um < up := by
     dsimp [um, up]; rw [div_lt_div_iff_of_pos_right (by positivity)]; linarith
   have hum_ge : -1 ≤ um := by
@@ -146,8 +146,9 @@ lemma spin1_T1_exact (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 0.46) :
       have hge0 : 0 ≤ spin1A s u := by rw [hfac u]; exact mul_nonneg (mul_nonneg ha0_pos.le (by linarith [hu.1, hum_lt_up])) (by linarith [hu.1])
       exact max_eq_right (by linarith)
   have hmid : ∫ u in um..up, max (-spin1A s u) 0 = (spin1_a0 / 6) * (up - um) ^ 3 := by
-    rw [intervalIntegral.integral_congr (g := fun u ↦ -spin1_a0 * (u - um) * (u - up)) fun u hu ↦ ?_]
-    · let F : ℝ → ℝ := fun u ↦ -spin1_a0 * ((u - um) ^ 3 / 3 - (up - um) * (u - um) ^ 2 / 2)
+    rw [intervalIntegral.integral_congr (g := fun u ↦ -spin1A s u) fun u hu ↦ ?_]
+    · rw [intervalIntegral.integral_congr (g := fun u ↦ -spin1_a0 * (u - um) * (u - up)) fun u _ ↦ by rw [hfac u]; ring]
+      let F : ℝ → ℝ := fun u ↦ -spin1_a0 * ((u - um) ^ 3 / 3 - (up - um) * (u - um) ^ 2 / 2)
       have hcont_g : Continuous (fun u : ℝ ↦ -spin1_a0 * (u - um) * (u - up)) :=
         (continuous_const.mul (continuous_id.sub continuous_const)).mul (continuous_id.sub continuous_const)
       have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -161,7 +162,7 @@ lemma spin1_T1_exact (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 0.46) :
       rw [hftc]; dsimp [F]; ring
     · rw [Set.uIcc_of_le hum_lt_up.le] at hu
       have hle0 : spin1A s u ≤ 0 := by rw [hfac u]; exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg ha0_pos.le (by linarith [hu.1])) (by linarith [hu.2])
-      rw [max_eq_left (by linarith), hfac u]; ring
+      exact max_eq_left (by linarith)
   rw [← hsp1, ← hsp2, hleft0, hright0, zero_add, add_zero, hmid]
   have hdiff : up - um = d / spin1_a0 := by dsimp [um, up]; ring
   rw [hdiff]
@@ -230,7 +231,11 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
       have hsq0 : Real.sqrt D0 ^ 2 = D0 := Real.sq_sqrt hD0_pos.le
       have hident : Ds * Real.sqrt Ds - D0 * Real.sqrt D0 - (3 / 2 : ℝ) * Real.sqrt D0 * (Ds - D0) =
           (Real.sqrt Ds - Real.sqrt D0) ^ 2 * (Real.sqrt Ds + Real.sqrt D0 / 2) := by
-        rw [← hsq1, ← hsq0]; ring
+        set a := Real.sqrt Ds
+        set b := Real.sqrt D0
+        have h1 : Ds = a ^ 2 := hsq1.symm
+        have h0 : D0 = b ^ 2 := hsq0.symm
+        rw [h1, h0]; ring
       have hnn : 0 ≤ (Real.sqrt Ds - Real.sqrt D0) ^ 2 * (Real.sqrt Ds + Real.sqrt D0 / 2) :=
         mul_nonneg (sq_nonneg _) (by positivity)
       linarith
@@ -345,7 +350,7 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
       linarith
     have hx_le_Bmin : |spin1A s u| ≤ Bmin * s := by
       have ht_le : |u - up| ≤ r := abs_le.mpr ⟨by linarith [hu.1], by linarith [hu.2]⟩
-      have : M2 * |u - up| ≤ Bmin * s := by dsimp [M2, Bmin, r]; nlinarith
+      have : M2 * |u - up| ≤ Bmin * s := by dsimp [M2, Bmin, r] at ht_le ⊢; nlinarith
       linarith
     have hB_pos : 0 < spin1B s u := lt_of_lt_of_le (by dsimp [Bmin]; positivity) hB_ge
     have hquad := (lemma_6_2_azimuthal_functional.2.2.2 |spin1A s u| (spin1B s u) hB_pos
@@ -367,7 +372,7 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
       refine div_le_div_of_nonneg_right ?_ (by positivity)
       have h0 : 0 ≤ Bmin * s - M2 * |u - up| := by
         have ht_le : |u - up| ≤ r := abs_le.mpr ⟨by linarith [hu.1], by linarith [hu.2]⟩
-        dsimp [Bmin, M2, r]; nlinarith
+        dsimp [Bmin, M2, r] at ht_le ⊢; nlinarith
       exact pow_le_pow_left₀ h0 (by linarith) 2
     exact (hmonoX.trans hmonoB).trans hquad
   -- Integrate `(Bmin * s - M2 * |u - up|)² / (π Bmin s)` over `[up - r, up + r]`.
@@ -397,7 +402,8 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
           (1 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) := by
         rw [intervalIntegral.integral_congr (g := fun u ↦ (Bmin * s + M2 * (u - up)) ^ 2) fun u hu ↦ ?_]
         · let F : ℝ → ℝ := fun u ↦ (Bmin * s + M2 * (u - up)) ^ 3 / (3 * M2)
-          have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F) (a := up - r) (b := up)
+          have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F)
+            (f' := fun u ↦ (Bmin * s + M2 * (u - up)) ^ 2) (a := up - r) (b := up)
             (fun u _ ↦ by
               have h1 := ((((hasDerivAt_id' u).sub_const up).const_mul M2).const_add (Bmin * s)).pow 3
               have h2 := h1.div_const (3 * M2)
@@ -412,7 +418,8 @@ lemma spin1_regime1_strict (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
           (1 / (3 * M2)) * ((Bmin * s) ^ 3 - (Bmin * s - M2 * r) ^ 3) := by
         rw [intervalIntegral.integral_congr (g := fun u ↦ (Bmin * s - M2 * (u - up)) ^ 2) fun u hu ↦ ?_]
         · let F : ℝ → ℝ := fun u ↦ -((Bmin * s - M2 * (u - up)) ^ 3) / (3 * M2)
-          have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F) (a := up) (b := up + r)
+          have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F)
+            (f' := fun u ↦ (Bmin * s - M2 * (u - up)) ^ 2) (a := up) (b := up + r)
             (fun u _ ↦ by
               have h1 := (((((hasDerivAt_id' u).sub_const up).const_mul M2).const_sub (Bmin * s)).pow 3).neg
               have h2 := h1.div_const (3 * M2)
@@ -802,9 +809,10 @@ theorem theorem_1_3_spin1_coherent_minimality
               simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Matrix.mul_apply,
                 Matrix.conjTranspose_apply, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
               rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun i _ ↦ ?_
+              conv_lhs => arg 2; ext i; rw [Finset.sum_comm]
               rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
+              refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+                Finset.sum_congr rfl fun k _ ↦ by ring
             rw [hstep, hu, Matrix.one_mulVec]
           have h3 : expectVal (1 : SpinOp 2) ψ = 1 := by
             have hsqψ : ‖ψ‖ ^ 2 = 1 := by rw [hψ, one_pow]
