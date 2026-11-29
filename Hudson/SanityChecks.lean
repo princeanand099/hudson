@@ -36,7 +36,10 @@ private lemma norm_dickeBasis_sanity (twoJ : ℕ) (k : Fin (twoJ + 1)) :
     ‖dickeBasis twoJ k‖ = 1 := by
   have hsq : ‖dickeBasis twoJ k‖ ^ 2 = 1 := by
     rw [EuclideanSpace.norm_sq_eq]
-    simp [dickeBasis, Finset.sum_ite_eq']
+    have hterm : ∀ i : Fin (twoJ + 1), ‖dickeBasis twoJ k i‖ ^ 2 = if i = k then 1 else 0 := by
+      intro i; by_cases hik : i = k <;> simp [dickeBasis, hik]
+    simp_rw [hterm]
+    simp
   nlinarith [norm_nonneg (dickeBasis twoJ k)]
 
 /-- Non-vacuity check: the spin-1/2 canonical kernel `Δ_{1/2}^{(+)}` is a valid
