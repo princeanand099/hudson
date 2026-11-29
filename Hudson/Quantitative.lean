@@ -152,10 +152,9 @@ lemma exists_greatCircle_connecting (n1 n2 : Sphere2) :
   have hn2_sq : dot3 n2.1 n2.1 = 1 := by
     have := norm_sq_vec3 n2.1; rw [n2.2, one_pow] at this; unfold dot3; linarith
   have hw_orth : dot3 n1.1 w = 0 := by
-    have hc_eq : c = n2.1 0 * n1.1 0 + n2.1 1 * n1.1 1 + n2.1 2 * n1.1 2 := rfl
     unfold w dot3 at *
     simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-    linear_combination -c * hn1_sq - hc_eq
+    nlinarith
   have hw_sq : ‖w‖ ^ 2 = 1 - c ^ 2 := by
     rw [norm_sq_vec3]; unfold w c dot3 at *
     simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
@@ -170,19 +169,19 @@ lemma exists_greatCircle_connecting (n1 n2 : Sphere2) :
     rcases sq_eq_one_iff.mp hc2 with hc1 | hcm1
     · refine ⟨u, 0, hu_orth, ?_⟩
       simp only [Real.cos_zero, one_smul, Real.sin_zero, zero_smul, add_zero]
-      have : n2.1 - n1.1 = 0 := by simpa [w, hc1] using hw_zero
-      exact sub_eq_zero.mp this
+      have : n2.1 - (1 : ℝ) • n1.1 = 0 := by rw [← hc1]; exact hw_zero
+      simpa [sub_eq_zero] using this
     · refine ⟨u, Real.pi, hu_orth, ?_⟩
-      simp only [Real.cos_pi, Real.sin_pi, zero_smul, add_zero, neg_one_smul]
-      have : n2.1 + n1.1 = 0 := by simpa [w, hcm1] using hw_zero
-      exact eq_neg_of_add_eq_zero_left this
+      simp only [Real.cos_pi, Real.sin_pi, zero_smul, add_zero]
+      have : n2.1 - (-1 : ℝ) • n1.1 = 0 := by rw [← hcm1]; exact hw_zero
+      simpa [sub_eq_zero] using this
   · have hw_pos : 0 < ‖w‖ := lt_of_le_of_ne (norm_nonneg w) (Ne.symm hw0)
     let u : Sphere2 := ⟨‖w‖⁻¹ • w, by
       rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hw_pos, inv_mul_cancel₀ hw_pos.ne']⟩
     have hu_orth : dot3 n1.1 u.1 = 0 := by
       unfold u dot3 at *
       simp only [PiLp.smul_apply, smul_eq_mul]
-      linear_combination ‖w‖⁻¹ * hw_orth
+      nlinarith
     have hc_le : c ≤ 1 := by nlinarith [sq_nonneg ‖w‖]
     have hc_ge : -1 ≤ c := by nlinarith [sq_nonneg ‖w‖]
     refine ⟨u, Real.arccos c, hu_orth, ?_⟩
@@ -191,12 +190,8 @@ lemma exists_greatCircle_connecting (n1 n2 : Sphere2) :
       rw [← hw_sq, Real.sqrt_sq hw_pos.le]
     rw [hsqrt]
     ext i
-    simp only [u, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-    have hne : ‖w‖ ≠ 0 := hw_pos.ne'
-    have hw_i : w i = n2.1 i - c * n1.1 i := by
-      simp [w, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-    rw [hw_i]
-    field_simp [hne]; ring
+    simp only [u, w, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
+    field_simp [hw_pos.ne']; ring
 
 /-! ### 2. Proof of Theorem 1.2 (Quantitative Wigner Negativity Bounds) -/
 
@@ -213,6 +208,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
   have hW_real : ∀ n : Sphere2, wignerFn Δ (rankOneProj ψ) n = (f n : ℂ) := fun n ↦ by
     rw [wignerFn_rankOneProj_eq_expectVal]
     exact expectVal_hermitian_eq_re (hΔ.hermitian n) ψ
+  -- Step 1: Proposition 3.3 produces `a0 ∈ S²` with `⟨ψ | spinPiRot a0 | ψ⟩ = 0`.
   obtain ⟨a0, ha0⟩ := proposition_3_3_universal_pi_rotation_orthogonality twoJ htwoJ ψ hψ
   let U : SpinOp twoJ := spinPiRot twoJ a0
   let φ : SpinHilbert twoJ := WithLp.toLp 2 (fun r ↦ ∑ c, U r c * ψ c)
@@ -227,6 +223,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
       unfold rodriguesVec; simp [Real.cos_neg, Real.sin_neg, Real.cos_two_pi, Real.sin_two_pi]
     rw [h2pi] at h1
     exact congr_fun (congr_arg WithLp.ofLp h1) i
+  -- `rankOneProj φ = U * rankOneProj ψ * Uᴴ` and `Tr(|ψ⟩⟨ψ| |φ⟩⟨φ|) = 0`.
   have hPφ_eq : rankOneProj φ = U * rankOneProj ψ * Uᴴ := by
     ext r c
     simp only [rankOneProj, Matrix.of_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, φ]
@@ -242,7 +239,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     rw [hrot_neg, Matrix.conjTranspose_conjTranspose] at hcov
     calc (U * rankOneProj ψ * Uᴴ * Δ n).trace
         = (rankOneProj ψ * (Uᴴ * Δ n * U)).trace := by
-          rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.trace_mul_comm]; simp [Matrix.mul_assoc]
+          rw [Matrix.mul_assoc, Matrix.trace_mul_comm]; simp [Matrix.mul_assoc]
       _ = (rankOneProj ψ * Δ (O n)).trace := by rw [hcov]
   have htr0 : (rankOneProj ψ * rankOneProj φ).trace = 0 := by
     unfold Matrix.trace Matrix.diag
@@ -268,6 +265,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hc_prod : Continuous (fun n ↦ f n * f (O n)) := hf_cont.mul (hf_cont.comp hO_cont)
     rw [hfn, sphereMuIntegralC_ofReal twoJ _ hc_prod] at htr
     exact Complex.ofReal_eq_zero.mp htr
+  -- Step 2: `Tr((|ψ⟩⟨ψ|)²) = 1` gives `M_f ≥ 1 / √(twoJ + 1)`.
   have htr_self : (rankOneProj ψ * rankOneProj ψ).trace = 1 := by
     have hnorm_sq : ∑ c : Fin (twoJ + 1), star (ψ c) * ψ c = 1 := by
       have hsq : ‖ψ‖ ^ 2 = 1 := by rw [hψ, one_pow]
@@ -286,15 +284,16 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hcomm : ∑ r : Fin (twoJ + 1), ψ r * star (ψ r) = ∑ r : Fin (twoJ + 1), star (ψ r) * ψ r :=
       Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
     rw [hcomm, hnorm_sq]
-  have hc_sq : Continuous (fun n ↦ f n ^ 2) := hf_cont.pow 2
   have hint_sq_one : sphereMuIntegral twoJ (fun n ↦ f n ^ 2) = 1 := by
     have htr := hΔ.tracial (rankOneProj ψ) (rankOneProj ψ)
     rw [htr_self] at htr
     have hfn : (fun n ↦ wignerFn Δ (rankOneProj ψ) n * wignerFn Δ (rankOneProj ψ) n) =
         fun n ↦ ((f n ^ 2 : ℝ) : ℂ) := by
       funext n; rw [hW_real n, ← sq, Complex.ofReal_pow]
+    have hc_sq : Continuous (fun n ↦ f n ^ 2) := hf_cont.pow 2
     rw [hfn, sphereMuIntegralC_ofReal twoJ _ hc_sq] at htr
     exact Complex.ofReal_eq_one.mp htr
+  -- Compactness of `S²` gives `n_max` maximizing `|f n|` and `n_P` maximizing `|f n * f (O n)|`.
   have hS2_compact : IsCompact (Set.univ : Set Sphere2) := by
     have h : IsCompact {v : Vec3 | ‖v‖ = 1} := by
       simpa [Metric.sphere, dist_zero_right] using isCompact_sphere (0 : Vec3) 1
@@ -319,6 +318,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hsq : 1 ^ 2 ≤ (Mf * Real.sqrt ((twoJ : ℝ) + 1)) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt (by positivity)]; nlinarith
     nlinarith [mul_nonneg hMf_pos.le hpos.le]
+  -- Step 3: Great-circle Mahler product inequality `M_P ≥ 2^{-4 * twoJ} * M_f²`.
   obtain ⟨nP, _, hnP⟩ := hS2_compact.exists_isMaxOn ⟨ezS2, Set.mem_univ _⟩
     (hf_cont.mul (hf_cont.comp hO_cont)).abs.continuousOn
   let MP : ℝ := |f nP * f (O nP)|
@@ -333,9 +333,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
       have hsc := Real.cos_sq_add_sin_sq t
       have hsq : ‖Real.cos t • nMax.1 + Real.sin t • u.1‖ ^ 2 = 1 := by
         rw [norm_sq_vec3]; unfold dot3 at *
-        simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-        linear_combination Real.cos t ^ 2 * hn1_sq + Real.sin t ^ 2 * hu_sq +
-          2 * Real.cos t * Real.sin t * hu_orth + hsc
+        simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; nlinarith
       nlinarith [norm_nonneg (Real.cos t • nMax.1 + Real.sin t • u.1)]
     let γ : ℝ → Sphere2 := fun t ↦ ⟨Real.cos t • nMax.1 + Real.sin t • u.1, hγ_norm t⟩
     let q1 : ℝ → ℂ := fun t ↦ (f (γ t) : ℂ)
@@ -377,6 +375,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
           exact mul_nonneg h2pos (hMf_pos.le.trans hsup1)
       _ ≤ sSup (Set.range fun t ↦ ‖q1 t * q2 t‖) := hmah
       _ ≤ MP := hsup12
+  -- Step 4: Spherical Nikolskii inequality `MP ≤ (2 * twoJ + 1)² * sphereNormIntegral |P|`.
   let P : Sphere2 → ℂ := fun n ↦ wignerFn Δ (rankOneProj ψ) n * wignerFn Δ (rankOneProj φ) n
   have hP_poly : IsSphericalPoly (2 * twoJ) P := by
     have h := isSphericalPoly_mul (hΔ.poly_deg (rankOneProj ψ)) (hΔ.poly_deg (rankOneProj φ))
@@ -385,6 +384,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
   have hP_norm : ∀ n : Sphere2, ‖P n‖ = |f n * f (O n)| := fun n ↦ by
     dsimp [P]; rw [hW_real n, hWφ_eq n, ← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs]
   simp_rw [hP_norm] at hnik
+  -- Step 5: `W_+ / W_-` decomposition: `∫ |f(n) f(O n)| dμ = 4 ∫ f_+(n) f_-(O n) dμ ≤ 4 Mf N(ψ)`.
   let fp : Sphere2 → ℝ := fun n ↦ max (f n) 0
   let fm : Sphere2 → ℝ := fun n ↦ max (-f n) 0
   have hfp_cont : Continuous fp := hf_cont.max continuous_const
@@ -410,7 +410,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hcm : Continuous (fun n ↦ fm n * fp (O n)) := hfm_cont.mul (hfp_cont.comp hO_cont)
     have hinv := sphereMuIntegral_rodriguesS2 twoJ a0 (-Real.pi) hcm
     rw [← hinv]
-    congr 1; funext n; dsimp [O]; rw [hO_inv n]; ring
+    congr 1; funext n; change fm (O n) * fp (O (O n)) = fp n * fm (O n); rw [hO_inv n]; ring
   have hl1_eq : sphereMuIntegral twoJ (fun n ↦ |f n * f (O n)|) =
       4 * sphereMuIntegral twoJ (fun n ↦ fp n * fm (O n)) := by
     have hc_prod : Continuous (fun n ↦ f n * f (O n)) := hf_cont.mul (hf_cont.comp hO_cont)
@@ -435,6 +435,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     rw [sphereMuIntegral_const_mul, sphereMuIntegral_rodriguesS2 twoJ a0 (-Real.pi) hfm_cont] at hle
     change 4 * sphereMuIntegral twoJ (fun n ↦ fp n * fm (O n)) ≤ 4 * Mf * sphereMuIntegral twoJ fm
     linarith
+  -- Combine Steps 2, 3, 4, 5 to get Part 1: `wignerNegativity Δ ψ ≥ negativityLB twoJ`.
   have hpart1 : wignerNegativity Δ ψ ≥ negativityLB twoJ := by
     have hmu_eq : sphereMuIntegral twoJ (fun n ↦ |f n * f (O n)|) =
         ((twoJ : ℝ) + 1) * sphereNormIntegral (fun n ↦ |f n * f (O n)|) := rfl
@@ -454,6 +455,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
           (2 * (twoJ : ℝ) + 1) ^ 2 * (4 * Mf * wignerNegativity Δ ψ) :=
         mul_le_mul_of_nonneg_left hl1_le hdeg_pos.le
       linarith
+    -- Cancel `Mf > 0` and substitute `Mf ≥ 1 / √(twoJ + 1)`.
     have hcancel : ((twoJ : ℝ) + 1) * ((2 : ℝ) ^ (-(4 * (twoJ : ℤ))) * Mf) ≤
         4 * (2 * (twoJ : ℝ) + 1) ^ 2 * wignerNegativity Δ ψ := by
       have : Mf * (((twoJ : ℝ) + 1) * ((2 : ℝ) ^ (-(4 * (twoJ : ℤ))) * Mf)) ≤
@@ -477,6 +479,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     unfold negativityLB
     rw [ge_iff_le, div_mul_eq_mul_div, div_le_iff₀ (by positivity : (0 : ℝ) < 4 * (2 * (twoJ : ℝ) + 1) ^ 2)]
     linarith
+  -- Step 6: Part 2 follows from `wignerNegativity Δ ψ ≤ (twoJ + 1) * max (-f n)`.
   refine ⟨hpart1, ?_⟩
   obtain ⟨nMin, _, hnMin⟩ := hS2_compact.exists_isMaxOn ⟨ezS2, Set.mem_univ _⟩
     hfm_cont.continuousOn
@@ -502,7 +505,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hne2 : (2 * (twoJ : ℝ) + 1) ^ 2 ≠ 0 := by positivity
     have hne3 : ((twoJ : ℝ) + 1) ≠ 0 := by positivity
     field_simp [hne1, hne2, hne3]
-    linear_combination 2 * hsq
+    rw [hsq]; ring
   rw [ge_iff_le, ← hdiv, div_le_iff₀ (by positivity : (0 : ℝ) < (twoJ : ℝ) + 1)]
   linarith
 
@@ -575,7 +578,10 @@ theorem corollary_5_3_mixed_state_purity_threshold
   let ev : Fin (twoJ + 1) → ℝ := hherm.eigenvalues
   have hev_nonneg : ∀ k, 0 ≤ ev k := fun k ↦ hρ.1.eigenvalues_nonneg k
   have hb_norm : ∀ k, ‖b k‖ = 1 := fun k ↦ b.orthonormal.1 k
+  -- Spectral expansion of `ρ`: `ρ = ∑ k, (ev k : ℂ) • rankOneProj (b k)`.
   have hρ_spec : ρ = ∑ k : Fin (twoJ + 1), (ev k : ℂ) • rankOneProj (b k) := by
+    have hU := hherm.spectral_theorem
+    -- Verify entrywise using `b.repr` / `eigenvectorUnitary`.
     ext r c
     have hmul : (ρ *ᵥ (dickeBasis twoJ c).ofLp) r =
         ((∑ k : Fin (twoJ + 1), (ev k : ℂ) • rankOneProj (b k)) *ᵥ (dickeBasis twoJ c).ofLp) r := by
@@ -594,25 +600,25 @@ theorem corollary_5_3_mixed_state_purity_threshold
       have hbc : ∀ k : Fin (twoJ + 1), inner ℂ (b k) (dickeBasis twoJ c) = star (b k c) := fun k ↦ by
         rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
         rw [Finset.sum_eq_single c]
-        · simp [dickeBasis]
-        · intro i _ hi; simp [dickeBasis, hi]
+        · simp [dickeBasis, Pi.star_apply]
+        · intro i _ hi; simp [dickeBasis, hi, hi.symm]
         · intro h; exact absurd (Finset.mem_univ c) h
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [hbc k]
       rw [Finset.sum_eq_single c]
       · simp [dickeBasis]; ring
-      · intro i _ hi; simp [dickeBasis, hi]
+      · intro i _ hi; simp [dickeBasis, hi, hi.symm]
       · intro h; exact absurd (Finset.mem_univ c) h
     have hlhs : (ρ *ᵥ (dickeBasis twoJ c).ofLp) r = ρ r c := by
       rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single c]
       · simp [dickeBasis]
-      · intro i _ hi; simp [dickeBasis, hi]
+      · intro i _ hi; simp [dickeBasis, hi, hi.symm]
       · intro h; exact absurd (Finset.mem_univ c) h
     have hrhs : ((∑ k : Fin (twoJ + 1), (ev k : ℂ) • rankOneProj (b k)) *ᵥ (dickeBasis twoJ c).ofLp) r =
         (∑ k : Fin (twoJ + 1), (ev k : ℂ) • rankOneProj (b k)) r c := by
       rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single c]
       · simp [dickeBasis]
-      · intro i _ hi; simp [dickeBasis, hi]
+      · intro i _ hi; simp [dickeBasis, hi, hi.symm]
       · intro h; exact absurd (Finset.mem_univ c) h
     rw [← hlhs, ← hrhs]; exact hmul
   have hsum_ev : ∑ k : Fin (twoJ + 1), ev k = 1 := by
@@ -633,6 +639,7 @@ theorem corollary_5_3_mixed_state_purity_threshold
     simp_rw [hterm] at htr
     have hre := congr_arg Complex.re htr
     simpa [Complex.re_sum] using hre
+  -- Express `wignerMixedReal Δ ρ n = ∑ k, ev k * wignerPureReal Δ (b k) n`.
   have hwig_spec : ∀ n : Sphere2,
       wignerMixedReal Δ ρ n = ∑ k : Fin (twoJ + 1), ev k * wignerPureReal Δ (b k) n := fun n ↦ by
     unfold wignerMixedReal wignerFn
@@ -643,7 +650,9 @@ theorem corollary_5_3_mixed_state_purity_threshold
     rw [h1, wignerFn_rankOneProj_eq_expectVal, expectVal_hermitian_eq_re (hΔ.hermitian n) (b k),
       ← Complex.ofReal_mul, Complex.ofReal_re]
     rfl
+  -- Pick `k0` achieving `λ_max = max_k ev k`.
   obtain ⟨k0, _, hk0⟩ := Finset.exists_max_image Finset.univ ev Finset.univ_nonempty
+  -- Helper: if `ev k0 > 1 - epsJ twoJ`, then `∃ n, wignerMixedReal Δ ρ n < 0`.
   have hfrom_lmax : ev k0 > 1 - epsJ twoJ → ∃ n : Sphere2, wignerMixedReal Δ ρ n < 0 := by
     intro hlmax
     obtain ⟨_, n0, hn0⟩ := theorem_1_2_quantitative_wigner_negativity twoJ htwoJ Δ hΔ (b k0) (hb_norm k0)
@@ -663,6 +672,7 @@ theorem corollary_5_3_mixed_state_purity_threshold
         _ = (1 - ev k0) * Real.sqrt ((twoJ : ℝ) + 1) := by rw [hsum_rest]
     have hfirst : ev k0 * wignerPureReal Δ (b k0) n0 ≤ ev k0 * (-pointwiseNegLB twoJ) :=
       mul_le_mul_of_nonneg_left (by linarith) (hev_nonneg k0)
+    -- Show `(1 - epsJ twoJ) * (-pointwiseNegLB twoJ) + epsJ twoJ * √(twoJ + 1) = 0`.
     have hbal : (1 - epsJ twoJ) * (-pointwiseNegLB twoJ) + epsJ twoJ * Real.sqrt ((twoJ : ℝ) + 1) = 0 := by
       set R : ℝ := 4 * ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (4 * twoJ)
       have hR_pos : 0 < R := by dsimp [R]; positivity
@@ -678,7 +688,7 @@ theorem corollary_5_3_mixed_state_purity_threshold
         have hne3 : (2 : ℝ) ^ (4 * twoJ) ≠ 0 := by positivity
         have hne4 : ((twoJ : ℝ) + 1) ≠ 0 := by positivity
         field_simp [hne1, hne2, hne3, hne4]
-        linear_combination 4 * (2 * (twoJ : ℝ) + 1) ^ 2 * hsq
+        rw [hsq]; ring
       rw [heps_eq, hpt_eq]
       have h1R : 1 + R ≠ 0 := by linarith
       field_simp [hR_pos.ne', h1R]; ring
@@ -690,7 +700,8 @@ theorem corollary_5_3_mixed_state_purity_threshold
       nlinarith
     linarith
   constructor
-  · rintro ⟨ψ, hψ, hgt⟩
+  · -- Part (a): `∃ ψ, ‖ψ‖ = 1 ∧ (expectVal ρ ψ).re > 1 - epsJ twoJ`.
+    rintro ⟨ψ, hψ, hgt⟩
     apply hfrom_lmax
     have hexp_le : (expectVal ρ ψ).re ≤ ev k0 := by
       have hdecomp : expectVal ρ ψ = ∑ k : Fin (twoJ + 1), (ev k : ℂ) * ((‖inner ℂ (b k) ψ‖ ^ 2 : ℝ) : ℂ) := by
@@ -699,9 +710,7 @@ theorem corollary_5_3_mixed_state_purity_threshold
         simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
         trans ∑ r : Fin (twoJ + 1), ∑ k : Fin (twoJ + 1), ∑ c : Fin (twoJ + 1),
             star (ψ r) * ((ev k : ℂ) * rankOneProj (b k) r c) * ψ c
-        · refine Finset.sum_congr rfl fun r _ ↦ ?_
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
+        · refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_comm
         · rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           have hinner : inner ℂ (b k) ψ = ∑ r : Fin (twoJ + 1), star (b k r) * ψ r := by
@@ -729,7 +738,8 @@ theorem corollary_5_3_mixed_state_purity_threshold
         _ = ev k0 * ∑ k, ‖inner ℂ (b k) ψ‖ ^ 2 := by rw [← Finset.mul_sum]
         _ = ev k0 := by rw [hparseval, mul_one]
     linarith
-  · intro hpur
+  · -- Part (b): `Tr(ρ²).re > 1 - 2 ε_j (1 - ε_j)`.
+    intro hpur
     apply hfrom_lmax
     have htr2 : ((ρ * ρ).trace).re = ∑ k : Fin (twoJ + 1), ev k ^ 2 := by
       have hρ2 : ρ * ρ = ∑ k : Fin (twoJ + 1), ((ev k ^ 2 : ℝ) : ℂ) • rankOneProj (b k) := by
@@ -779,6 +789,7 @@ theorem corollary_5_3_mixed_state_purity_threshold
           simp only [rankOneProj, Matrix.of_apply, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
         rw [hre, hsq, Complex.ofReal_one]
       rw [htr1, mul_one, Complex.ofReal_re]
+    -- Contrapositive: if `ev k0 ≤ 1 - epsJ twoJ`, then `∑ ev k ^ 2 ≤ 1 - 2 ε (1 - ε)`.
     by_contra hle
     push Not at hle
     have hε_pos : 0 < epsJ twoJ := by unfold epsJ; positivity
