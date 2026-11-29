@@ -3,24 +3,19 @@ Copyright (c) 2026 Prince Anand. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
-import ChallengeDefs
-import Hudson.Basic
-import Hudson.SphereHarmonicLaplacian
 import Hudson.ZeroLocusSphereSteps
 
 /-!
-# Sphere Specialization of Lemma 3.1
+# Zero-Locus Theorem on `S²` (Lemma 3.1 on `S²`)
 
-Proves `lemma_3_1_zero_locus_sphere`: every non-zero homogeneous harmonic polynomial
-`P ∈ ℂ[x, y, z]` of degree `j ≥ 1` vanishes at some point `n₀ ∈ S²`.
+Completes the polar-energy integration-by-parts argument and proves
+`lemma_3_1_zero_locus_sphere`.
 -/
-
-open scoped BigOperators
-open MvPolynomial
 
 namespace Hudson
 
-set_option maxHeartbeats 800000 in
+open MvPolynomial
+
 private lemma sp_step5a_derivs
     (j : ℕ) (hj : 1 ≤ j) (P : MvPolynomial (Fin 3) ℂ)
     (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0)
@@ -101,7 +96,7 @@ private lemma sp_step5a_derivs
         (-(MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) *
           starRingEnd ℂ (g u φ)).im / (1 - u ^ 2)) u := by
       have h1 := Complex.imCLM.hasFDerivAt.comp_hasDerivAt u hd_prod
-      convert h1 using 1
+      refine h1.congr_deriv ?_
       have him_self : (MvPolynomial.eval (spherePtC u φ) (polyMu j P) * starRingEnd ℂ (gu u φ)).im = 0 := by
         dsimp [gu, spGu]
         rw [map_div₀, Complex.conj_ofReal, mul_div_assoc', Complex.div_ofReal_im,
@@ -110,8 +105,8 @@ private lemma sp_step5a_derivs
         dsimp only [g, spG]
         rw [neg_mul, mul_assoc, Complex.mul_conj, ← Complex.ofReal_natCast, ← Complex.ofReal_mul,
           Complex.neg_im, Complex.ofReal_im, neg_zero]
-      simp only [Complex.imCLM_apply, Complex.add_im, sub_mul, Complex.sub_im, him_self, him_diag,
-        add_zero, zero_sub, div_mul_eq_mul_div, Complex.div_ofReal_im]
+      rw [Complex.imCLM_apply, Complex.add_im, him_self, add_zero, sub_mul, Complex.sub_im,
+        him_diag, zero_sub, div_mul_eq_mul_div, Complex.div_ofReal_im, neg_div]
     have hmul := (hα_deriv_u u hu φ).mul hd_Eu
     convert hmul using 1
     rw [hEu_eq u hu φ]; ring
@@ -122,13 +117,14 @@ private lemma sp_step5a_derivs
             starRingEnd ℂ (g u φ)).im / (1 - u ^ 2))) φ := by
     intro u hu φ
     have hd_αφ : HasDerivAt (fun t ↦ α u t) (αφ u φ) φ := by
-      have hc : Continuous (fun t ↦ αφ u t) :=
-        continuousOn_univ.mp
-          (hαφ_cont.comp (continuous_const.prodMk continuous_id).continuousOn
-            (fun t _ ↦ ⟨⟨hu.1.le, hu.2.le⟩, trivial⟩))
+      have hc : Continuous (fun t ↦ spAlphaPhi P u t) :=
+        Complex.continuous_im.comp
+          (((continuous_eval_spherePtC (polyLPhi P)).comp (continuous_const.prodMk continuous_id)).div
+            ((continuous_eval_spherePtC P).comp (continuous_const.prodMk continuous_id))
+            (fun t ↦ hg_ne u ⟨hu.1.le, hu.2.le⟩ t))
       have hd := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 φ)
         (hc.stronglyMeasurableAtFilter MeasureTheory.volume (nhds φ)) hc.continuousAt
-      simpa only [α, spAlpha] using hd.const_add (∫ s in (0 : ℝ)..u, αu s 0)
+      simpa only [α, spAlpha] using hd.const_add (∫ s in (0 : ℝ)..u, spAlphaU j P s 0)
     have hd_gφ := hasDerivAt_eval_spherePtC_phi (polyLPhi P) u φ
     have hd_conj : HasDerivAt (fun t ↦ starRingEnd ℂ (g u t)) (starRingEnd ℂ (gφ u φ)) φ :=
       Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt φ (hasDerivAt_eval_spherePtC_phi P u φ)
@@ -189,11 +185,9 @@ private lemma sp_step5b_ibp
   let Eu := spEu j P
   let Eφ := spEφ P
   obtain ⟨C, hC_nonneg, hC_bound⟩ := norm_eval_polyMu_le hhom
-  obtain ⟨pMaxφ, _, hpMaxφ⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMaxOn
-    (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
-    ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
-    (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩).abs
-  let Mφ : ℝ := |αφ pMaxφ.1 pMaxφ.2|
+  obtain ⟨Mφ, hMφ_nn, hle_Mφ⟩ := exists_abs_bound_on_rect (Function.uncurry αφ)
+    (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩)
+  -- Energy density `Q(u, φ) = (1-u²) ‖g‖² αu² + ‖g‖² αφ² / (1-u²) ≥ 0` vanishes on `(-1, 1) × [0, 2π]`.
   let Q : ℝ → ℝ → ℝ := fun u φ ↦
     (1 - u ^ 2) * ‖g u φ‖ ^ 2 * αu u φ ^ 2 + ‖g u φ‖ ^ 2 * αφ u φ ^ 2 / (1 - u ^ 2)
   have hQ_nonneg : ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ : ℝ, 0 ≤ Q u φ := fun u hu φ ↦ by
@@ -219,15 +213,15 @@ private lemma sp_step5b_ibp
         (continuous_const.sub (continuous_fst.pow 2)).continuousOn
         fun p hp ↦ by nlinarith [hp.1.1, hp.1.2]
     exact h1.add h2
-  obtain ⟨pMaxg, _, hpMaxg⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMaxOn
-    (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
-    ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩ hg_cont.norm.continuousOn
-  let Mg : ℝ := ‖g pMaxg.1 pMaxg.2‖
+  -- For any `ε ∈ (0, 1/2)`, `∫_{-1+ε}^{1-ε} ∫_0^{2π} Q(u, φ) dφ du ≤ B * √(2ε)`.
+  obtain ⟨Mg, hMg_nn, hle_Mg⟩ := exists_abs_bound_on_rect (fun p ↦ ‖g p.1 p.2‖)
+    hg_cont.norm.continuousOn
   have hQ_int_bound : ∀ ε : ℝ, 0 < ε → ε < 1 / 2 →
       ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), Q u φ ≤
         4 * Real.pi * Mα * C * Mg * Real.sqrt (2 * ε) := by
     intro ε hε_pos hε_lt
     have hle : -1 + ε ≤ 1 - ε := by linarith
+    -- Split `Q = A_u + A_φ` where `A_u = ∂_u(α Eu)` and `A_φ = ∂_φ(α Eφ / (1 - u²))`.
     let Au : ℝ → ℝ → ℝ := fun u φ ↦
       (1 - u ^ 2) * ‖g u φ‖ ^ 2 * αu u φ ^ 2 +
         α u φ * (-(MvPolynomial.eval (spherePtC u φ) (polyLPhi (polyLPhi P)) *
@@ -239,6 +233,7 @@ private lemma sp_step5b_ibp
     have hQ_eq : ∀ u φ, Q u φ = Au u φ + Aφ u φ := fun u φ ↦ by dsimp [Q, Au, Aφ]; ring
     have hα_2d : ContinuousOn (Function.uncurry α)
         (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
+      -- `α u φ = (∫_0^u αu s 0 ds) + (∫_0^φ αφ u t dt)`, jointly continuous on compact box.
       have h1 : ContinuousOn (fun p : ℝ × ℝ ↦ ∫ s in (0 : ℝ)..p.1, αu s 0)
           (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
         have hαu0 : ContinuousOn (fun s ↦ αu s 0) (Set.Ioo (-1 : ℝ) 1) :=
@@ -259,8 +254,7 @@ private lemma sp_step5b_ibp
           (isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous
             (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩)
         rw [Metric.uniformContinuousOn_iff] at huc
-        have hden : 0 < 2 * Real.pi + Mφ + 1 := by
-          have : 0 ≤ Mφ := abs_nonneg _; positivity
+        have hden : 0 < 2 * Real.pi + Mφ + 1 := by positivity
         obtain ⟨δ1, hδ1_pos, hδ1⟩ := huc (η / (2 * (2 * Real.pi + Mφ + 1))) (by positivity)
         let δ := min δ1 (η / (2 * (2 * Real.pi + Mφ + 1)))
         refine ⟨δ, lt_min hδ1_pos (by positivity), fun p hp hdist ↦ ?_⟩
@@ -309,13 +303,12 @@ private lemma sp_step5b_ibp
                   exact ⟨hp0.2.1.trans ht.1.le, ht.2.trans hp.2.2⟩
                 · rw [Set.uIoc_of_ge hge'] at ht
                   exact ⟨hp.2.1.trans ht.1.le, ht.2.trans hp0.2.2⟩
-              simpa [Real.norm_eq_abs] using hpMaxφ (a := (p.1, t)) ⟨hp1_in, ht_mem⟩
+              simpa [Real.norm_eq_abs] using hle_Mφ p.1 hp1_in t ht_mem
           rw [Real.norm_eq_abs] at hle2
           have hd2 : |p.2 - p0.2| ≤ η / (2 * (2 * Real.pi + Mφ + 1)) := by
             have := (le_max_right (dist p.1 p0.1) (dist p.2 p0.2)).trans_lt hdist
             rw [Real.dist_eq] at this
             exact (lt_of_lt_of_le this (min_le_right _ _)).le
-          have hMφ_nn : 0 ≤ Mφ := abs_nonneg _
           nlinarith
         have hsum_lt : (η / (2 * (2 * Real.pi + Mφ + 1))) * (2 * Real.pi) +
             Mφ * (η / (2 * (2 * Real.pi + Mφ + 1))) < η := by
@@ -323,7 +316,6 @@ private lemma sp_step5b_ibp
               Mφ * (η / (2 * (2 * Real.pi + Mφ + 1))) =
               η * (2 * Real.pi + Mφ) / (2 * (2 * Real.pi + Mφ + 1)) := by ring
           rw [hcomb, div_lt_iff₀ (by positivity)]
-          have : 0 ≤ Mφ := abs_nonneg _
           nlinarith [Real.pi_pos]
         exact (abs_add_le _ _).trans_lt (lt_of_le_of_lt (add_le_add hterm1 hterm2) hsum_lt)
       exact h1.add h2
@@ -343,8 +335,8 @@ private lemma sp_step5b_ibp
       have h2 := hα_2d.mul
         (((Complex.continuous_im.comp ((continuous_eval_spherePtC (polyLPhi (polyLPhi P))).mul
           (Complex.conjCLE.continuous.comp hg_cont))).neg).continuousOn.div
-          (continuous_const.sub (continuous_fst.pow 2)).continuousOn
-          fun p hp ↦ by nlinarith [hp.1.1, hp.1.2, hε_pos])
+          ((continuous_const (y := (1 : ℝ))).sub (continuous_fst.pow 2)).continuousOn
+          fun p hp ↦ by dsimp only; nlinarith [hp.1.1, hp.1.2, hε_pos])
       exact h1.add h2
     have hAφ_cont : ContinuousOn (Function.uncurry Aφ)
         (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) := by
@@ -354,13 +346,17 @@ private lemma sp_step5b_ibp
       have h1 : ContinuousOn (fun p : ℝ × ℝ ↦ ‖g p.1 p.2‖ ^ 2 * αφ p.1 p.2 ^ 2 / (1 - p.1 ^ 2))
           (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
         ((hg_cont.norm.pow 2).continuousOn.mul (hαφ_box.pow 2)).div
-          (continuous_const.sub (continuous_fst.pow 2)).continuousOn
-          fun p hp ↦ by nlinarith [hp.1.1, hp.1.2, hε_pos]
-      have h2 := hα_2d.mul
-        ((Complex.continuous_im.comp ((continuous_eval_spherePtC (polyLPhi (polyLPhi P))).mul
-          (Complex.conjCLE.continuous.comp hg_cont))).continuousOn.div
-          (continuous_const.sub (continuous_fst.pow 2)).continuousOn
-          fun p hp ↦ by nlinarith [hp.1.1, hp.1.2, hε_pos])
+          ((continuous_const (y := (1 : ℝ))).sub (continuous_fst.pow 2)).continuousOn
+          fun p hp ↦ by dsimp only; nlinarith [hp.1.1, hp.1.2, hε_pos]
+      have h2 : ContinuousOn (fun p : ℝ × ℝ ↦ α p.1 p.2 *
+          ((MvPolynomial.eval (spherePtC p.1 p.2) (polyLPhi (polyLPhi P)) *
+            starRingEnd ℂ (g p.1 p.2)).im / (1 - p.1 ^ 2)))
+          (Set.Icc (-1 + ε) (1 - ε) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
+        hα_2d.mul
+          ((Complex.continuous_im.comp ((continuous_eval_spherePtC (polyLPhi (polyLPhi P))).mul
+            (Complex.conjCLE.continuous.comp hg_cont))).continuousOn.div
+            ((continuous_const (y := (1 : ℝ))).sub (continuous_fst.pow 2)).continuousOn
+            fun p hp ↦ by dsimp only; nlinarith [hp.1.1, hp.1.2, hε_pos])
       exact h1.add h2
     have hAφ_zero : ∀ u ∈ Set.uIcc (-1 + ε) (1 - ε),
         ∫ φ in (0 : ℝ)..(2 * Real.pi), Aφ u φ = 0 := by
@@ -373,9 +369,9 @@ private lemma sp_step5b_ibp
       have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
         (f := fun φ ↦ α u φ * Eφ u φ / (1 - u ^ 2))
         (fun φ _ ↦ hphi_deriv u hu_in φ) hint
-      rw [hftc, hα_per u hu_in]
+      rw [hftc]; dsimp only [α]; rw [hα_per u hu_in]
       have hEφ_per : Eφ u (2 * Real.pi) = Eφ u 0 := by
-        dsimp [Eφ, spEφ, gφ, spGφ, g, spG]
+        dsimp [Eφ, gφ, spGφ, g, spG, spG]
         rw [show (2 * Real.pi : ℝ) = 0 + 2 * Real.pi by ring, spherePtC_add_two_pi]
       rw [hEφ_per, sub_self]
     have hinner_eq : ∀ u ∈ Set.uIcc (-1 + ε) (1 - ε),
@@ -391,6 +387,7 @@ private lemma sp_step5b_ibp
       simp_rw [hQ_eq u]
       rw [intervalIntegral.integral_add hi1 hi2, hAφ_zero u (by rwa [Set.uIcc_of_le hle]), add_zero]
     rw [intervalIntegral.integral_congr hinner_eq]
+    -- Fubini swap on `Au`.
     have hint_Au : MeasureTheory.IntegrableOn (Function.uncurry Au)
         (Set.Ioc (-1 + ε) (1 - ε) ×ˢ Set.Ioc (0 : ℝ) (2 * Real.pi))
         (MeasureTheory.volume.prod MeasureTheory.volume) :=
@@ -433,12 +430,11 @@ private lemma sp_step5b_ibp
           Complex.abs_im_le_norm _
         rw [norm_mul, Complex.norm_conj] at h1
         have h2 := hC_bound u ⟨hu.1.le, hu.2.le⟩ φ
-        have h3 : ‖g u φ‖ ≤ Mg := hpMaxg ⟨⟨hu.1.le, hu.2.le⟩, hφ_mem⟩
+        have h3 : ‖g u φ‖ ≤ Mg := by simpa [abs_of_nonneg (norm_nonneg _)] using hle_Mg u ⟨hu.1.le, hu.2.le⟩ φ hφ_mem
         have h4 : ‖MvPolynomial.eval (spherePtC u φ) (polyMu j P)‖ * ‖g u φ‖ ≤
             (C * Real.sqrt (1 - u ^ 2)) * Mg :=
           mul_le_mul h2 h3 (norm_nonneg _) (mul_nonneg hC_nonneg (Real.sqrt_nonneg _))
         linarith
-      have hMg_nn : 0 ≤ Mg := norm_nonneg _
       have hb1 : |α (1 - ε) φ * Eu (1 - ε) φ| ≤ Mα * C * Mg * Real.sqrt (2 * ε) := by
         rw [abs_mul]
         have ha1 := hα_bound (1 - ε) ⟨by linarith, by linarith⟩ φ hφ_mem
@@ -467,10 +463,12 @@ private lemma sp_step5b_ibp
     rw [Real.norm_eq_abs, sub_zero, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hnorm_le
     linarith [le_abs_self (∫ φ in (0 : ℝ)..(2 * Real.pi),
       (α (1 - ε) φ * Eu (1 - ε) φ - α (-1 + ε) φ * Eu (-1 + ε) φ))]
+  -- Deduce `Q u φ = 0` everywhere on `(-1, 1) × [0, 2π]`, hence `α u φ = 0`!
   have hQ_zero : ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), Q u φ = 0 := by
     intro u hu φ hφ
     by_contra hne
     have hpos : 0 < Q u φ := lt_of_le_of_ne (hQ_nonneg u hu φ) (Ne.symm hne)
+    -- Pick a small box `[u1, u2] × [φ1, φ2] ⊆ (-1, 1) × [0, 2π]` where `Q > Q(u, φ) / 2`.
     have hcont_at : ContinuousAt (Function.uncurry Q) (u, φ) :=
       (hQ_cont (u, φ) ⟨hu, trivial⟩).continuousAt ((isOpen_Ioo.prod isOpen_univ).mem_nhds ⟨hu, trivial⟩)
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.continuousAt_iff.mp hcont_at (Q u φ / 2) (half_pos hpos)
@@ -505,11 +503,12 @@ private lemma sp_step5b_ibp
       have h := hδ hdist
       rw [Real.dist_eq] at h
       linarith [(abs_lt.mp h).1]
+    -- For every small `ε ∈ (0, ε0 / 2)`, the box integral is `≤ 4π Mα C Mg √(2ε)`.
     set vol_lb : ℝ := (u2 - u1) * ((φ2 - φ1) * (Q u φ / 2))
     have hvol_pos : 0 < vol_lb := mul_pos (by dsimp [u1, u2]; linarith)
       (mul_pos (sub_pos.mpr hφ_lt) (half_pos hpos))
     set B : ℝ := 4 * Real.pi * Mα * C * Mg + 1
-    have hB_pos : 0 < B := by have : 0 ≤ Mg := norm_nonneg _; positivity
+    have hB_pos : 0 < B := by positivity
     set ε : ℝ := min (ε0 / 4) ((vol_lb / (2 * B)) ^ 2 / 2)
     have hε_pos : 0 < ε := lt_min (by positivity) (by positivity)
     have hε_lt : ε < 1 / 2 := lt_of_le_of_lt (min_le_left _ _)
@@ -601,14 +600,13 @@ private lemma sp_step5b_ibp
         _ = vol_lb / (2 * B) := Real.sqrt_sq (by positivity)
     have hlt : 4 * Real.pi * Mα * C * Mg * Real.sqrt (2 * ε) ≤ vol_lb / 2 := by
       have h1 : 4 * Real.pi * Mα * C * Mg * Real.sqrt (2 * ε) ≤ B * (vol_lb / (2 * B)) := by
-        have hnn : 0 ≤ 4 * Real.pi * Mα * C * Mg := by
-          have : 0 ≤ Mα := hMα_nn
-          have : 0 ≤ Mg := norm_nonneg _; positivity
+        have hnn : 0 ≤ 4 * Real.pi * Mα * C * Mg := by positivity
         have hBge : 4 * Real.pi * Mα * C * Mg ≤ B := by dsimp [B]; linarith
         nlinarith [Real.sqrt_nonneg (2 * ε)]
       have hcancel : B * (vol_lb / (2 * B)) = vol_lb / 2 := by field_simp [hB_pos.ne']
       linarith
     linarith
+  -- From `Q = 0`, deduce `αu = 0` and `αφ = 0`, so `α = 0`, so `g u φ = c₀ * ‖g u φ‖`.
   have hα_zero : ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), α u φ = 0 := by
     intro u hu φ hφ
     have hαu0 : ∀ s ∈ Set.uIoc (0 : ℝ) u, αu s 0 = 0 := by
@@ -671,14 +669,8 @@ theorem lemma_3_1_zero_locus_sphere
     have := hno (spherePtS2 u φ)
     rwa [hpt] at this
   have hg_cont : Continuous (Function.uncurry g) := continuous_eval_spherePtC P
-  obtain ⟨pMin, hpMin_mem, hpMin⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMinOn
-    (s := Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))
-    ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
-    hg_cont.norm.continuousOn
-  set m : ℝ := ‖g pMin.1 pMin.2‖
-  have hm_pos : 0 < m := norm_pos_iff.mpr (hg_ne pMin.1 hpMin_mem.1 pMin.2)
-  have hg_ge_m : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), m ≤ ‖g u φ‖ :=
-    fun u hu φ hφ ↦ hpMin ⟨hu, hφ⟩
+  obtain ⟨m, hm_pos, hg_ge_m⟩ := exists_pos_lower_bound_on_rect (Function.uncurry g) hg_cont
+    (fun u hu φ _ ↦ hg_ne u hu φ)
   have hint0 := sphere_harmonic_integral_zero hj hhom hharm
   set c0 : ℂ := g 0 0 / (‖g 0 0‖ : ℂ)
   have hc0_ne : c0 ≠ 0 :=
@@ -692,33 +684,9 @@ theorem lemma_3_1_zero_locus_sphere
     have hnn : (‖g u φ‖ : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hg_ne u ⟨hu.1.le, hu.2.le⟩ φ))
     exact (div_eq_iff hnn).mp hp
-  have houter_cont : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), ‖g u φ‖) := by
-    rw [Metric.continuous_iff]
-    intro u0 ε hε
-    have huc : UniformContinuousOn (fun p : ℝ × ℝ ↦ ‖g p.1 p.2‖)
-        (Set.Icc (u0 - 1) (u0 + 1) ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
-      (isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hg_cont.norm.continuousOn
-    rw [Metric.uniformContinuousOn_iff] at huc
-    obtain ⟨δ, hδ_pos, hδ⟩ := huc (ε / (2 * Real.pi + 1)) (by positivity)
-    refine ⟨min δ 1, lt_min hδ_pos zero_lt_one, fun u hu ↦ ?_⟩
-    rw [Real.dist_eq] at hu ⊢
-    have hu_mem : u ∈ Set.Icc (u0 - 1) (u0 + 1) := by
-      have := abs_lt.mp (lt_of_lt_of_le hu (min_le_right _ _)); constructor <;> linarith
-    have hi1 := (hg_cont.norm.comp (continuous_const.prodMk continuous_id)).intervalIntegrable 0 (2 * Real.pi)
-    have hi2 := (hg_cont.norm.comp (continuous_const.prodMk continuous_id)).intervalIntegrable 0 (2 * Real.pi)
-    rw [← intervalIntegral.integral_sub hi1 hi2]
-    have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 2 * Real.pi)
-      (C := ε / (2 * Real.pi + 1)) (f := fun φ ↦ ‖g u φ‖ - ‖g u0 φ‖) fun φ hφ ↦ ?_
-    · rw [Real.norm_eq_abs, sub_zero, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hle
-      have : ε / (2 * Real.pi + 1) * (2 * Real.pi) < ε := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]; nlinarith [Real.pi_pos]
-      linarith
-    · rw [Set.uIoc_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)] at hφ
-      have hd : dist (u, φ) (u0, φ) < δ := by
-        rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]
-        exact lt_of_lt_of_le hu (min_le_left _ _)
-      simpa [Real.dist_eq, Real.norm_eq_abs] using
-        (hδ (u, φ) ⟨hu_mem, ⟨hφ.1.le, hφ.2⟩⟩ (u0, φ) ⟨⟨by linarith, by linarith⟩, ⟨hφ.1.le, hφ.2⟩⟩ hd).le
+  have houter_cont : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), ‖g u φ‖) :=
+    continuous_intervalIntegral_of_continuous (F := fun u φ ↦ ‖g u φ‖)
+      (by positivity : (0 : ℝ) ≤ 2 * Real.pi) (hg_cont.norm.congr fun ⟨_, _⟩ ↦ rfl)
   have hint_eq : ∫ u in (-1 : ℝ)..1, ∫ φ in (0 : ℝ)..(2 * Real.pi), g u φ =
       c0 * ((∫ u in (-1 : ℝ)..1, ∫ φ in (0 : ℝ)..(2 * Real.pi), ‖g u φ‖ : ℝ) : ℂ) := by
     have hinner : ∀ u ∈ Set.Ioo (-1 : ℝ) 1,

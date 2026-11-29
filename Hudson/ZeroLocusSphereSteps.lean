@@ -21,7 +21,7 @@ open MvPolynomial
 
 namespace Hudson
 
-private lemma hasDerivAt_integral_of_continuousOn_Ioo {f : ℝ → ℝ} {a b t0 t : ℝ}
+lemma hasDerivAt_integral_of_continuousOn_Ioo {f : ℝ → ℝ} {a b t0 t : ℝ}
     (hf : ContinuousOn f (Set.Ioo a b)) (ht0 : t0 ∈ Set.Ioo a b) (ht : t ∈ Set.Ioo a b) :
     HasDerivAt (fun s ↦ ∫ r in t0..s, f r) (f t) t := by
   let a' : ℝ := (a + min t0 t) / 2
@@ -637,7 +637,7 @@ private lemma sp_step4_u_bound
     have hneg : -Real.arcsin u ≤ Real.pi / 2 := by linarith [Real.neg_pi_div_two_le_arcsin u]
     exact hle.trans (mul_le_mul_of_nonneg_left hneg (by positivity))
 
-private lemma exists_abs_bound_on_rect (f : ℝ × ℝ → ℝ)
+lemma exists_abs_bound_on_rect (f : ℝ × ℝ → ℝ)
     (hf : ContinuousOn f (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi))) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
       |f (u, t)| ≤ M := by
@@ -647,7 +647,6 @@ private lemma exists_abs_bound_on_rect (f : ℝ × ℝ → ℝ)
     hf.abs
   exact ⟨|f p|, abs_nonneg _, fun u hu t ht ↦ hp ⟨hu, ht⟩⟩
 
-set_option maxHeartbeats 400000 in
 private lemma sp_step4_phi_bound
     (P : MvPolynomial (Fin 3) ℂ)
     (hno : ∀ n0 : Sphere2, MvPolynomial.eval (fun i ↦ (n0.1 i : ℂ)) P ≠ 0) :
@@ -698,5 +697,18 @@ lemma sp_step3_4
     (∃ Mα : ℝ, 0 ≤ Mα ∧ ∀ u ∈ Set.Ioo (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
         |spAlpha j P u φ| ≤ Mα) :=
   ⟨sp_step3 j P hhom hno hpolar, sp_step4 j P hhom hno⟩
+
+
+lemma exists_pos_lower_bound_on_rect (f : ℝ × ℝ → ℂ)
+    (hf_cont : Continuous f)
+    (hf_ne : ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), f (u, φ) ≠ 0) :
+    ∃ m : ℝ, 0 < m ∧ ∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), m ≤ ‖f (u, φ)‖ := by
+  have hcomp : IsCompact (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)) :=
+    isCompact_Icc.prod isCompact_Icc
+  have hne : (Set.Icc (-1 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) (2 * Real.pi)).Nonempty :=
+    ⟨(0, 0), ⟨by norm_num, by norm_num⟩, ⟨le_rfl, by positivity⟩⟩
+  obtain ⟨pMin, hpMin_mem, hpMin⟩ := hcomp.exists_isMinOn hne hf_cont.norm.continuousOn
+  refine ⟨‖f pMin‖, norm_pos_iff.mpr (hf_ne pMin.1 hpMin_mem.1 pMin.2 hpMin_mem.2), fun u hu φ hφ ↦ ?_⟩
+  exact hpMin ⟨hu, hφ⟩
 
 end Hudson

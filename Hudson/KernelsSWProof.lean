@@ -85,11 +85,11 @@ lemma adCasimir_conj {twoJ : ℕ} (a : Sphere2) (θ : ℝ) (A : SpinOp twoJ) :
     unfold adOp
     rw [Matrix.mul_sub, Matrix.sub_mul]
     have h1 : U * (X * B) * Uᴴ = (U * X * Uᴴ) * (U * B * Uᴴ) := by
-      calc U * (X * B) * Uᴴ = U * X * (1 * B) * Uᴴ := by rw [one_mul, Matrix.mul_assoc]
+      calc U * (X * B) * Uᴴ = U * X * (1 * B) * Uᴴ := by rw [one_mul]; noncomm_ring
         _ = U * X * ((Uᴴ * U) * B) * Uᴴ := by rw [hU_mul]
         _ = (U * X * Uᴴ) * (U * B * Uᴴ) := by noncomm_ring
     have h2 : U * (B * X) * Uᴴ = (U * B * Uᴴ) * (U * X * Uᴴ) := by
-      calc U * (B * X) * Uᴴ = U * B * (1 * X) * Uᴴ := by rw [one_mul, Matrix.mul_assoc]
+      calc U * (B * X) * Uᴴ = U * B * (1 * X) * Uᴴ := by rw [one_mul]; noncomm_ring
         _ = U * B * ((Uᴴ * U) * X) * Uᴴ := by rw [hU_mul]
         _ = (U * B * Uᴴ) * (U * X * Uᴴ) := by noncomm_ring
     rw [h1, h2]
@@ -214,7 +214,7 @@ lemma isSphericalPoly_generalSWKernel_entry (twoJ : ℕ) (ε : SignVector twoJ) 
     calc (MvPolynomial.C (((ε.1 l : ℝ) * Real.sqrt ((2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1)) : ℝ) : ℂ) * Ql l).totalDegree
         ≤ (MvPolynomial.C (((ε.1 l : ℝ) * Real.sqrt ((2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1)) : ℝ) : ℂ) :
             MvPolynomial (Fin 3) ℂ).totalDegree + (Ql l).totalDegree := MvPolynomial.totalDegree_mul _ _
-      _ ≤ 0 + twoJ := Nat.add_le_add (by simp) (hQl_deg l)
+      _ ≤ 0 + twoJ := Nat.add_le_add (by rw [MvPolynomial.totalDegree_C]) (hQl_deg l)
       _ = twoJ := zero_add _
   · dsimp only; unfold generalSWKernel
     rw [Matrix.sum_apply, map_sum]
@@ -229,12 +229,15 @@ lemma continuous_generalSWKernel_entry (twoJ : ℕ) (ε : SignVector twoJ) (r c 
     intro P
     induction P using MvPolynomial.induction_on with
     | C a => simpa using continuous_const
-    | add p q ihp ihq => simpa only [map_add] using ihp.add ihq
+    | add p q ihp ihq =>
+      exact Continuous.congr (ihp.add ihq) fun n ↦ (map_add _ _ _).symm
     | mul_X p k ihp =>
-      simpa only [map_mul, MvPolynomial.eval_X] using ihp.mul
-        (Complex.continuous_ofReal.comp ((EuclideanSpace.proj (𝕜 := ℝ) k).continuous.comp continuous_subtype_val))
+      exact Continuous.congr
+        (ihp.mul (Complex.continuous_ofReal.comp ((EuclideanSpace.proj (𝕜 := ℝ) k).continuous.comp continuous_subtype_val)))
+        fun n ↦ by simp only [map_mul, MvPolynomial.eval_X, Pi.mul_apply, Function.comp_apply, EuclideanSpace.proj_apply]
   exact (hQ_cont Q).congr fun n ↦ (hQ n).symm
 
+set_option maxHeartbeats 1600000 in
 /-- Every `generalSWKernel twoJ ε` satisfies all 7 Stratonovich–Weyl axioms. -/
 theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
     IsSphericalSWKernel twoJ (generalSWKernel twoJ ε) := by
@@ -255,12 +258,11 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
     rw [Matrix.IsHermitian, Matrix.conjTranspose_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [Matrix.conjTranspose_smul, (evalRealPolyOp_isHermitian _ (spinDotJ_isHermitian twoJ n.1)).eq]
-    congr 1; exact Complex.conj_ofReal _
   have htrace_ez : (Δ ezS2).trace = 1 := by
     dsimp [Δ, generalSWKernel]
     rw [spinDotJ_ez, Matrix.trace_sum]
     rw [Finset.sum_eq_single (0 : Fin (twoJ + 1))]
-    · rw [Matrix.trace_smul, smul_eq_mul, discPoly_zero_eq]; unfold spinJz; rw [evalRealPolyOp_diagonal, Matrix.trace_diagonal]
+    · rw [Matrix.trace_smul, Complex.real_smul, discPoly_zero_eq]; unfold spinJz; rw [evalRealPolyOp_diagonal, Matrix.trace_diagonal]
       simp only [Polynomial.eval_C, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       have hε0 : ε.1 0 = 1 := ε.2.1
       rw [hε0]
@@ -279,7 +281,7 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
         push_cast; rfl
       rw [hlhs, hreal, Complex.ofReal_one]
     · intro l _ hl0
-      rw [Matrix.trace_smul, smul_eq_mul]; unfold spinJz; rw [evalRealPolyOp_diagonal, Matrix.trace_diagonal]
+      rw [Matrix.trace_smul, Complex.real_smul]; unfold spinJz; rw [evalRealPolyOp_diagonal, Matrix.trace_diagonal]
       have horth := discPoly_orthonormal twoJ l 0
       rw [if_neg hl0] at horth
       unfold discIP at horth
@@ -303,16 +305,17 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
   have hsq_ez : (Δ ezS2 * Δ ezS2).trace = ((twoJ : ℂ) + 1) := by
     dsimp [Δ, generalSWKernel]
     rw [spinDotJ_ez, Matrix.sum_mul, Matrix.trace_sum]
-    have hinner : ∀ l : Fin (twoJ + 1),
-        ((((ε.1 l : ℝ) * Real.sqrt ((2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1)) : ℝ) : ℂ) •
+    have hsum_eq : ∑ l : Fin (twoJ + 1),
+        (((ε.1 l : ℝ) * Real.sqrt ((2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1))) •
           evalRealPolyOp (discPoly twoJ l) (spinJz twoJ) *
           ∑ l' : Fin (twoJ + 1),
-            (((ε.1 l' : ℝ) * Real.sqrt ((2 * (l'.val : ℝ) + 1) / ((twoJ : ℝ) + 1)) : ℝ) : ℂ) •
+            ((ε.1 l' : ℝ) * Real.sqrt ((2 * (l'.val : ℝ) + 1) / ((twoJ : ℝ) + 1))) •
               evalRealPolyOp (discPoly twoJ l') (spinJz twoJ)).trace =
-        (((2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1) : ℝ) : ℂ) := by
-      intro l
+        ∑ l : Fin (twoJ + 1), (((2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1) : ℝ) : ℂ) := by
+      refine Finset.sum_congr rfl fun l _ ↦ ?_
       rw [Matrix.mul_sum, Matrix.trace_sum, Finset.sum_eq_single l]
-      · rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul, smul_eq_mul, smul_eq_mul]
+      · rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul, Complex.real_smul,
+          Complex.real_smul]
         unfold spinJz
         rw [evalRealPolyOp_diagonal, Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
         have h1 : ∑ m : Fin (twoJ + 1),
@@ -330,9 +333,10 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
                 Real.sqrt ((2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1))) := by ring
           _ = (2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1) := by rw [hεsq, hsq, one_mul]
       · intro l' _ hll'
-        rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul, smul_eq_mul, smul_eq_mul]
+        rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul, Complex.real_smul,
+          Complex.real_smul]
         unfold spinJz
-        rw [evalRealPolyOp_diagonal, evalRealPolyOp_diagonal, Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
+        rw [evalRealPolyOp_diagonal, Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
         have h0 : ∑ m : Fin (twoJ + 1),
             ((Polynomial.eval (spinM twoJ m) (discPoly twoJ l) : ℝ) : ℂ) *
             ((Polynomial.eval (spinM twoJ m) (discPoly twoJ l') : ℝ) : ℂ) = 0 := by
@@ -340,7 +344,7 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
           rw [if_neg hll'.symm] at h; unfold discIP at h; exact_mod_cast h
         rw [h0, mul_zero, mul_zero]
       · intro h; exact absurd (Finset.mem_univ _) h
-    simp_rw [hinner]
+    rw [hsum_eq]
     rw [← Complex.ofReal_sum]
     have hsumR : ∑ l : Fin (twoJ + 1), (2 * (l.val : ℝ) + 1) / ((twoJ : ℝ) + 1) = (twoJ : ℝ) + 1 := by
       rw [← Finset.sum_div]
@@ -382,10 +386,10 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
           (μ := MeasureTheory.volume) 0 (2 * Real.pi))
     simp_rw [hinner]
     have hcF : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) := by
-      have hre := continuous_intervalIntegral_of_continuous (f := fun u φ ↦ (F (spherePtS2 u φ)).re)
+      have hre := continuous_intervalIntegral_of_continuous (F := fun u φ ↦ (F (spherePtS2 u φ)).re)
         (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
         ((Complex.continuous_re.comp (hF.comp continuous_spherePtS2)).congr fun ⟨_, _⟩ ↦ rfl)
-      have him := continuous_intervalIntegral_of_continuous (f := fun u φ ↦ (F (spherePtS2 u φ)).im)
+      have him := continuous_intervalIntegral_of_continuous (F := fun u φ ↦ (F (spherePtS2 u φ)).im)
         (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
         ((Complex.continuous_im.comp (hF.comp continuous_spherePtS2)).congr fun ⟨_, _⟩ ↦ rfl)
       have hEq : (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) =
@@ -400,10 +404,10 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
         apply Complex.ext <;> simp [h1, h2]
       rw [hEq]; exact (Complex.continuous_ofReal.comp hre).add ((Complex.continuous_ofReal.comp him).mul continuous_const)
     have hcG : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ)) := by
-      have hre := continuous_intervalIntegral_of_continuous (f := fun u φ ↦ (G (spherePtS2 u φ)).re)
+      have hre := continuous_intervalIntegral_of_continuous (F := fun u φ ↦ (G (spherePtS2 u φ)).re)
         (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
         ((Complex.continuous_re.comp (hG.comp continuous_spherePtS2)).congr fun ⟨_, _⟩ ↦ rfl)
-      have him := continuous_intervalIntegral_of_continuous (f := fun u φ ↦ (G (spherePtS2 u φ)).im)
+      have him := continuous_intervalIntegral_of_continuous (F := fun u φ ↦ (G (spherePtS2 u φ)).im)
         (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
         ((Complex.continuous_im.comp (hG.comp continuous_spherePtS2)).congr fun ⟨_, _⟩ ↦ rfl)
       have hEq : (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ)) =
@@ -1046,12 +1050,12 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
             dsimp [Δ, generalSWKernel]
             rw [spinDotJ_ez, Matrix.mul_sum, Matrix.trace_sum]
             rw [Finset.sum_eq_single l]
-            · rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, ← hkl_onb, tensorONB_orthonormal]
+            · rw [Matrix.mul_smul, Matrix.trace_smul, Complex.real_smul, ← hkl_onb, tensorONB_orthonormal]
               by_cases hk' : k' = kl
               · subst hk'; simp
               · rw [if_neg hk', if_neg (fun h ↦ hk' (eq_of_heq (Sigma.mk.inj_iff.mp h).2)), mul_zero]
             · intro l' _ hll'
-              rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
+              rw [Matrix.mul_smul, Matrix.trace_smul, Complex.real_smul]
               let kl' : Fin (2 * l'.val + 1) := ⟨l'.val, by omega⟩
               have hkl'_onb : tensorONB twoJ ⟨l', kl'⟩ = evalRealPolyOp (discPoly twoJ l') (spinJz twoJ) := by
                 unfold tensorONB
