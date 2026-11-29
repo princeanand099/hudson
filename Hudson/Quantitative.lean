@@ -21,7 +21,7 @@ Proves:
 - `corollary_5_3_mixed_state_purity_threshold` (Eq. 5.7, p. 17)
 -/
 
-open scoped Matrix ComplexConjugate BigOperators
+open scoped Matrix ComplexConjugate BigOperators ComplexOrder
 open MvPolynomial
 
 namespace Hudson
@@ -59,13 +59,19 @@ lemma sphereNormIntegral_mono {F G : Sphere2 → ℝ} (hF : Continuous F) (hG : 
     · exact continuous_const.max (continuous_const.min continuous_fst)
   have hFpt := hpt F hF
   have hGpt := hpt G hG
+  have hFc : Continuous (fun u ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) :=
+    continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hFpt
+  have hGc : Continuous (fun u ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ)) :=
+    continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hGpt
   refine intervalIntegral.integral_mono_on (by norm_num)
-    ((continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hFpt).intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
-    ((continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hGpt).intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+    (hFc.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+    (hGc.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
     fun u _ ↦ ?_
+  have hFu : Continuous (fun φ ↦ F (spherePtS2 u φ)) := hFpt.comp (continuous_const.prodMk continuous_id)
+  have hGu : Continuous (fun φ ↦ G (spherePtS2 u φ)) := hGpt.comp (continuous_const.prodMk continuous_id)
   exact intervalIntegral.integral_mono_on (by positivity)
-    ((hFpt.comp (continuous_const.prodMk continuous_id)).intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
-    ((hGpt.comp (continuous_const.prodMk continuous_id)).intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
+    (hFu.intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
+    (hGu.intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
     fun φ _ ↦ hle (spherePtS2 u φ)
 
 lemma sphereMuIntegral_mono {twoJ : ℕ} {F G : Sphere2 → ℝ} (hF : Continuous F) (hG : Continuous G)
@@ -92,17 +98,23 @@ lemma sphereMuIntegral_add {twoJ : ℕ} {F G : Sphere2 → ℝ} (hF : Continuous
     · exact continuous_const.max (continuous_const.min continuous_fst)
   have hFpt := hpt F hF
   have hGpt := hpt G hG
+  have hFc : Continuous (fun u ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) :=
+    continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hFpt
+  have hGc : Continuous (fun u ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ)) :=
+    continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hGpt
   have hinner : ∀ u : ℝ,
       ∫ φ in (0 : ℝ)..(2 * Real.pi), (F (spherePtS2 u φ) + G (spherePtS2 u φ)) =
         (∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) +
-        (∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ)) := fun u ↦
-    intervalIntegral.integral_add
-      ((hFpt.comp (continuous_const.prodMk continuous_id)).intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
-      ((hGpt.comp (continuous_const.prodMk continuous_id)).intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
+        (∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ)) := fun u ↦ by
+    have hFu : Continuous (fun φ ↦ F (spherePtS2 u φ)) := hFpt.comp (continuous_const.prodMk continuous_id)
+    have hGu : Continuous (fun φ ↦ G (spherePtS2 u φ)) := hGpt.comp (continuous_const.prodMk continuous_id)
+    exact intervalIntegral.integral_add
+      (hFu.intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
+      (hGu.intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * Real.pi))
   simp_rw [hinner]
   rw [intervalIntegral.integral_add
-    ((continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hFpt).intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
-    ((continuous_intervalIntegral_of_continuous (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hGpt).intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)]
+    (hFc.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
+    (hGc.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)]
   ring
 
 lemma sphereMuIntegral_const_mul {twoJ : ℕ} (c : ℝ) (F : Sphere2 → ℝ) :
@@ -113,7 +125,8 @@ lemma sphereMuIntegral_const_mul {twoJ : ℕ} (c : ℝ) (F : Sphere2 → ℝ) :
 
 lemma sphereMuIntegral_sub {twoJ : ℕ} {F G : Sphere2 → ℝ} (hF : Continuous F) (hG : Continuous G) :
     sphereMuIntegral twoJ (fun n ↦ F n - G n) = sphereMuIntegral twoJ F - sphereMuIntegral twoJ G := by
-  have h := sphereMuIntegral_add (twoJ := twoJ) hF hG.neg
+  have hGn : Continuous (fun n ↦ -G n) := hG.neg
+  have h := sphereMuIntegral_add (twoJ := twoJ) hF hGn
   have hneg : sphereMuIntegral twoJ (fun n ↦ -G n) = -sphereMuIntegral twoJ G := by
     have := sphereMuIntegral_const_mul (twoJ := twoJ) (-1) G
     simpa using this
@@ -126,6 +139,7 @@ lemma isSphericalPoly_mul {M1 M2 : ℕ} {F1 F2 : Sphere2 → ℂ}
   obtain ⟨P1, hdeg1, hP1⟩ := h1
   obtain ⟨P2, hdeg2, hP2⟩ := h2
   refine ⟨P1 * P2, (MvPolynomial.totalDegree_mul P1 P2).trans (Nat.add_le_add hdeg1 hdeg2), fun n ↦ ?_⟩
+  dsimp only
   rw [map_mul, hP1 n, hP2 n]
 
 lemma exists_greatCircle_connecting (n1 n2 : Sphere2) :
@@ -272,22 +286,25 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hcomm : ∑ r : Fin (twoJ + 1), ψ r * star (ψ r) = ∑ r : Fin (twoJ + 1), star (ψ r) * ψ r :=
       Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
     rw [hcomm, hnorm_sq]
+  have hc_sq : Continuous (fun n ↦ f n ^ 2) := hf_cont.pow 2
   have hint_sq_one : sphereMuIntegral twoJ (fun n ↦ f n ^ 2) = 1 := by
     have htr := hΔ.tracial (rankOneProj ψ) (rankOneProj ψ)
     rw [htr_self] at htr
     have hfn : (fun n ↦ wignerFn Δ (rankOneProj ψ) n * wignerFn Δ (rankOneProj ψ) n) =
         fun n ↦ ((f n ^ 2 : ℝ) : ℂ) := by
       funext n; rw [hW_real n, ← sq, Complex.ofReal_pow]
-    have hc_sq : Continuous (fun n ↦ f n ^ 2) := hf_cont.pow 2
     rw [hfn, sphereMuIntegralC_ofReal twoJ _ hc_sq] at htr
     exact Complex.ofReal_eq_one.mp htr
-  have hS2_compact : IsCompact (Set.univ : Set Sphere2) := isCompact_univ
+  have hS2_compact : IsCompact (Set.univ : Set Sphere2) := by
+    have h : IsCompact {v : Vec3 | ‖v‖ = 1} := by
+      simpa [Metric.sphere, dist_zero_right] using isCompact_sphere (0 : Vec3) 1
+    exact isCompact_iff_isCompact_univ.mp h
   obtain ⟨nMax, _, hnMax⟩ := hS2_compact.exists_isMaxOn ⟨ezS2, Set.mem_univ _⟩
     hf_cont.abs.continuousOn
   let Mf : ℝ := |f nMax|
   have hMf_ge : ∀ n : Sphere2, |f n| ≤ Mf := fun n ↦ hnMax (Set.mem_univ n)
   have hMf_sq_lb : 1 ≤ ((twoJ : ℝ) + 1) * Mf ^ 2 := by
-    have hle := sphereMuIntegral_mono (twoJ := twoJ) (hf_cont.pow 2) continuous_const
+    have hle := sphereMuIntegral_mono (twoJ := twoJ) hc_sq continuous_const
       (fun n ↦ by rw [← sq_abs (f n)]; exact pow_le_pow_left₀ (abs_nonneg _) (hMf_ge n) 2)
     rw [hint_sq_one, sphereMuIntegral_const] at hle
     exact hle
@@ -350,7 +367,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
       rintro _ ⟨t, rfl⟩
       have heq : ‖q1 t * q2 t‖ = |f (γ t) * f (O (γ t))| := by
         simp [q1, q2, ← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs]
-      rw [heq]; exact hMP_ge (γ t)
+      dsimp only; rw [heq]; exact hMP_ge (γ t)
     have h2pos : (0 : ℝ) ≤ (2 : ℝ) ^ (-(4 * (twoJ : ℤ))) := by positivity
     calc (2 : ℝ) ^ (-(4 * (twoJ : ℤ))) * Mf ^ 2
         = (2 : ℝ) ^ (-(4 * (twoJ : ℤ))) * Mf * Mf := by ring
@@ -390,21 +407,22 @@ theorem theorem_1_2_quantitative_wigner_negativity
         max_eq_left (by linarith : 0 ≤ -f (O n))]; ring
   have hsym : sphereMuIntegral twoJ (fun n ↦ fm n * fp (O n)) =
       sphereMuIntegral twoJ (fun n ↦ fp n * fm (O n)) := by
-    have hinv := sphereMuIntegral_rodriguesS2 twoJ a0 (-Real.pi)
-      (fun n ↦ fm n * fp (O n)) (hfm_cont.mul (hfp_cont.comp hO_cont))
+    have hcm : Continuous (fun n ↦ fm n * fp (O n)) := hfm_cont.mul (hfp_cont.comp hO_cont)
+    have hinv := sphereMuIntegral_rodriguesS2 twoJ a0 (-Real.pi) hcm
     rw [← hinv]
     congr 1; funext n; dsimp [O]; rw [hO_inv n]; ring
   have hl1_eq : sphereMuIntegral twoJ (fun n ↦ |f n * f (O n)|) =
       4 * sphereMuIntegral twoJ (fun n ↦ fp n * fm (O n)) := by
-    have h1 := sphereMuIntegral_sub (twoJ := twoJ)
-      (hf_cont.mul (hf_cont.comp hO_cont)).abs (hf_cont.mul (hf_cont.comp hO_cont))
+    have hc_prod : Continuous (fun n ↦ f n * f (O n)) := hf_cont.mul (hf_cont.comp hO_cont)
+    have hc_abs : Continuous (fun n ↦ |f n * f (O n)|) := hc_prod.abs
+    have h1 := sphereMuIntegral_sub (twoJ := twoJ) hc_abs hc_prod
     rw [hint_prod_zero, sub_zero] at h1
     rw [← h1]
     have h2 : (fun n ↦ |f n * f (O n)| - f n * f (O n)) =
         fun n ↦ 2 * (fp n * fm (O n) + fm n * fp (O n)) := funext halg
-    rw [h2, sphereMuIntegral_const_mul,
-      sphereMuIntegral_add (hfp_cont.mul (hfm_cont.comp hO_cont))
-        (hfm_cont.mul (hfp_cont.comp hO_cont)), hsym]
+    have hc1 : Continuous (fun n ↦ fp n * fm (O n)) := hfp_cont.mul (hfm_cont.comp hO_cont)
+    have hc2 : Continuous (fun n ↦ fm n * fp (O n)) := hfm_cont.mul (hfp_cont.comp hO_cont)
+    rw [h2, sphereMuIntegral_const_mul, sphereMuIntegral_add hc1 hc2, hsym]
     ring
   have hl1_le : sphereMuIntegral twoJ (fun n ↦ |f n * f (O n)|) ≤ 4 * Mf * wignerNegativity Δ ψ := by
     rw [hl1_eq]
@@ -414,7 +432,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
         (continuous_const.mul (hfm_cont.comp hO_cont)) fun n ↦ ?_
       refine mul_le_mul_of_nonneg_right ?_ (le_max_right _ _)
       dsimp [fp]; exact max_le ((le_abs_self _).trans (hMf_ge n)) hMf_pos.le
-    rw [sphereMuIntegral_const_mul, sphereMuIntegral_rodriguesS2 twoJ a0 (-Real.pi) fm hfm_cont] at hle
+    rw [sphereMuIntegral_const_mul, sphereMuIntegral_rodriguesS2 twoJ a0 (-Real.pi) hfm_cont] at hle
     change 4 * sphereMuIntegral twoJ (fun n ↦ fp n * fm (O n)) ≤ 4 * Mf * sphereMuIntegral twoJ fm
     linarith
   have hpart1 : wignerNegativity Δ ψ ≥ negativityLB twoJ := by
@@ -422,7 +440,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
         ((twoJ : ℝ) + 1) * sphereNormIntegral (fun n ↦ |f n * f (O n)|) := rfl
     have hdeg_pos : (0 : ℝ) < (2 * (twoJ : ℝ) + 1) ^ 2 := by positivity
     have hnik' : MP ≤ (2 * (twoJ : ℝ) + 1) ^ 2 * sphereNormIntegral (fun n ↦ |f n * f (O n)|) := by
-      simpa [Nat.cast_mul, Nat.cast_ofNat] using hnik
+      dsimp [MP]; convert hnik using 2; push_cast; ring
     have hchain : ((twoJ : ℝ) + 1) * ((2 : ℝ) ^ (-(4 * (twoJ : ℤ))) * Mf ^ 2) ≤
         (2 * (twoJ : ℝ) + 1) ^ 2 * (4 * Mf * wignerNegativity Δ ψ) := by
       have h1 : ((twoJ : ℝ) + 1) * MP ≤
@@ -474,7 +492,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have h1 : (0 : ℝ) < (twoJ : ℝ) + 1 := by positivity
     nlinarith
   have hfm_eq : fm nMin = -f nMin := by
-    dsimp [fm]
+    dsimp [fm] at hfm_pos ⊢
     exact max_eq_left (by by_contra h; push Not at h; rw [max_eq_right h.le] at hfm_pos; linarith)
   rw [hfm_eq] at hneg_le
   have hdiv : negativityLB twoJ / ((twoJ : ℝ) + 1) = pointwiseNegLB twoJ := by
@@ -484,7 +502,7 @@ theorem theorem_1_2_quantitative_wigner_negativity
     have hne2 : (2 * (twoJ : ℝ) + 1) ^ 2 ≠ 0 := by positivity
     have hne3 : ((twoJ : ℝ) + 1) ≠ 0 := by positivity
     field_simp [hne1, hne2, hne3]
-    linear_combination -hsq
+    linear_combination 2 * hsq
   rw [ge_iff_le, ← hdiv, div_le_iff₀ (by positivity : (0 : ℝ) < (twoJ : ℝ) + 1)]
   linarith
 
@@ -568,9 +586,11 @@ theorem corollary_5_3_mixed_state_purity_threshold
         conv_lhs => rw [hdecomp]
         simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Matrix.mulVec_sum, Matrix.mulVec_smul]
       rw [hlin]
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hherm.mulVec_eigenvectorBasis,
-        Matrix.mulVec, dotProduct, Matrix.sum_apply, Matrix.smul_apply, rankOneProj, Matrix.of_apply]
-      rw [Finset.sum_comm]
+      simp_rw [hherm.mulVec_eigenvectorBasis]
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+        Matrix.mulVec, dotProduct, Matrix.sum_apply, Matrix.smul_apply, rankOneProj, Matrix.of_apply,
+        Finset.sum_mul]
+      conv_rhs => rw [Finset.sum_comm]
       have hbc : ∀ k : Fin (twoJ + 1), inner ℂ (b k) (dickeBasis twoJ c) = star (b k c) := fun k ↦ by
         rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
         rw [Finset.sum_eq_single c]
@@ -644,19 +664,24 @@ theorem corollary_5_3_mixed_state_purity_threshold
     have hfirst : ev k0 * wignerPureReal Δ (b k0) n0 ≤ ev k0 * (-pointwiseNegLB twoJ) :=
       mul_le_mul_of_nonneg_left (by linarith) (hev_nonneg k0)
     have hbal : (1 - epsJ twoJ) * (-pointwiseNegLB twoJ) + epsJ twoJ * Real.sqrt ((twoJ : ℝ) + 1) = 0 := by
-      unfold epsJ pointwiseNegLB
-      have hsq : Real.sqrt ((twoJ : ℝ) + 1) ^ 2 = (twoJ : ℝ) + 1 := Real.sq_sqrt (by positivity)
-      have hpow : (2 : ℝ) ^ (-(4 * (twoJ : ℤ))) * (2 : ℝ) ^ (4 * twoJ) = 1 := by
-        rw [show (4 * (twoJ : ℤ)) = ((4 * twoJ : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast,
-          inv_mul_cancel₀ (by positivity)]
-      have hne1 : Real.sqrt ((twoJ : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
-      have hne2 : (2 * (twoJ : ℝ) + 1) ^ 2 ≠ 0 := by positivity
-      have hne3 : (1 + 4 * ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (4 * twoJ)) ≠ 0 := by positivity
-      field_simp [hne1, hne2, hne3]
-      linear_combination
-        -(4 * (2 * (twoJ : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(4 * (twoJ : ℤ))) * (2 : ℝ) ^ (4 * twoJ)) * hsq +
-        (4 * ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2) * hpow -
-        (4 * (2 * (twoJ : ℝ) + 1) ^ 2 * Real.sqrt ((twoJ : ℝ) + 1) ^ 2) * hpow
+      set R : ℝ := 4 * ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (4 * twoJ)
+      have hR_pos : 0 < R := by dsimp [R]; positivity
+      have heps_eq : epsJ twoJ = 1 / (1 + R) := rfl
+      have hpt_eq : pointwiseNegLB twoJ = Real.sqrt ((twoJ : ℝ) + 1) / R := by
+        unfold pointwiseNegLB; dsimp [R]
+        have hsq : Real.sqrt ((twoJ : ℝ) + 1) ^ 2 = (twoJ : ℝ) + 1 := Real.sq_sqrt (by positivity)
+        have hpow : (2 : ℝ) ^ (-(4 * (twoJ : ℤ))) = ((2 : ℝ) ^ (4 * twoJ))⁻¹ := by
+          rw [show (4 * (twoJ : ℤ)) = ((4 * twoJ : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast]
+        rw [hpow]
+        have hne1 : Real.sqrt ((twoJ : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
+        have hne2 : (2 * (twoJ : ℝ) + 1) ^ 2 ≠ 0 := by positivity
+        have hne3 : (2 : ℝ) ^ (4 * twoJ) ≠ 0 := by positivity
+        have hne4 : ((twoJ : ℝ) + 1) ≠ 0 := by positivity
+        field_simp [hne1, hne2, hne3, hne4]
+        linear_combination 4 * (2 * (twoJ : ℝ) + 1) ^ 2 * hsq
+      rw [heps_eq, hpt_eq]
+      have h1R : 1 + R ≠ 0 := by linarith
+      field_simp [hR_pos.ne', h1R]; ring
     have hpos_sum : 0 < pointwiseNegLB twoJ + Real.sqrt ((twoJ : ℝ) + 1) := by
       have : 0 < pointwiseNegLB twoJ := by unfold pointwiseNegLB; positivity
       have : 0 < Real.sqrt ((twoJ : ℝ) + 1) := Real.sqrt_pos.mpr (by positivity)
@@ -672,19 +697,23 @@ theorem corollary_5_3_mixed_state_purity_threshold
         rw [hρ_spec]
         unfold expectVal
         simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-        rw [Finset.sum_comm]
-        conv_lhs => arg 2; ext r; rw [Finset.sum_comm]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hinner : inner ℂ (b k) ψ = ∑ r : Fin (twoJ + 1), star (b k r) * ψ r := by
-          rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
-        have hsq : ((‖inner ℂ (b k) ψ‖ ^ 2 : ℝ) : ℂ) = star (inner ℂ (b k) ψ) * inner ℂ (b k) ψ := by
-          rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
-        rw [hsq, hinner, star_sum, Finset.sum_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun r _ ↦ ?_
-        rw [Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun c _ ↦ ?_
-        simp only [rankOneProj, Matrix.of_apply, star_mul', star_star]; ring
+        trans ∑ r : Fin (twoJ + 1), ∑ k : Fin (twoJ + 1), ∑ c : Fin (twoJ + 1),
+            star (ψ r) * ((ev k : ℂ) * rankOneProj (b k) r c) * ψ c
+        · refine Finset.sum_congr rfl fun r _ ↦ ?_
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
+        · rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          have hinner : inner ℂ (b k) ψ = ∑ r : Fin (twoJ + 1), star (b k r) * ψ r := by
+            rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
+            exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
+          have hsq : ((‖inner ℂ (b k) ψ‖ ^ 2 : ℝ) : ℂ) = star (inner ℂ (b k) ψ) * inner ℂ (b k) ψ := by
+            rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
+          rw [hsq, hinner, star_sum, Finset.sum_mul, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun r _ ↦ ?_
+          rw [Finset.mul_sum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun c _ ↦ ?_
+          simp only [rankOneProj, Matrix.of_apply, star_mul', star_star]; ring
       have hre : (expectVal ρ ψ).re = ∑ k : Fin (twoJ + 1), ev k * ‖inner ℂ (b k) ψ‖ ^ 2 := by
         rw [hdecomp, Complex.re_sum]
         refine Finset.sum_congr rfl fun k _ ↦ by
@@ -732,8 +761,9 @@ theorem corollary_5_3_mixed_state_purity_threshold
                 (b k r * star (b l c)) * (star (b k m) * b l m) := fun m ↦ by ring
             simp_rw [hfac, ← Finset.mul_sum]
             have hin : ∑ m : Fin (twoJ + 1), star (b k m) * b l m = 0 := by
-              have := b.orthonormal.2 (Ne.symm hlk)
-              rwa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct] at this
+              have h0 : inner ℂ (b k) (b l) = 0 := b.orthonormal.2 (Ne.symm hlk)
+              rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct] at h0
+              simpa [mul_comm] using h0
             rw [hin, mul_zero]
           rw [horth, smul_zero]
         · intro h; exact absurd (Finset.mem_univ k) h
@@ -756,8 +786,12 @@ theorem corollary_5_3_mixed_state_purity_threshold
       unfold epsJ
       have h1 : (1 : ℝ) ≤ (twoJ : ℝ) := by exact_mod_cast htwoJ
       have h2 : (1 : ℝ) ≤ (2 : ℝ) ^ (4 * twoJ) := one_le_pow₀ (by norm_num)
+      have h3 : (2 : ℝ) ≤ (twoJ : ℝ) + 1 := by linarith
+      have h4 : (9 : ℝ) ≤ (2 * (twoJ : ℝ) + 1) ^ 2 := by nlinarith
+      have h5 : (18 : ℝ) ≤ ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2 := by nlinarith
+      have h6 : (18 : ℝ) ≤ ((twoJ : ℝ) + 1) * (2 * (twoJ : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (4 * twoJ) := by nlinarith
       rw [div_lt_iff₀ (by positivity)]
-      nlinarith
+      linarith
     have hbound : ∑ k : Fin (twoJ + 1), ev k ^ 2 ≤ 1 - 2 * epsJ twoJ * (1 - epsJ twoJ) := by
       by_cases hsmall : ev k0 ≤ epsJ twoJ
       · have h1 : ∑ k, ev k ^ 2 ≤ ev k0 * ∑ k, ev k := by
