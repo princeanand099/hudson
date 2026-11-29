@@ -128,29 +128,29 @@ lemma hasDerivAt_unit_phase_const {h h' : ℝ → ℂ} {t0 t : ℝ} {a b : ℝ}
   symm; simp only [Pi.div_apply]; rw [hstep, hreim, hmul, sub_self, zero_div, zero_mul]
 
 
-private noncomputable def spG (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℂ :=
+noncomputable def spG (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℂ :=
   MvPolynomial.eval (spherePtC u φ) P
 
-private noncomputable def spGu (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℂ :=
+noncomputable def spGu (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℂ :=
   MvPolynomial.eval (spherePtC u φ) (polyMu j P) / ((1 - u ^ 2 : ℝ) : ℂ)
 
-private noncomputable def spGφ (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℂ :=
+noncomputable def spGφ (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℂ :=
   MvPolynomial.eval (spherePtC u φ) (polyLPhi P)
 
-private noncomputable def spAlphaU (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
+noncomputable def spAlphaU (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
   (spGu j P u φ / spG P u φ).im
 
-private noncomputable def spAlphaPhi (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
+noncomputable def spAlphaPhi (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
   (spGφ P u φ / spG P u φ).im
 
-private noncomputable def spAlpha (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
+noncomputable def spAlpha (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
   (∫ s in (0 : ℝ)..u, spAlphaU j P s 0) + (∫ t in (0 : ℝ)..φ, spAlphaPhi P u t)
 
 
-private noncomputable def spEu (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
+noncomputable def spEu (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
   (MvPolynomial.eval (spherePtC u φ) (polyMu j P) * starRingEnd ℂ (spG P u φ)).im
 
-private noncomputable def spEφ (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
+noncomputable def spEφ (P : MvPolynomial (Fin 3) ℂ) (u φ : ℝ) : ℝ :=
   (spGφ P u φ * starRingEnd ℂ (spG P u φ)).im
 
 set_option maxHeartbeats 1200000 in
