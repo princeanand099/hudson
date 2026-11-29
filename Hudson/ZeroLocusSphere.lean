@@ -118,12 +118,13 @@ private lemma sp_step5a_derivs
             starRingEnd ℂ (g u φ)).im / (1 - u ^ 2))) φ := by
     intro u hu φ
     have hd_αφ : HasDerivAt (fun t ↦ α u t) (αφ u φ) φ := by
-      have hc : Continuous (fun t ↦ spAlphaPhi P u t) :=
-        Complex.continuous_im.comp
-          (((continuous_eval_spherePtC (polyLPhi P)).comp ((continuous_const (y := u)).prodMk continuous_id)).div
-            ((continuous_eval_spherePtC P).comp ((continuous_const (y := u)).prodMk continuous_id))
-            (fun t ↦ hg_ne u ⟨hu.1.le, hu.2.le⟩ t))
-      have hd := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 φ)
+      have hc : Continuous (fun t ↦ spAlphaPhi P u t) := by
+        unfold spAlphaPhi
+        exact Complex.continuous_im.comp (Continuous.div
+          ((continuous_eval_spherePtC (polyLPhi P)).comp ((continuous_const (y := u)).prodMk continuous_id))
+          ((continuous_eval_spherePtC P).comp ((continuous_const (y := u)).prodMk continuous_id))
+          (fun t ↦ hg_ne u ⟨hu.1.le, hu.2.le⟩ t))
+      have hd := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ)
         (hc.stronglyMeasurableAtFilter MeasureTheory.volume (nhds φ)) hc.continuousAt
       simpa only [α, spAlpha] using hd.const_add (∫ s in (0 : ℝ)..u, spAlphaU j P s 0)
     have hd_gφ := hasDerivAt_eval_spherePtC_phi (polyLPhi P) u φ
@@ -186,8 +187,7 @@ private lemma sp_step5b_ibp
   let Eu := spEu j P
   let Eφ := spEφ P
   obtain ⟨C, hC_nonneg, hC_bound⟩ := norm_eval_polyMu_le hhom
-  obtain ⟨Mφ, hMφ_nn, hle_Mφ⟩ := exists_abs_bound_on_rect (Function.uncurry αφ)
-    (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩)
+  obtain ⟨Mφ, hMφ_nn, hle_Mφ⟩ := exists_abs_bound_on_rect (Function.uncurry αφ) (hαφ_cont.mono fun p hp ↦ ⟨hp.1, trivial⟩)
   -- Energy density `Q(u, φ) = (1-u²) ‖g‖² αu² + ‖g‖² αφ² / (1-u²) ≥ 0` vanishes on `(-1, 1) × [0, 2π]`.
   let Q : ℝ → ℝ → ℝ := fun u φ ↦
     (1 - u ^ 2) * ‖g u φ‖ ^ 2 * αu u φ ^ 2 + ‖g u φ‖ ^ 2 * αφ u φ ^ 2 / (1 - u ^ 2)
@@ -215,8 +215,7 @@ private lemma sp_step5b_ibp
         fun p hp ↦ by nlinarith [hp.1.1, hp.1.2]
     exact h1.add h2
   -- For any `ε ∈ (0, 1/2)`, `∫_{-1+ε}^{1-ε} ∫_0^{2π} Q(u, φ) dφ du ≤ B * √(2ε)`.
-  obtain ⟨Mg, hMg_nn, hle_Mg⟩ := exists_abs_bound_on_rect (fun p ↦ ‖g p.1 p.2‖)
-    hg_cont.norm.continuousOn
+  obtain ⟨Mg, hMg_nn, hle_Mg⟩ := exists_abs_bound_on_rect (fun p ↦ ‖g p.1 p.2‖) hg_cont.norm.continuousOn
   have hQ_int_bound : ∀ ε : ℝ, 0 < ε → ε < 1 / 2 →
       ∫ u in (-1 + ε)..(1 - ε), ∫ φ in (0 : ℝ)..(2 * Real.pi), Q u φ ≤
         4 * Real.pi * Mα * C * Mg * Real.sqrt (2 * ε) := by
@@ -557,10 +556,10 @@ private lemma sp_step5b_ibp
       have hc : Continuous (fun φ' ↦ Q u' φ') :=
         continuousOn_univ.mp
           (hQ_cont.comp (continuous_const.prodMk continuous_id).continuousOn (fun _ _ ↦ ⟨hu'_in, trivial⟩))
-      have hs1 := intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 φ1)
-        (hc.intervalIntegrable φ1 (2 * Real.pi))
-      have hs2 := intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable φ1 φ2)
-        (hc.intervalIntegrable φ2 (2 * Real.pi))
+      have hs1 := intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ1)
+        (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 (2 * Real.pi))
+      have hs2 := intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable (μ := MeasureTheory.volume) φ1 φ2)
+        (hc.intervalIntegrable (μ := MeasureTheory.volume) φ2 (2 * Real.pi))
       have ha : 0 ≤ ∫ φ' in (0 : ℝ)..φ1, Q u' φ' :=
         intervalIntegral.integral_nonneg (le_max_left _ _) fun _ _ ↦ hQ_nonneg u' hu'_in _
       have hb : 0 ≤ ∫ φ' in φ2..(2 * Real.pi), Q u' φ' :=
@@ -568,8 +567,8 @@ private lemma sp_step5b_ibp
       have hmid : (φ2 - φ1) * (Q u φ / 2) ≤ ∫ φ' in φ1..φ2, Q u' φ' := by
         have hconst := intervalIntegral.integral_const (a := φ1) (b := φ2) (Q u φ / 2)
         rw [smul_eq_mul] at hconst; rw [← hconst]
-        exact intervalIntegral.integral_mono_on hφ_lt.le (continuous_const.intervalIntegrable _ _)
-          (hc.intervalIntegrable _ _) fun φ' hφ' ↦ hbox_ge u' hu' φ' hφ'
+        exact intervalIntegral.integral_mono_on hφ_lt.le (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _)
+          (hc.intervalIntegrable (μ := MeasureTheory.volume) _ _) fun φ' hφ' ↦ hbox_ge u' hu' φ' hφ'
       linarith
     have houter_ge : vol_lb ≤ ∫ u' in (-1 + ε)..(1 - ε), ∫ φ' in (0 : ℝ)..(2 * Real.pi), Q u' φ' := by
       have hu1_le_u2 : u1 ≤ u2 := by dsimp [u1, u2]; linarith
@@ -597,7 +596,7 @@ private lemma sp_step5b_ibp
         rw [smul_eq_mul] at hconst
         rw [show vol_lb = (u2 - u1) * ((φ2 - φ1) * (Q u φ / 2)) from rfl, ← hconst]
         exact intervalIntegral.integral_mono_on (by dsimp [u1, u2]; linarith)
-          (continuous_const.intervalIntegrable _ _) hi_b fun u' hu' ↦ hinner_ge u' hu'
+          (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _) hi_b fun u' hu' ↦ hinner_ge u' hu'
       linarith
     have hub := hQ_int_bound ε hε_pos hε_lt
     have hsqrt_le : Real.sqrt (2 * ε) ≤ vol_lb / (2 * B) := by
@@ -728,14 +727,14 @@ theorem lemma_3_1_zero_locus_sphere
       intro u hu
       have hconst := intervalIntegral.integral_const (a := (0 : ℝ)) (b := 2 * Real.pi) m
       rw [sub_zero, smul_eq_mul] at hconst; rw [← hconst]
-      exact intervalIntegral.integral_mono_on (by positivity) (continuous_const.intervalIntegrable _ _)
-        ((hg_cont.norm.comp ((continuous_const (y := u)).prodMk continuous_id)).intervalIntegrable _ _)
+      exact intervalIntegral.integral_mono_on (by positivity) (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _)
+        ((hg_cont.norm.comp ((continuous_const (y := u)).prodMk continuous_id)).intervalIntegrable (μ := MeasureTheory.volume) _ _)
         fun φ hφ ↦ hg_ge_m u hu φ hφ
     have hconst := intervalIntegral.integral_const (a := (-1 : ℝ)) (b := 1) (2 * Real.pi * m)
     rw [smul_eq_mul] at hconst
     have hle := intervalIntegral.integral_mono_on (by norm_num : (-1 : ℝ) ≤ 1)
-      (continuous_const.intervalIntegrable _ _)
-      (houter_cont.intervalIntegrable (-1) 1) hinner
+      (continuous_const.intervalIntegrable (μ := MeasureTheory.volume) _ _)
+      (houter_cont.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1) hinner
     linarith
   have h4pim_pos : 0 < 4 * Real.pi * m := by positivity
   linarith

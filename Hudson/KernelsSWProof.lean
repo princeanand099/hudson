@@ -237,6 +237,7 @@ lemma continuous_generalSWKernel_entry (twoJ : ℕ) (ε : SignVector twoJ) (r c 
         fun n ↦ by rw [map_mul, MvPolynomial.eval_X]; rfl
   exact (hQ_cont Q).congr fun n ↦ (hQ n).symm
 
+
 private lemma sphereMuIntegralC_add (twoJ : ℕ) (F G : Sphere2 → ℂ) (hF : Continuous F) (hG : Continuous G) :
     sphereMuIntegralC twoJ (fun n ↦ F n + G n) = sphereMuIntegralC twoJ F + sphereMuIntegralC twoJ G := by
   unfold sphereMuIntegralC
@@ -265,7 +266,7 @@ private lemma sphereMuIntegralC_add (twoJ : ℕ) (F G : Sphere2 → ℂ) (hF : C
         (μ := MeasureTheory.volume) 0 (2 * Real.pi)
       have h1 := Complex.reCLM.intervalIntegral_comp_comm hi
       have h2 := Complex.imCLM.intervalIntegral_comp_comm hi
-      simp only [Complex.reCLM_apply, Complex.imCLM_apply] at h1 h2
+      simp only [Complex.reCLM_apply, Complex.imCLM_apply, Function.comp, id] at h1 h2
       apply Complex.ext <;> simp [h1, h2]
     rw [hEq]; exact (Complex.continuous_ofReal.comp hre).add ((Complex.continuous_ofReal.comp him).mul continuous_const)
   have hcG : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), G (spherePtS2 u φ)) := by
@@ -283,7 +284,7 @@ private lemma sphereMuIntegralC_add (twoJ : ℕ) (F G : Sphere2 → ℂ) (hF : C
         (μ := MeasureTheory.volume) 0 (2 * Real.pi)
       have h1 := Complex.reCLM.intervalIntegral_comp_comm hi
       have h2 := Complex.imCLM.intervalIntegral_comp_comm hi
-      simp only [Complex.reCLM_apply, Complex.imCLM_apply] at h1 h2
+      simp only [Complex.reCLM_apply, Complex.imCLM_apply, Function.comp, id] at h1 h2
       apply Complex.ext <;> simp [h1, h2]
     rw [hEq]; exact (Complex.continuous_ofReal.comp hre).add ((Complex.continuous_ofReal.comp him).mul continuous_const)
   rw [intervalIntegral.integral_add (hcF.intervalIntegrable (μ := MeasureTheory.volume) (-1) 1)
@@ -317,32 +318,36 @@ private lemma sphereMuIntegralC_const (twoJ : ℕ) (c : ℂ) :
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   push_cast; field_simp [hpi]; ring
 
-set_option maxHeartbeats 1600000 in
-/-- Every `generalSWKernel twoJ ε` satisfies all 7 Stratonovich–Weyl axioms. -/
-theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
-    IsSphericalSWKernel twoJ (generalSWKernel twoJ ε) := by
+
+private lemma generalSWKernel_cov (twoJ : ℕ) (ε : SignVector twoJ)
+    (a : Sphere2) (θ : ℝ) (n : Sphere2) :
+    spinRot twoJ a.1 θ * generalSWKernel twoJ ε n * (spinRot twoJ a.1 θ)ᴴ =
+      generalSWKernel twoJ ε (rodriguesS2 a θ n) := by
+  dsimp [generalSWKernel]
+  rw [Matrix.mul_sum, Matrix.sum_mul]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [Matrix.mul_smul, Matrix.smul_mul, evalRealPolyOp_conj _ _ _
+    (spinRot_mul_conjTranspose_self twoJ a θ) (spinRot_conjTranspose_mul_self twoJ a θ),
+    spinRot_conj_spinDotJ]
+  rfl
+
+private lemma generalSWKernel_herm (twoJ : ℕ) (ε : SignVector twoJ) (n : Sphere2) :
+    (generalSWKernel twoJ ε n).IsHermitian := by
+  dsimp [generalSWKernel]
+  rw [Matrix.IsHermitian, Matrix.conjTranspose_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [Matrix.conjTranspose_smul, star_trivial, (evalRealPolyOp_isHermitian _ (spinDotJ_isHermitian twoJ n.1)).eq]
+
+private lemma generalSWKernel_trace (twoJ : ℕ) (ε : SignVector twoJ) (n : Sphere2) :
+    (generalSWKernel twoJ ε n).trace = 1 := by
   let Δ := generalSWKernel twoJ ε
-  have hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2),
-      spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n) := by
-    intro a θ n
-    dsimp [Δ, generalSWKernel]
-    rw [Matrix.mul_sum, Matrix.sum_mul]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [Matrix.mul_smul, Matrix.smul_mul, evalRealPolyOp_conj _ _ _
-      (spinRot_mul_conjTranspose_self twoJ a θ) (spinRot_conjTranspose_mul_self twoJ a θ),
-      spinRot_conj_spinDotJ]
-    rfl
-  have hherm : ∀ n : Sphere2, (Δ n).IsHermitian := by
-    intro n
-    dsimp [Δ, generalSWKernel]
-    rw [Matrix.IsHermitian, Matrix.conjTranspose_sum]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [Matrix.conjTranspose_smul, star_trivial, (evalRealPolyOp_isHermitian _ (spinDotJ_isHermitian twoJ n.1)).eq]
+  have hcov := generalSWKernel_cov twoJ ε
   have htrace_ez : (Δ ezS2).trace = 1 := by
     dsimp [Δ, generalSWKernel]
     rw [spinDotJ_ez, Matrix.trace_sum]
     rw [Finset.sum_eq_single (0 : Fin (twoJ + 1))]
-    · rw [Matrix.trace_smul, Complex.real_smul, show (0 : Fin (twoJ + 1)) = ⟨0, Nat.zero_lt_succ twoJ⟩ from rfl, discPoly_zero_eq]; unfold spinJz; rw [evalRealPolyOp_diagonal, Matrix.trace_diagonal]
+    · have hd0 : discPoly twoJ 0 = Polynomial.C (1 / Real.sqrt ((twoJ : ℝ) + 1)) := discPoly_zero_eq twoJ
+      rw [Matrix.trace_smul, Complex.real_smul, hd0]; unfold spinJz; rw [evalRealPolyOp_diagonal, Matrix.trace_diagonal]
       simp only [Polynomial.eval_C, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       have hε0 : ε.1 0 = 1 := ε.2.1
       rw [hε0]
@@ -382,6 +387,12 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
     obtain ⟨a, θ, haθ⟩ := exists_rodrigues_ez_eq n
     have hro : rodriguesS2 a θ ezS2 = n := Subtype.ext haθ
     rw [← hro, ← hcov a θ ezS2, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul, htrace_ez]
+  exact htrace n
+
+private lemma generalSWKernel_sq_trace (twoJ : ℕ) (ε : SignVector twoJ) (n : Sphere2) :
+    (generalSWKernel twoJ ε n * generalSWKernel twoJ ε n).trace = ((twoJ : ℂ) + 1) := by
+  let Δ := generalSWKernel twoJ ε
+  have hcov := generalSWKernel_cov twoJ ε
   have hsq_ez : (Δ ezS2 * Δ ezS2).trace = ((twoJ : ℂ) + 1) := by
     dsimp [Δ, generalSWKernel]
     rw [spinDotJ_ez, Matrix.sum_mul, Matrix.trace_sum]
@@ -450,6 +461,15 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
             rw [spinRot_conjTranspose_mul_self]
         _ = _ := by noncomm_ring
     rw [hprod, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul, hsq_ez]
+  exact hsq n
+
+set_option maxHeartbeats 800000 in
+private lemma generalSWKernel_resolution (twoJ : ℕ) (ε : SignVector twoJ)
+    (r c : Fin (twoJ + 1)) :
+    sphereMuIntegralC twoJ (fun n ↦ generalSWKernel twoJ ε n r c) = (1 : SpinOp twoJ) r c := by
+  let Δ := generalSWKernel twoJ ε
+  have hcov := generalSWKernel_cov twoJ ε
+  have htrace := generalSWKernel_trace twoJ ε
   -- Field 3: `resolution`.
   have hres : ∀ r c : Fin (twoJ + 1), sphereMuIntegralC twoJ (fun n ↦ Δ n r c) = (1 : SpinOp twoJ) r c := by
     let M : SpinOp twoJ := fun r c ↦ sphereMuIntegralC twoJ (fun n ↦ Δ n r c)
@@ -475,12 +495,15 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
             (fun l _ ↦ Continuous.mul continuous_const (continuous_generalSWKernel_entry twoJ ε l k))]
           refine Finset.sum_congr rfl fun l _ ↦ ?_
           rw [sphereMuIntegralC_const_mul twoJ]; dsimp [M]; ring
-        rw [← h1']
         have hcov_rc : (fun n : Sphere2 ↦ (spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ) r c) =
             fun n ↦ Δ (rodriguesS2 a θ n) r c := by
           funext n; exact congr_fun (congr_fun (hcov a θ n) r) c
-        rw [hcov_rc]
-        exact sphereMuIntegralC_rodriguesS2 twoJ a θ (continuous_generalSWKernel_entry twoJ ε r c)
+        calc (spinRot twoJ a.1 θ * M * (spinRot twoJ a.1 θ)ᴴ) r c
+            = sphereMuIntegralC twoJ (fun n ↦ (spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ) r c) := h1'.symm
+          _ = sphereMuIntegralC twoJ (fun n ↦ Δ (rodriguesS2 a θ n) r c) :=
+              congr_arg (sphereMuIntegralC twoJ) hcov_rc
+          _ = sphereMuIntegralC twoJ (fun n ↦ Δ n r c) :=
+              sphereMuIntegralC_rodriguesS2 twoJ a θ (continuous_generalSWKernel_entry twoJ ε r c)
       calc spinRot twoJ a.1 θ * M = spinRot twoJ a.1 θ * M * 1 := (mul_one _).symm
         _ = spinRot twoJ a.1 θ * M * ((spinRot twoJ a.1 θ)ᴴ * spinRot twoJ a.1 θ) := by
             rw [spinRot_conjTranspose_mul_self]
@@ -574,6 +597,17 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
     by_cases hrc : r = c
     · subst hrc; rw [hM_const r, hM00, Matrix.one_apply_eq]
     · rw [hM_diag r c hrc, Matrix.one_apply_ne hrc]
+  exact hres r c
+
+set_option maxHeartbeats 1600000 in
+private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B : SpinOp twoJ) :
+    sphereMuIntegralC twoJ (fun n ↦ wignerFn (generalSWKernel twoJ ε) A n * wignerFn (generalSWKernel twoJ ε) B n) =
+      (A * B).trace := by
+  let Δ := generalSWKernel twoJ ε
+  have hcov := generalSWKernel_cov twoJ ε
+  have hherm := generalSWKernel_herm twoJ ε
+  have htrace := generalSWKernel_trace twoJ ε
+  have hsq := generalSWKernel_sq_trace twoJ ε
   -- Field 5: `tracial`.
   have htracial : ∀ A B : SpinOp twoJ,
       sphereMuIntegralC twoJ (fun n ↦ wignerFn Δ A n * wignerFn Δ B n) = (A * B).trace := by
@@ -591,8 +625,8 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
           fun n ↦ wignerFn Δ B1 n * Δ n r c + wignerFn Δ B2 n * Δ n r c := by
         funext n; unfold wignerFn; rw [add_mul, Matrix.trace_add, add_mul]
       rw [heq, sphereMuIntegralC_add twoJ (fun n ↦ wignerFn Δ B1 n * Δ n r c) (fun n ↦ wignerFn Δ B2 n * Δ n r c)
-        (Continuous.mul (hwig_cont B1) (continuous_generalSWKernel_entry twoJ ε r c))
-        (Continuous.mul (hwig_cont B2) (continuous_generalSWKernel_entry twoJ ε r c))]; rfl
+        ((hwig_cont B1).mul (continuous_generalSWKernel_entry twoJ ε r c))
+        ((hwig_cont B2).mul (continuous_generalSWKernel_entry twoJ ε r c))]; rfl
     have hT_smul : ∀ (c : ℂ) (B : SpinOp twoJ), T (c • B) = c • T B := fun c B ↦ by
       ext r k; dsimp [T]
       have heq : (fun n ↦ wignerFn Δ (c • B) n * Δ n r k) =
@@ -641,7 +675,7 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
         rw [hprod, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul]
       dsimp [T]
       rw [← sphereMuIntegralC_rodriguesS2 twoJ a θ
-        (Continuous.mul (hwig_cont _) (continuous_generalSWKernel_entry twoJ ε r c))]
+        ((hwig_cont _).mul (continuous_generalSWKernel_entry twoJ ε r c))]
       congr 1; funext n; rw [hwig_rot n, hcov a θ n]
     -- Differentiating `hT_conj` at `θ = 0` shows `T` commutes with `adOp (spinDotJ a.1)`.
     have hT_ad : ∀ (a : Sphere2) (B : SpinOp twoJ),
@@ -1136,6 +1170,18 @@ theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [sphereMuIntegralC_const_mul twoJ]; rfl
     rw [← hEq, hT_id B]
+  exact htracial A B
+
+/-- Every `generalSWKernel twoJ ε` satisfies all 7 Stratonovich–Weyl axioms. -/
+theorem isSphericalSWKernel_general (twoJ : ℕ) (ε : SignVector twoJ) :
+    IsSphericalSWKernel twoJ (generalSWKernel twoJ ε) := by
+  let Δ := generalSWKernel twoJ ε
+  have hcov := generalSWKernel_cov twoJ ε
+  have hherm := generalSWKernel_herm twoJ ε
+  have htrace := generalSWKernel_trace twoJ ε
+  have hsq := generalSWKernel_sq_trace twoJ ε
+  have hres := generalSWKernel_resolution twoJ ε
+  have htracial := generalSWKernel_tracial twoJ ε
   -- Field 7: `poly_deg`.
   have hpoly : ∀ A : SpinOp twoJ, IsSphericalPoly twoJ (wignerFn Δ A) := by
     intro A
