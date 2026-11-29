@@ -64,7 +64,7 @@ lemma spherePtS2_surjective_Icc (q : Sphere2) :
     have hy0 : q.1 1 = 0 := by nlinarith
     refine ⟨q.1 2, ⟨hu_ge, hu_le⟩, 0, ⟨le_rfl, by positivity⟩, ?_⟩
     apply Subtype.ext; ext i
-    fin_cases i <;> simp [spherePtS2, spherePtVec, mkVec3, hclamp, hr0, hx0, hy0]
+    fin_cases i <;> simp [spherePtS2, spherePtVec, mkVec3, hclamp, hx0, hy0] <;> exact hr0
   · have hr_pos : 0 < r := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hr0)
     set z : ℂ := ⟨q.1 0 / r, q.1 1 / r⟩
     have hz_norm : ‖z‖ = 1 := by
@@ -96,12 +96,14 @@ lemma spherePtS2_surjective_Icc (q : Sphere2) :
     refine ⟨q.1 2, ⟨hu_ge, hu_le⟩, φ, hφ_mem, ?_⟩
     apply Subtype.ext; ext i
     fin_cases i
-    · change r * Real.cos φ = q.1 0
+    · simp only [spherePtS2, spherePtVec, mkVec3, hclamp, Matrix.cons_val_zero]
+      change r * Real.cos φ = q.1 0
       rw [hcosφ, mul_div_cancel₀ _ hr_pos.ne']
-    · change r * Real.sin φ = q.1 1
+    · simp only [spherePtS2, spherePtVec, mkVec3, hclamp, Matrix.cons_val_one, Matrix.head_cons]
+      change r * Real.sin φ = q.1 1
       rw [hsinφ, mul_div_cancel₀ _ hr_pos.ne']
-    · change max (-1 : ℝ) (min 1 (q.1 2)) = q.1 2
-      exact hclamp
+    · simp only [spherePtS2, spherePtVec, mkVec3, hclamp, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+      rfl
 
 instance : ConnectedSpace Sphere2 := by
   have hsurj : Function.Surjective (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) := by
@@ -111,7 +113,8 @@ instance : ConnectedSpace Sphere2 := by
   have himg : IsConnected (Set.range (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2)) :=
     isConnected_range continuous_spherePtS2_pair
   rw [hsurj.range_eq] at himg
-  exact ⟨himg.isPreconnected, himg.nonempty.to_subtype⟩
+  haveI : PreconnectedSpace Sphere2 := ⟨himg.isPreconnected⟩
+  exact ⟨himg.nonempty.to_subtype⟩
 
 /-! ### 1. `SU2` Action on `Sphere2` via `su2AdMat` -/
 
@@ -240,6 +243,7 @@ instance sphere2Mu_isOpenPosMeasure : Measure.IsOpenPosMeasure sphere2Mu := by
   have hmem1 : (u1, φ1) ∈ (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) ⁻¹' U := by
     change spherePtS2 u1 φ1 ∈ U; rw [hq_eq]; exact hq
   rcases Metric.isOpen_iff.mp hpre_open (u1, φ1) hmem1 with ⟨r, hr_pos, hball⟩
+  -- Perturb `(u1, φ1) ∈ [-1, 1] × [0, 2π]` slightly into the open box `(-1, 1) × (0, 2π)`.
   let u0 : ℝ := if u1 ≤ 0 then u1 + min (r / 4) (1 / 2) else u1 - min (r / 4) (1 / 2)
   let φ0 : ℝ := if φ1 ≤ Real.pi then φ1 + min (r / 4) (Real.pi / 2) else φ1 - min (r / 4) (Real.pi / 2)
   have hu0_mem : u0 ∈ Set.Ioo (-1 : ℝ) 1 := by
@@ -281,9 +285,9 @@ instance sphere2Mu_isOpenPosMeasure : Measure.IsOpenPosMeasure sphere2Mu := by
   have hbox_pos : 0 < sphereBoxMu (Set.Ioo (u0 - δ / 2) (u0 + δ / 2) ×ˢ Set.Ioo (φ0 - δ / 2) (φ0 + δ / 2)) := by
     rw [sphereBoxMu, Measure.prod_prod]
     have hsub1 : Set.Ioo (u0 - δ / 2) (u0 + δ / 2) ⊆ Set.Ioo (-1 : ℝ) 1 := fun u hu ↦
-      (hsub ⟨hu, ⟨by linarith, by linarith⟩⟩).2.1
+      (hsub (p := (u, φ0)) ⟨hu, ⟨by linarith, by linarith⟩⟩).2.1
     have hsub2 : Set.Ioo (φ0 - δ / 2) (φ0 + δ / 2) ⊆ Set.Ioo (0 : ℝ) (2 * Real.pi) := fun φ hφ ↦
-      (hsub ⟨⟨by linarith, by linarith⟩, hφ⟩).2.2
+      (hsub (p := (u0, φ)) ⟨⟨by linarith, by linarith⟩, hφ⟩).2.2
     rw [Measure.restrict_apply isOpen_Ioo.measurableSet, Set.inter_eq_left.mpr hsub1,
       Measure.restrict_apply isOpen_Ioo.measurableSet, Set.inter_eq_left.mpr hsub2,
       Real.volume_Ioo, Real.volume_Ioo]
@@ -336,7 +340,7 @@ lemma integral_sphere2Mu_eq_sphereMuIntegralC {F : Sphere2 → ℂ} (hF : Contin
       · rfl
       · have hcont : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) :=
           intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-            (hF.comp continuous_spherePtS2_pair) 0 (2 * Real.pi)
+            (f := fun u φ ↦ F (spherePtS2 u φ)) (hF.comp continuous_spherePtS2_pair) 0 (2 * Real.pi)
         exact hcont.intervalIntegrable _ _
     simp only [Complex.mul_re, Complex.div_ofNat_re, Complex.ofReal_re, Complex.ofReal_im,
       Complex.natCast_re, Complex.natCast_im, Complex.one_re, Complex.one_im, Complex.add_re,
@@ -344,7 +348,6 @@ lemma integral_sphere2Mu_eq_sphereMuIntegralC {F : Sphere2 → ℂ} (hF : Contin
     rw [hre2]
     simp_rw [hre1]
     simp [Complex.inv_re, Complex.normSq_ofReal, div_eq_mul_inv]
-    ring
   · rw [← Complex.imCLM_apply, ← ContinuousLinearMap.integral_comp_comm _ hint]
     change ∫ x, (Complex.im ∘ F) x ∂sphere2Mu = (sphereMuIntegralC 1 F).im
     rw [integral_sphere2Mu_eq_sphereMuIntegral (Complex.continuous_im.comp hF)]
@@ -360,7 +363,7 @@ lemma integral_sphere2Mu_eq_sphereMuIntegralC {F : Sphere2 → ℂ} (hF : Contin
       · rfl
       · have hcont : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) :=
           intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-            (hF.comp continuous_spherePtS2_pair) 0 (2 * Real.pi)
+            (f := fun u φ ↦ F (spherePtS2 u φ)) (hF.comp continuous_spherePtS2_pair) 0 (2 * Real.pi)
         exact hcont.intervalIntegrable _ _
     simp only [Complex.mul_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
       Complex.natCast_re, Complex.natCast_im, Complex.one_re, Complex.one_im, Complex.add_re,
@@ -368,7 +371,6 @@ lemma integral_sphere2Mu_eq_sphereMuIntegralC {F : Sphere2 → ℂ} (hF : Contin
     rw [him2]
     simp_rw [him1]
     simp [Complex.inv_re, Complex.inv_im, Complex.normSq_ofReal, div_eq_mul_inv]
-    ring
 
 lemma sphere2Mu_univ : sphere2Mu Set.univ = ENNReal.ofReal (2 : ℝ) := by
   have hreal : sphere2Mu.real Set.univ = 2 := by
@@ -537,18 +539,26 @@ lemma norm_sq_onb_comb (n0 : Sphere2) (a b c : ℝ) :
     RCLike.conj_to_real]
   ring
 
+/-- Inverse map of the open hemisphere chart centered at `n₀ ∈ S²`. -/
+noncomputable def sphereHemiInv (n0 : Sphere2) (y : Fin 2 → ℝ) : Sphere2 :=
+  if h : y 0 ^ 2 + y 1 ^ 2 < 1 then
+    ⟨y 0 • sphereTan1 n0 + y 1 • sphereTan2 n0 + Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) • n0.1, by
+      have hsq : ‖y 0 • sphereTan1 n0 + y 1 • sphereTan2 n0 +
+          Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) • n0.1‖ ^ 2 = 1 := by
+        rw [norm_sq_onb_comb, Real.sq_sqrt (by linarith)]; ring
+      nlinarith [norm_nonneg (y 0 • sphereTan1 n0 + y 1 • sphereTan2 n0 +
+        Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) • n0.1)]⟩
+  else n0
+
+lemma sphereHemiInv_val {n0 : Sphere2} {y : Fin 2 → ℝ} (hy : y 0 ^ 2 + y 1 ^ 2 < 1) :
+    (sphereHemiInv n0 y).1 =
+      y 0 • sphereTan1 n0 + y 1 • sphereTan2 n0 + Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) • n0.1 := by
+  simp [sphereHemiInv, hy]
+
 /-- Open hemisphere real-analytic chart centered at `n₀ ∈ S²`. -/
 noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2 (Fin 2 → ℝ) where
   toFun n := ![inner ℝ n.1 (sphereTan1 n0), inner ℝ n.1 (sphereTan2 n0)]
-  invFun y :=
-    if h : y 0 ^ 2 + y 1 ^ 2 < 1 then
-      ⟨y 0 • sphereTan1 n0 + y 1 • sphereTan2 n0 + Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) • n0.1, by
-        have hsq : ‖y 0 • sphereTan1 n0 + y 1 • sphereTan2 n0 +
-            Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) • n0.1‖ ^ 2 = 1 := by
-          rw [norm_sq_onb_comb, Real.sq_sqrt (by linarith)]; ring
-        nlinarith [norm_nonneg (y 0 • sphereTan1 n0 + y 1 • sphereTan2 n0 +
-          Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) • n0.1)]⟩
-    else n0
+  invFun := sphereHemiInv n0
   source := {n : Sphere2 | 0 < inner ℝ n.1 n0.1}
   target := {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1}
   map_source' n hn := by
@@ -565,9 +575,8 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
   map_target' y hy := by
     have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
     obtain ⟨_, _, he1n, he2n, _⟩ := sphereTan_orthonormal n0
-    change 0 < inner ℝ (if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 n0.1
-    rw [dif_pos hy']
-    dsimp only
+    change 0 < inner ℝ (sphereHemiInv n0 y).1 n0.1
+    rw [sphereHemiInv_val hy']
     rw [inner_add_left, inner_add_left, inner_smul_left, inner_smul_left, inner_smul_left,
       he1n, he2n, real_inner_self_eq_norm_sq, n0.2]
     simp only [RCLike.conj_to_real, mul_zero, add_zero, zero_add, one_pow, mul_one]
@@ -584,8 +593,8 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
       have hpos : 0 < inner ℝ n.1 n0.1 ^ 2 := sq_pos_of_pos hn'
       linarith
     apply Subtype.ext
-    change (if h : inner ℝ n.1 (sphereTan1 n0) ^ 2 + inner ℝ n.1 (sphereTan2 n0) ^ 2 < 1 then _ else n0).1 = n.1
-    rw [dif_pos hlt]
+    change (sphereHemiInv n0 ![inner ℝ n.1 (sphereTan1 n0), inner ℝ n.1 (sphereTan2 n0)]).1 = n.1
+    rw [sphereHemiInv_val (by simpa using hlt)]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
     have hsqrt : Real.sqrt (1 - inner ℝ n.1 (sphereTan1 n0) ^ 2 - inner ℝ n.1 (sphereTan2 n0) ^ 2) =
         inner ℝ n.1 n0.1 := by
@@ -600,9 +609,9 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
     have hn1 : inner ℝ n0.1 (sphereTan1 n0) = 0 := by rw [real_inner_comm]; exact he1n
     have hn2 : inner ℝ n0.1 (sphereTan2 n0) = 0 := by rw [real_inner_comm]; exact he2n
     ext i
-    change (![inner ℝ (if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 (sphereTan1 n0),
-      inner ℝ (if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 (sphereTan2 n0)]) i = y i
-    rw [dif_pos hy']
+    change (![inner ℝ (sphereHemiInv n0 y).1 (sphereTan1 n0),
+      inner ℝ (sphereHemiInv n0 y).1 (sphereTan2 n0)]) i = y i
+    rw [sphereHemiInv_val hy']
     fin_cases i
     · simp only [Matrix.cons_val_zero, inner_add_left, inner_smul_left,
         real_inner_self_eq_norm_sq, he1, he21, hn1, RCLike.conj_to_real]
@@ -632,9 +641,7 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
         ((continuous_apply 1).pow 2))).smul continuous_const
     rw [continuousOn_iff_continuous_restrict]
     refine Continuous.subtype_mk ?_ _
-    refine hcont.restrict.congr fun y ↦ ?_
-    have hy' : y.1 0 ^ 2 + y.1 1 ^ 2 < 1 := y.2
-    simp [hy']
+    exact hcont.restrict.congr fun y ↦ (sphereHemiInv_val y.2).symm
 
 lemma sphereHemiChart_target_preconnected (n0 : Sphere2) :
     IsPreconnected (sphereHemiChart n0).target := by
@@ -676,7 +683,7 @@ lemma analyticOnNhd_sqrt_disk :
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y0
     exact (analyticAt_const.sub (h0.pow 2)).sub (h1.pow 2)
   have hlog_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.log (p y)) y0 :=
-    hp_ana.log hp_pos.ne'
+    (analyticAt_id.log hp_pos).comp hp_ana
   have hexp_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.exp ((1 / 2 : ℝ) * Real.log (p y))) y0 :=
     (analyticAt_const.mul hlog_ana).rexp
   have hsqrt_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.sqrt (p y)) y0 := by
@@ -698,12 +705,12 @@ lemma spinHalfKernel_analytic_in_chart (n0 : Sphere2) (r c : Fin 2) :
     intro y _
     have hproj : AnalyticAt ℝ (fun z : Fin 2 → ℝ ↦ z 0) y :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)).analyticAt y
-    exact (Complex.ofRealCLM.analyticAt (y 0)).comp hproj
+    exact AnalyticAt.comp (g := fun z : Fin 2 → ℝ ↦ z 0) (Complex.ofRealCLM.analyticAt (y 0)) hproj
   have h1 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 1 : ℂ)) (sphereHemiChart n0).target := by
     intro y _
     have hproj : AnalyticAt ℝ (fun z : Fin 2 → ℝ ↦ z 1) y :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y
-    exact (Complex.ofRealCLM.analyticAt (y 1)).comp hproj
+    exact AnalyticAt.comp (g := fun z : Fin 2 → ℝ ↦ z 1) (Complex.ofRealCLM.analyticAt (y 1)) hproj
   have hsq : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) : ℂ))
       (sphereHemiChart n0).target := analyticOnNhd_sqrt_disk
   have hcoord : ∀ j : Fin 3, AnalyticOnNhd ℝ
@@ -717,8 +724,8 @@ lemma spinHalfKernel_analytic_in_chart (n0 : Sphere2) (r c : Fin 2) :
         (sphereHemiChart n0).target := by
       intro y hy
       have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
-      change _ = ((if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 j : ℂ)
-      rw [dif_pos hy']
+      change _ = ((sphereHemiInv n0 y).1 j : ℂ)
+      rw [sphereHemiInv_val hy']
       simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, Complex.ofReal_add,
         Complex.ofReal_mul]
     have hana : AnalyticOnNhd ℝ
