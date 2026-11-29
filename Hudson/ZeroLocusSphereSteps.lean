@@ -8,11 +8,10 @@ import Hudson.Basic
 import Hudson.SphereHarmonicLaplacian
 
 /-!
-# Sphere Zero-Locus Steps 1–4
+# Sphere Specialization of Lemma 3.1 (Steps 1–4)
 
-Constructs the global continuous phase `spAlpha` on `(-1, 1) × ℝ` for a nonvanishing
-homogeneous harmonic polynomial on `S²`, proves `2π`-periodicity in `φ`, `u`-differentiability,
-and uniform boundedness `|spAlpha j P u φ| ≤ Mα`.
+Constructs the global polar phase lift `spAlpha` on `(-1, 1) × ℝ`, proves `2π`-periodicity
+in `φ`, `u`-differentiability `sp_step3`, and the uniform phase bound `sp_step4`.
 -/
 
 open scoped BigOperators
@@ -20,7 +19,7 @@ open MvPolynomial
 
 namespace Hudson
 
-lemma hasDerivAt_integral_of_continuousOn_Ioo {f : ℝ → ℝ} {a b t0 t : ℝ}
+private lemma hasDerivAt_integral_of_continuousOn_Ioo {f : ℝ → ℝ} {a b t0 t : ℝ}
     (hf : ContinuousOn f (Set.Ioo a b)) (ht0 : t0 ∈ Set.Ioo a b) (ht : t ∈ Set.Ioo a b) :
     HasDerivAt (fun s ↦ ∫ r in t0..s, f r) (f t) t := by
   let a' : ℝ := (a + min t0 t) / 2
@@ -219,7 +218,7 @@ lemma sp_step1_2
         (fun s hs ↦ (hderiv s hs).differentiableAt.differentiableWithinAt)
         (fun s hs ↦ by
           rw [fderivWithin_of_isOpen isOpen_Ioo hs, (hderiv s hs).hasFDerivAt.fderiv]
-          ext x; simp)
+          ext; simp)
         hu (show (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 from ⟨by norm_num, by norm_num⟩)
       simpa using hc
     have h1 := hphi_const φ
@@ -373,6 +372,20 @@ lemma sp_step1_2
     dsimp [α, spAlpha]; rw [hwind_zero u ⟨hu.1.le, hu.2.le⟩, intervalIntegral.integral_same]
   exact ⟨hpolar, hα_per⟩
 
+private lemma integral_inv_sqrt_one_sub_sq (a b : ℝ) (ha : -1 < a) (hab : a ≤ b) (hb : b < 1) :
+    ∫ s in a..b, (1 / Real.sqrt (1 - s ^ 2)) = Real.arcsin b - Real.arcsin a := by
+  have hcont : ContinuousOn (fun s : ℝ ↦ 1 / Real.sqrt (1 - s ^ 2)) (Set.Icc a b) := by
+    refine continuousOn_const.div
+      (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
+      fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [ha, hb, hs.1, hs.2])).ne'
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := Real.arcsin)
+    (fun s hs ↦ by
+      rw [Set.uIcc_of_le hab] at hs
+      have hd := Real.hasDerivAt_arcsin (by linarith [ha, hs.1]) (by linarith [hb, hs.2])
+      simpa [one_div] using hd)
+    (hcont.intervalIntegrable_of_Icc hab)
+
 set_option maxHeartbeats 800000 in
 private lemma sp_step3
     (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (hhom : P.IsHomogeneous j)
@@ -414,7 +427,8 @@ private lemma sp_step3
       Complex.continuous_im.comp_continuousOn
         ((hgu_cont φ).div (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousOn
           fun r hr ↦ hg_ne r ⟨hr.1.le, hr.2.le⟩ φ)
-    have hd := hasDerivAt_integral_of_continuousOn_Ioo hαu_cont ⟨by norm_num, by norm_num⟩ hs
+    have h0_mem : (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+    have hd := hasDerivAt_integral_of_continuousOn_Ioo hαu_cont h0_mem hs
     simpa [γ] using hd.const_add (α 0 φ)
   have hγ_polar : ∀ s ∈ Set.Ioo (-1 : ℝ) 1,
       g s φ / (‖g s φ‖ : ℂ) = (g 0 0 / (‖g 0 0‖ : ℂ)) * Complex.exp (Complex.I * (γ s : ℂ)) := by
@@ -431,7 +445,7 @@ private lemma sp_step3
       (fun r hr ↦ (hd r hr).differentiableAt.differentiableWithinAt)
       (fun r hr ↦ by
         rw [fderivWithin_of_isOpen isOpen_Ioo hr, (hd r hr).hasFDerivAt.fderiv]
-        ext x; simp)
+        ext; simp)
       hs (show (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 from ⟨by norm_num, by norm_num⟩)
     simp only [intervalIntegral.integral_same, Complex.ofReal_zero, mul_zero, Complex.exp_zero,
       mul_one] at hc
@@ -466,7 +480,8 @@ private lemma sp_step3
           Complex.continuous_im.comp_continuousOn
             ((hgu_cont 0).div (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousOn
               fun r hr ↦ hg_ne r ⟨hr.1.le, hr.2.le⟩ 0)
-        exact (hasDerivAt_integral_of_continuousOn_Ioo hαu0_cont ⟨by norm_num, by norm_num⟩ hs).continuousAt.continuousWithinAt
+        have h0_mem : (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+        exact (hasDerivAt_integral_of_continuousOn_Ioo hαu0_cont h0_mem hs).continuousAt.continuousWithinAt
       have h2 : ContinuousOn (fun s ↦ ∫ t in (0 : ℝ)..φ, αφ s t) (Set.Ioo (-1 : ℝ) 1) := by
         rw [Metric.continuousOn_iff]
         intro u0 hu0 ε hε
@@ -534,7 +549,7 @@ private lemma sp_step3
   exact (hγ_deriv u hu).congr_of_eventuallyEq
     (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hu) hα_eq_γ)
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
 private lemma sp_step4
     (j : ℕ) (P : MvPolynomial (Fin 3) ℂ) (hhom : P.IsHomogeneous j)
     (hno : ∀ n0 : Sphere2, MvPolynomial.eval (fun i ↦ (n0.1 i : ℂ)) P ≠ 0) :
@@ -604,19 +619,6 @@ private lemma sp_step4
           ≤ (C / Real.sqrt (1 - s ^ 2)) / m :=
             div_le_div₀ (by positivity) hgu_le hm_pos hgn
         _ = (C / m) * (1 / Real.sqrt (1 - s ^ 2)) := by ring
-    have harcsin : ∀ a b : ℝ, -1 < a → a ≤ b → b < 1 →
-        ∫ s in a..b, (1 / Real.sqrt (1 - s ^ 2)) = Real.arcsin b - Real.arcsin a := by
-      intro a b ha hab hb
-      have hcont : ContinuousOn (fun s : ℝ ↦ 1 / Real.sqrt (1 - s ^ 2)) (Set.Icc a b) := by
-        refine continuousOn_const.div (Real.continuous_sqrt.comp (continuous_const.sub (continuous_id.pow 2))).continuousOn
-          fun s hs ↦ (Real.sqrt_pos.mpr (by nlinarith [ha, hb, hs.1, hs.2])).ne'
-      exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (f := Real.arcsin)
-        (fun s hs ↦ by
-          rw [Set.uIcc_of_le hab] at hs
-          have hd := Real.hasDerivAt_arcsin (by linarith [ha, hs.1]) (by linarith [hb, hs.2])
-          simpa [one_div] using hd)
-        (hcont.intervalIntegrable_of_Icc hab)
     rcases le_total 0 u with h0u | hu0
     · have hint_g : IntervalIntegrable (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) MeasureTheory.volume 0 u := by
         have hc : ContinuousOn (fun s ↦ (C / m) * (1 / Real.sqrt (1 - s ^ 2))) (Set.Icc 0 u) :=
@@ -626,8 +628,8 @@ private lemma sp_step4
         exact hc.intervalIntegrable_of_Icc h0u
       have hle := intervalIntegral.norm_integral_le_of_norm_le h0u
         (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_le h0u])) hint_g
-      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul, harcsin 0 u (by norm_num) h0u hu.2,
-        Real.arcsin_zero, sub_zero] at hle
+      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul,
+        integral_inv_sqrt_one_sub_sq 0 u (by norm_num) h0u hu.2, Real.arcsin_zero, sub_zero] at hle
       exact hle.trans (mul_le_mul_of_nonneg_left (Real.arcsin_le_pi_div_two u) (by positivity))
     · have hsymm : |∫ s in (0 : ℝ)..u, αu s 0| = |∫ s in u..0, αu s 0| := by
         rw [intervalIntegral.integral_symm, abs_neg]
@@ -640,8 +642,8 @@ private lemma sp_step4
         exact hc.intervalIntegrable_of_Icc hu0
       have hle := intervalIntegral.norm_integral_le_of_norm_le hu0
         (Filter.Eventually.of_forall fun s hs ↦ hle_pt s (by rwa [Set.uIoc_of_ge hu0])) hint_g
-      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul, harcsin u 0 hu.1 hu0 (by norm_num),
-        Real.arcsin_zero, zero_sub] at hle
+      rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul,
+        integral_inv_sqrt_one_sub_sq u 0 hu.1 hu0 (by norm_num), Real.arcsin_zero, zero_sub] at hle
       have hneg : -Real.arcsin u ≤ Real.pi / 2 := by linarith [Real.neg_pi_div_two_le_arcsin u]
       exact hle.trans (mul_le_mul_of_nonneg_left hneg (by positivity))
   have h2 : |∫ t in (0 : ℝ)..φ, αφ u t| ≤ (2 * Real.pi) * Mφ := by

@@ -24,40 +24,37 @@ namespace Hudson
 
 /-! ### 1. Explicit Spin-1 Matrix Entries and Part (b) -/
 
-private lemma sqrt2_div_two_eq : ((Real.sqrt 2 : ℝ) : ℂ) / 2 = ((1 / Real.sqrt 2 : ℝ) : ℂ) := by
-  have hne : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
-  have hsq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
-    exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
-  push_cast; field_simp [hne]; exact hsq
-
 private lemma spinJx2_entries :
     let s : ℂ := ((1 / Real.sqrt 2 : ℝ) : ℂ)
     spinJx 2 = Matrix.of ![![0, s, 0], ![s, 0, s], ![0, s, 0]] := by
   intro s
-  have h2 := sqrt2_div_two_eq
+  have hsq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; push_cast; rfl
+  have hne : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
   ext r c
   fin_cases r <;> fin_cases c <;>
     simp only [spinJx, spinJp, spinJm, Matrix.conjTranspose_apply, Matrix.add_apply,
       Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, Fin.isValue, Fin.val_zero, Fin.val_one,
       Fin.val_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, s] <;>
     norm_num <;>
-    · rw [← h2]; ring
+    · field_simp [hne]; rw [show (2 : ℂ) = ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 from hsq.symm]; ring
 
 private lemma spinJy2_entries :
     let s : ℂ := ((1 / Real.sqrt 2 : ℝ) : ℂ)
     spinJy 2 = Matrix.of ![![0, Complex.I * s, 0], ![-Complex.I * s, 0, Complex.I * s], ![0, -Complex.I * s, 0]] := by
   intro s
-  have h2 := sqrt2_div_two_eq
-  have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
+  have hsq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; push_cast; rfl
+  have hne : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
   ext r c
   fin_cases r <;> fin_cases c <;>
     simp only [spinJy, spinJp, spinJm, Matrix.conjTranspose_apply, Matrix.sub_apply,
       Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, Fin.isValue, Fin.val_zero, Fin.val_one,
       Fin.val_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, s] <;>
     norm_num <;>
-    · rw [← h2]; field_simp [Complex.I_ne_zero]; linear_combination -((Real.sqrt 2 : ℝ) : ℂ) * hI2
-        <|> linear_combination ((Real.sqrt 2 : ℝ) : ℂ) * hI2
+    · field_simp [hne]; rw [show (2 : ℂ) = ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 from hsq.symm]; ring
 
 private lemma spinJz2_entries :
     spinJz 2 = Matrix.of ![![-1, 0, 0], ![0, 0, 0], ![0, 0, 1]] := by
@@ -117,15 +114,18 @@ lemma lemma_6_1_part_b (α : ℝ) (hα : α ∈ Set.Icc 0 (Real.pi / 4))
       Complex.conj_ofReal, Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.neg_re,
       Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
       Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.neg_im]
-    have hsq2 : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by
-      rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
+    have hinv2 : (Real.sqrt 2)⁻¹ ^ 2 = 1 / 2 := by rw [inv_pow, Real.sq_sqrt (by norm_num)]
     have hsc_α := Real.sin_sq_add_cos_sq α
     have hsc_φ := Real.cos_sq_add_sin_sq φ
     have hsin2α : Real.sin (2 * α) = 2 * Real.sin α * Real.cos α := Real.sin_two_mul α
     have hcos2φ : Real.cos (2 * φ) = Real.cos φ ^ 2 - Real.sin φ ^ 2 := Real.cos_two_mul' φ
     rw [hsin2α, hcos2φ]
-    nlinarith [hr2, hsq2, hsc_α, hsc_φ, sq_nonneg (Real.sin α), sq_nonneg (Real.cos α),
-      sq_nonneg (Real.cos φ), sq_nonneg (Real.sin φ)]
+    ring_nf
+    simp only [one_div, hinv2]
+    linear_combination (u ^ 2 + (1 - u ^ 2) / 2) * hsc_α +
+      (r ^ 2 * (Real.sin α ^ 2 + Real.cos α ^ 2) / 2) * hsc_φ +
+      ((Real.sin α ^ 2 + Real.cos α ^ 2) / 2 +
+        Real.sin α * Real.cos α * (Real.cos φ ^ 2 - Real.sin φ ^ 2)) * hr2
   have hcos2α_eq : Real.sqrt (1 - Real.sin (2 * α) ^ 2) = Real.cos (2 * α) := by
     have hnn : 0 ≤ Real.cos (2 * α) := Real.cos_nonneg_of_mem_Icc
       ⟨by linarith [hα.1, Real.pi_pos], by linarith [hα.2]⟩
@@ -166,12 +166,12 @@ noncomputable def dickeToCart (ψ : SpinHilbert 2) : Fin 3 → ℂ :=
   ![s * (ψ 0 - ψ 2), -Complex.I * s * (ψ 0 + ψ 2), ψ 1]
 
 lemma cartToDicke_dickeToCart (ψ : SpinHilbert 2) : cartToDicke (dickeToCart ψ) = ψ := by
-  have hsq2 : ((1 / Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 1 / 2 := by
-    have h : (1 / Real.sqrt 2 : ℝ) ^ 2 = 1 / 2 := by rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
-    rw [← Complex.ofReal_pow, h]; push_cast; rfl
+  have hsq2 : ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) ^ 2 = 1 / 2 := by
+    rw [← Complex.ofReal_pow, inv_pow, Real.sq_sqrt (by norm_num)]; push_cast; rfl
   have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
   ext i; fin_cases i <;>
-    · simp only [cartToDicke, dickeToCart, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    · simp only [cartToDicke, dickeToCart, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, one_div]
       ring_nf; simp only [hI2, hsq2]; ring
 
 lemma dickeToCart_norm_sq (ψ : SpinHilbert 2) :
@@ -191,15 +191,14 @@ lemma spinDotJ2_cartToDicke (a : Vec3) (z : Fin 3 → ℂ) :
       (cartToDicke ![Complex.I * ((a 1 : ℂ) * z 2 - (a 2 : ℂ) * z 1),
                      Complex.I * ((a 2 : ℂ) * z 0 - (a 0 : ℂ) * z 2),
                      Complex.I * ((a 0 : ℂ) * z 1 - (a 1 : ℂ) * z 0)]).ofLp := by
-  have hsq2 : ((1 / Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 1 / 2 := by
-    have h : (1 / Real.sqrt 2 : ℝ) ^ 2 = 1 / 2 := by rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
-    rw [← Complex.ofReal_pow, h]; push_cast; rfl
+  have hsq2 : ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) ^ 2 = 1 / 2 := by
+    rw [← Complex.ofReal_pow, inv_pow, Real.sq_sqrt (by norm_num)]; push_cast; rfl
   have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
   ext r; fin_cases r <;>
-    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue,
-        Fin.succ_zero_eq_one, Fin.succ_one_eq_two, spinDotJ, spinJx2_entries,
-        spinJy2_entries, spinJz2_entries, cartToDicke, Matrix.add_apply, Matrix.smul_apply,
-        smul_eq_mul, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, Fin.zero_eta, Fin.mk_one,
+        Fin.reduceFinMk, spinDotJ, spinJx2_entries, spinJy2_entries, spinJz2_entries, cartToDicke,
+        Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.of_apply, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val, one_div]
       ring_nf; simp only [hI2, hsq2]; ring
 
 /-- `SO(3)` action on `ℂ³` via `rodriguesVec` on real and imaginary parts. -/
@@ -238,7 +237,8 @@ lemma spinRot2_cartToDicke (a : Sphere2) (θ : ℝ) (z : Fin 3 → ℂ) :
         · have ha0 : a.1 0 ^ 2 = 1 - a.1 1 ^ 2 - a.1 2 ^ 2 := by linarith
           fin_cases i <;>
           · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-              Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+              Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one,
+              Matrix.cons_val]
             ring_nf; rw [ha0]; ring
       have hd_re := (hvec (WithLp.toLp 2 (fun k ↦ (z k).re))).ofReal_comp
       have hd_im := (hvec (WithLp.toLp 2 (fun k ↦ (z k).im))).ofReal_comp.const_mul Complex.I
@@ -255,19 +255,19 @@ lemma spinRot2_cartToDicke (a : Sphere2) (θ : ℝ) (z : Fin 3 → ℂ) :
       fin_cases c
       · have h := ((hrodC_deriv 0).add ((hrodC_deriv 1).const_mul Complex.I)).const_mul ((1 / Real.sqrt 2 : ℝ) : ℂ)
         convert h using 1
-        simp only [cartToDicke, Pi.smul_apply, smul_eq_mul, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        simp only [cartToDicke, Pi.smul_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         ring_nf; simp only [hI2]; ring
       · convert hrodC_deriv 2 using 1
-        simp only [cartToDicke, Pi.smul_apply, smul_eq_mul, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        simp only [cartToDicke, Pi.smul_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         ring_nf; simp only [hI2]; ring
       · have h := (((hrodC_deriv 0).neg).add ((hrodC_deriv 1).const_mul Complex.I)).const_mul ((1 / Real.sqrt 2 : ℝ) : ℂ)
         convert h using 1
-        simp only [cartToDicke, Pi.smul_apply, smul_eq_mul, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        simp only [cartToDicke, Pi.smul_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         ring_nf; simp only [hI2]; ring
     have hgr : (fun t ↦ g t r) = fun t ↦ ∑ c : Fin 3, spinRot 2 a.1 (-t) r c * (cartToDicke (rodriguesC a t z)).ofLp c := by
       funext t; simp [g, Matrix.mulVec, dotProduct]
     rw [hgr]
-    have hsum := HasDerivAt.sum (u := Finset.univ) (f := fun c t ↦ spinRot 2 a.1 (-t) r c * (cartToDicke (rodriguesC a t z)).ofLp c)
+    have hsum := HasDerivAt.sum (u := Finset.univ) (A := fun c t ↦ spinRot 2 a.1 (-t) r c * (cartToDicke (rodriguesC a t z)).ofLp c)
       fun c _ ↦ (hA s c).mul (hcart_deriv c)
     have hsum' : HasDerivAt (fun t ↦ ∑ c : Fin 3, spinRot 2 a.1 (-t) r c * (cartToDicke (rodriguesC a t z)).ofLp c)
         (∑ c : Fin 3, ((spinRot 2 a.1 (-s) * (Complex.I • spinDotJ 2 a.1)) r c * (cartToDicke (rodriguesC a s z)).ofLp c +
@@ -294,7 +294,7 @@ lemma spinRot2_cartToDicke (a : Sphere2) (θ : ℝ) (z : Fin 3 → ℂ) :
       (fun s ↦ (hg_deriv s r).deriv) θ 0
   have hrod0 : rodriguesC a 0 z = z := by
     funext i; unfold rodriguesC; rw [rodriguesVec_zero, rodriguesVec_zero]
-    exact Complex.re_add_im (z i)
+    simpa [mul_comm] using Complex.re_add_im (z i)
   have hg0 : g 0 = (cartToDicke z).ofLp := by
     dsimp [g]; rw [neg_zero, spinRot_zero, Matrix.one_mulVec, hrod0]
   have hmul := congr_arg (spinRot 2 a.1 θ *ᵥ ·) (hg_const.trans hg0)
@@ -339,7 +339,8 @@ lemma exists_two_rodrigues_onb_to_ey_negex_ez (e1 e2 e3 : Vec3)
   have hsin2 : Real.sin θ2 = f1 0 := by
     dsimp [θ2]; rw [Real.sin_pi_div_two_sub, hcos_arg]
   refine ⟨a1, ezS2, θ1, θ2, ?_, ?_, ?_⟩
-  · ext i; fin_cases i <;>
+  · change rodriguesVec ezS2 θ2 f1 = eyS2.1
+    ext i; fin_cases i <;>
       simp [rodriguesVec, cross3, dot3, ezS2, eyS2, mkVec3, hcos2, hsin2, hf1_z] <;>
       nlinarith [hf1_xy]
   · have hf2_eq : f2 = cross3 ezS2.1 f1 := by
@@ -348,19 +349,21 @@ lemma exists_two_rodrigues_onb_to_ey_negex_ez (e1 e2 e3 : Vec3)
       have hf2z : dot3 f2 ezS2.1 = 0 := by rw [← he3']; dsimp [f2]; rw [rodriguesVec_dot3]; exact honb.2.2.2.2.2.1
       have hdet : dot3 (cross3 f1 f2) ezS2.1 = 1 := by
         have hcr : cross3 f1 f2 = rodriguesVec a1 θ1 (cross3 e1 e2) := by
-          dsimp [f1, f2]; exact (rodriguesVec_cross3 a1 θ1 e1 e2).symm
+          dsimp [f1, f2]; exact rodriguesVec_cross3 a1 θ1 e1 e2
         rw [hcr, honb.2.2.2.2.2.2, he3']; unfold dot3 ezS2 mkVec3; norm_num
       have hf2_z : f2 2 = 0 := by
         simp only [dot3, ezS2, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hf2z; linarith
       simp only [dot3, cross3, ezS2, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hf12 hdet
       ext i; fin_cases i <;>
-        · simp only [cross3, ezS2, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        · simp only [cross3, ezS2, mkVec3, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
           nlinarith [hf1_xy, hf1_z, hf2_z, hf12, hdet]
     have hR2_f1 : rodriguesVec ezS2 θ2 f1 = eyS2.1 := by
       ext i; fin_cases i <;>
         simp [rodriguesVec, cross3, dot3, ezS2, eyS2, mkVec3, hcos2, hsin2, hf1_z] <;>
         nlinarith [hf1_xy]
-    rw [hf2_eq, rodriguesVec_cross3, hR2_f1]
+    change rodriguesVec ezS2 θ2 f2 = -exS2.1
+    rw [hf2_eq, ← rodriguesVec_cross3, hR2_f1]
     have hR2_ez : rodriguesVec ezS2 θ2 ezS2.1 = ezS2.1 := by
       ext i; fin_cases i <;> simp [rodriguesVec, cross3, dot3, ezS2, mkVec3]
     rw [hR2_ez]
@@ -455,7 +458,8 @@ lemma bloch_norm_sq_eq_of_isSU2EquivSpin1 {ψ φ : SpinHilbert 2} (h : IsSU2Equi
     rw [← hφ r]
     congr 1
     dsimp [χ3, χ2, χ1]
-    simp only [Matrix.mul_apply, Fin.sum_univ_three]
+    simp only [Matrix.mul_apply]
+    simp only [Fin.sum_univ_three]
     ring
   have hphase : ∀ M : SpinOp 2, expectVal M φ = expectVal M χ3 := by
     intro M; unfold expectVal
@@ -677,12 +681,12 @@ theorem lemma_6_1_spin1_normal_form :
       dsimp [α]; rw [Real.sin_sub, Real.sin_pi_div_four, Real.cos_pi_div_four, hcosβ, hsinβ]
       have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
       have hne : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
-      field_simp [hne]; linarith [hsq]
+      field_simp [hne]; rw [hsq]
     have hcos_α : Real.cos α = (‖v‖ + ‖w‖) / Real.sqrt 2 := by
       dsimp [α]; rw [Real.cos_sub, Real.sin_pi_div_four, Real.cos_pi_div_four, hcosβ, hsinβ]
       have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
       have hne : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
-      field_simp [hne]; linarith [hsq]
+      field_simp [hne]; rw [hsq]
     have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
     fin_cases r
     · simp only [cartToDicke, psiAlpha, dickeBasis, Matrix.cons_val_zero, Matrix.cons_val_one,

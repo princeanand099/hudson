@@ -5,39 +5,47 @@ Authors: Prince Anand
 -/
 import ChallengeDefs
 import Hudson.Basic
+import Hudson.PiRotation
 
 /-!
 # Shared Rotation & Basis Helpers
 
-Provides canonical unit basis vectors `exS2`, `eyS2` on `S²`, Rodrigues geometry identities
-(`rodriguesVec_zero`, `rodriguesVec_dot3`, `rodriguesVec_cross3`), and `spinRot` adjoint/entry
-derivative lemmas used across `Spin1NormalForm`, `PiRotationOrthog`, `SphericalHudson`,
-`Quantitative`, `KernelsProp22`, and `Spin1Theorem`.
+Provides Rodrigues geometry identities (`rodriguesVec_zero`, `rodriguesVec_add`,
+`rodriguesVec_dot3`, `rodriguesVec_cross3`) and `spinRot` adjoint/entry derivative lemmas
+used across `Spin1NormalForm`, `PiRotationOrthog`, `SphericalHudson`, `Quantitative`,
+`KernelsProp22`, and `Spin1Theorem`. Re-exports `exS2`, `eyS2` via `Hudson.PiRotation`.
 -/
 
 open scoped Matrix BigOperators
 
 namespace Hudson
 
-/-- Canonical x-axis unit vector `e_x = (1, 0, 0) ∈ S²`. -/
-noncomputable def exS2 : Sphere2 :=
-  ⟨!₂[1, 0, 0], by
-    have h := norm_sq_vec3 !₂[(1 : ℝ), 0, 0]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
-    have hsq : ‖(!₂[(1 : ℝ), 0, 0] : Vec3)‖ ^ 2 = 1 := by linarith
-    nlinarith [norm_nonneg (!₂[(1 : ℝ), 0, 0] : Vec3)]⟩
-
-/-- Canonical y-axis unit vector `e_y = (0, 1, 0) ∈ S²`. -/
-noncomputable def eyS2 : Sphere2 :=
-  ⟨!₂[0, 1, 0], by
-    have h := norm_sq_vec3 !₂[(0 : ℝ), 1, 0]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
-    have hsq : ‖(!₂[(0 : ℝ), 1, 0] : Vec3)‖ ^ 2 = 1 := by linarith
-    nlinarith [norm_nonneg (!₂[(0 : ℝ), 1, 0] : Vec3)]⟩
-
 lemma rodriguesVec_zero (a : Sphere2) (v : Vec3) : rodriguesVec a 0 v = v := by
   ext i
   simp [rodriguesVec, Real.cos_zero, Real.sin_zero]
+
+lemma rodriguesVec_add (a : Sphere2) (θ₁ θ₂ : ℝ) (v : Vec3) :
+    rodriguesVec a θ₁ (rodriguesVec a θ₂ v) = rodriguesVec a (θ₁ + θ₂) v := by
+  have ha : a.1 0 ^ 2 + a.1 1 ^ 2 + a.1 2 ^ 2 = 1 := by
+    have := norm_sq_vec3 a.1; rw [a.2, one_pow] at this; exact this.symm
+  have hcos : Real.cos (θ₁ + θ₂) = Real.cos θ₁ * Real.cos θ₂ - Real.sin θ₁ * Real.sin θ₂ :=
+    Real.cos_add θ₁ θ₂
+  have hsin : Real.sin (θ₁ + θ₂) = Real.sin θ₁ * Real.cos θ₂ + Real.cos θ₁ * Real.sin θ₂ :=
+    Real.sin_add θ₁ θ₂
+  ext i
+  fin_cases i
+  · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+      Fin.zero_eta, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hcos, hsin]
+    linear_combination ((1 - Real.cos θ₁) * (1 - Real.cos θ₂) *
+      (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 0 - Real.sin θ₁ * Real.sin θ₂ * v 0) * ha
+  · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+      Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hcos, hsin]
+    linear_combination ((1 - Real.cos θ₁) * (1 - Real.cos θ₂) *
+      (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 1 - Real.sin θ₁ * Real.sin θ₂ * v 1) * ha
+  · simp only [rodriguesVec, cross3, dot3, mkVec3, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+      Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hcos, hsin]
+    linear_combination ((1 - Real.cos θ₁) * (1 - Real.cos θ₂) *
+      (a.1 0 * v 0 + a.1 1 * v 1 + a.1 2 * v 2) * a.1 2 - Real.sin θ₁ * Real.sin θ₂ * v 2) * ha
 
 lemma rodriguesVec_dot3 (a : Sphere2) (θ : ℝ) (u v : Vec3) :
     dot3 (rodriguesVec a θ u) (rodriguesVec a θ v) = dot3 u v := by
