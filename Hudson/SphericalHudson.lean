@@ -265,7 +265,7 @@ lemma isTrigPoly_mul {N1 N2 : ℕ} {f g : ℝ → ℂ} (hf : IsTrigPoly N1 f) (h
     rw [← Finset.sum_filter]
     have hfilt : (Finset.Icc (-((N1 + N2 : ℕ) : ℤ)) ((N1 + N2 : ℕ) : ℤ)).filter
         (fun m ↦ m - k ∈ Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)) =
-        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, fun _ _ h ↦ add_left_cancel h⟩ := by
+        (Finset.Icc (-(N2 : ℤ)) (N2 : ℤ)).map ⟨fun l ↦ k + l, add_right_injective k⟩ := by
       ext m
       simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_map, Function.Embedding.coeFn_mk]
       constructor
