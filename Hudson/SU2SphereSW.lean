@@ -24,6 +24,95 @@ open MeasureTheory
 
 namespace Hudson
 
+/-! ### 0. Topology of `Sphere2`: Compact and Connected -/
+
+lemma sphere2_eq_sphere : ({ n : Vec3 | ‖n‖ = 1 } : Set Vec3) = Metric.sphere (0 : Vec3) 1 := by
+  ext n; simp [Metric.mem_sphere, dist_zero_right]
+
+instance : CompactSpace Sphere2 := by
+  have hc : IsCompact ({ n : Vec3 | ‖n‖ = 1 } : Set Vec3) := by
+    rw [sphere2_eq_sphere]; exact isCompact_sphere 0 1
+  exact isCompact_iff_compactSpace.mp hc
+
+lemma continuous_spherePtS2_pair : Continuous (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) := by
+  refine Continuous.subtype_mk ?_ _
+  refine (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).comp ?_
+  refine continuous_pi fun i ↦ ?_
+  have hu' : Continuous (fun p : ℝ × ℝ ↦ max (-1 : ℝ) (min 1 p.1)) :=
+    continuous_const.max (continuous_const.min continuous_fst)
+  have hsq : Continuous (fun p : ℝ × ℝ ↦ Real.sqrt (1 - (max (-1 : ℝ) (min 1 p.1)) ^ 2)) :=
+    Real.continuous_sqrt.comp (continuous_const.sub (hu'.pow 2))
+  fin_cases i <;> simp only [spherePtVec, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val, Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk]
+  · exact hsq.mul (Real.continuous_cos.comp continuous_snd)
+  · exact hsq.mul (Real.continuous_sin.comp continuous_snd)
+  · exact hu'
+
+lemma spherePtS2_surjective_Icc (q : Sphere2) :
+    ∃ u ∈ Set.Icc (-1 : ℝ) 1, ∃ φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), spherePtS2 u φ = q := by
+  have hq : q.1 0 ^ 2 + q.1 1 ^ 2 + q.1 2 ^ 2 = 1 := by
+    have := norm_sq_vec3 q.1; rw [q.2, one_pow] at this; exact this.symm
+  have hu_ge : -1 ≤ q.1 2 := by nlinarith
+  have hu_le : q.1 2 ≤ 1 := by nlinarith
+  have hclamp : max (-1 : ℝ) (min 1 (q.1 2)) = q.1 2 := by
+    rw [min_eq_right hu_le, max_eq_right hu_ge]
+  set r : ℝ := Real.sqrt (1 - q.1 2 ^ 2)
+  have hr_sq : r ^ 2 = q.1 0 ^ 2 + q.1 1 ^ 2 := by
+    rw [Real.sq_sqrt (by nlinarith)]; linarith
+  by_cases hr0 : r = 0
+  · have hx0 : q.1 0 = 0 := by nlinarith
+    have hy0 : q.1 1 = 0 := by nlinarith
+    refine ⟨q.1 2, ⟨hu_ge, hu_le⟩, 0, ⟨le_rfl, by positivity⟩, ?_⟩
+    apply Subtype.ext; ext i
+    fin_cases i <;> simp [spherePtS2, spherePtVec, mkVec3, hclamp, hr0, hx0, hy0]
+  · have hr_pos : 0 < r := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hr0)
+    set z : ℂ := ⟨q.1 0 / r, q.1 1 / r⟩
+    have hz_norm : ‖z‖ = 1 := by
+      have hsq : ‖z‖ ^ 2 = 1 := by
+        rw [Complex.sq_norm, Complex.normSq_apply]
+        dsimp [z]; field_simp [hr_pos.ne']; linarith
+      nlinarith [norm_nonneg z]
+    have hz_ne : z ≠ 0 := by intro h0; rw [h0, norm_zero] at hz_norm; norm_num at hz_norm
+    set θ : ℝ := Complex.arg z
+    have hcosθ : Real.cos θ = q.1 0 / r := by
+      have := Complex.cos_arg hz_ne; rw [hz_norm, div_one] at this; exact this
+    have hsinθ : Real.sin θ = q.1 1 / r := by
+      have := Complex.sin_arg z; rw [hz_norm, div_one] at this; exact this
+    set φ : ℝ := if 0 ≤ θ then θ else θ + 2 * Real.pi
+    have hφ_mem : φ ∈ Set.Icc (0 : ℝ) (2 * Real.pi) := by
+      have hlo := Complex.neg_pi_lt_arg z
+      have hhi := Complex.arg_le_pi z
+      dsimp [φ]; split_ifs with h0
+      · exact ⟨h0, by linarith [Real.pi_pos]⟩
+      · exact ⟨by linarith [Real.pi_pos], by linarith⟩
+    have hcosφ : Real.cos φ = q.1 0 / r := by
+      dsimp [φ]; split_ifs
+      · exact hcosθ
+      · rw [Real.cos_add_two_pi]; exact hcosθ
+    have hsinφ : Real.sin φ = q.1 1 / r := by
+      dsimp [φ]; split_ifs
+      · exact hsinθ
+      · rw [Real.sin_add_two_pi]; exact hsinθ
+    refine ⟨q.1 2, ⟨hu_ge, hu_le⟩, φ, hφ_mem, ?_⟩
+    apply Subtype.ext; ext i
+    fin_cases i
+    · change r * Real.cos φ = q.1 0
+      rw [hcosφ, mul_div_cancel₀ _ hr_pos.ne']
+    · change r * Real.sin φ = q.1 1
+      rw [hsinφ, mul_div_cancel₀ _ hr_pos.ne']
+    · change max (-1 : ℝ) (min 1 (q.1 2)) = q.1 2
+      exact hclamp
+
+instance : ConnectedSpace Sphere2 := by
+  have hsurj : Function.Surjective (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) := by
+    intro q
+    rcases spherePtS2_surjective_Icc q with ⟨u, _, φ, _, h⟩
+    exact ⟨(u, φ), h⟩
+  have himg : IsConnected (Set.range (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2)) :=
+    isConnected_range continuous_spherePtS2_pair
+  rw [hsurj.range_eq] at himg
+  exact ⟨himg.isPreconnected, himg.nonempty.to_subtype⟩
+
 /-! ### 1. `SU2` Action on `Sphere2` via `su2AdMat` -/
 
 lemma su2AdMat_one : su2AdMat 1 = 1 := by
@@ -67,7 +156,7 @@ noncomputable instance : MulAction SU2 Sphere2 where
   one_smul n := by
     apply Subtype.ext; ext i
     change (su2AdMat 1 *ᵥ n.1.ofLp) i = n.1 i
-    rw [su2AdMat_one, Matrix.one_mulVec]; rfl
+    rw [su2AdMat_one, Matrix.one_mulVec]
   mul_smul g h n := by
     apply Subtype.ext; ext i
     change (su2AdMat (g * h) *ᵥ n.1.ofLp) i = (su2AdMat g *ᵥ (su2AdMat h *ᵥ n.1.ofLp)) i
@@ -117,120 +206,115 @@ lemma spinHalfKernel_covariant_su2 (g : SU2) (n : Sphere2) :
 
 /-! ### 2. Invariant Measure `sphere2Mu` Matching `sphereMuIntegral 1` -/
 
-/-- Projection from `ℝ³` to `S²` (sending `0` to `ezS2`). -/
-noncomputable def projS2 (x : Vec3) : Sphere2 :=
-  if h : x = 0 then ezS2
-  else ⟨‖x‖⁻¹ • x, by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩
+/-- Product Lebesgue measure on `(-1, 1) × (0, 2π)`. -/
+noncomputable def sphereBoxMu : Measure (ℝ × ℝ) :=
+  (volume.restrict (Set.Ioo (-1 : ℝ) 1)).prod (volume.restrict (Set.Ioo (0 : ℝ) (2 * Real.pi)))
 
-lemma projS2_val_of_ne_zero {x : Vec3} (hx : x ≠ 0) : (projS2 x).1 = ‖x‖⁻¹ • x := by
-  simp [projS2, hx]
-
-lemma continuousOn_projS2 : ContinuousOn projS2 {x : Vec3 | x ≠ 0} := by
-  have hcont : ContinuousOn (fun x : Vec3 ↦ ‖x‖⁻¹ • x) {x : Vec3 | x ≠ 0} :=
-    (continuousOn_norm.inv₀ fun x hx ↦ norm_ne_zero_iff.mpr hx).smul continuousOn_id
-  rw [continuousOn_iff_continuous_restrict]
-  refine Continuous.subtype_mk ?_ _
-  have heq : (fun x : {x : Vec3 | x ≠ 0} ↦ (projS2 x.1).1) =
-      (fun x : {x : Vec3 | x ≠ 0} ↦ ‖x.1‖⁻¹ • x.1) := by
-    ext ⟨x, hx⟩ i; simp [projS2_val_of_ne_zero hx]
-  rw [heq]
-  exact hcont.restrict
-
-lemma measurable_projS2 : Measurable projS2 := by
-  have hopen : IsOpen ({x : Vec3 | x ≠ 0} : Set Vec3) := isOpen_ne
-  refine measurable_of_isOpen fun U hU ↦ ?_
-  have hsplit : projS2 ⁻¹' U =
-      (projS2 ⁻¹' U ∩ {x : Vec3 | x ≠ 0}) ∪ (projS2 ⁻¹' U ∩ {0}) := by
-    ext x; by_cases hx : x = 0 <;> simp [hx]
-  rw [hsplit]
-  refine MeasurableSet.union ?_ ?_
-  · have hopen_inter : IsOpen (projS2 ⁻¹' U ∩ {x : Vec3 | x ≠ 0}) := by
-      have := continuousOn_projS2.isOpen_inter_preimage hopen hU
-      simpa [Set.inter_comm] using this
-    exact hopen_inter.measurableSet
-  · by_cases hez : ezS2 ∈ U
-    · have : projS2 ⁻¹' U ∩ {0} = {0} := by ext x; simp [projS2, hez]
-      rw [this]; exact measurableSet_singleton 0
-    · have : projS2 ⁻¹' U ∩ {0} = ∅ := by ext x; simp [projS2, hez]
-      rw [this]; exact MeasurableSet.empty
+instance sphereBoxMu_isFiniteMeasure : IsFiniteMeasure sphereBoxMu := by
+  unfold sphereBoxMu
+  haveI : IsFiniteMeasure (volume.restrict (Set.Ioo (-1 : ℝ) 1)) :=
+    ⟨by rw [Measure.restrict_apply_univ, Real.volume_Ioo]; exact ENNReal.ofReal_lt_top⟩
+  haveI : IsFiniteMeasure (volume.restrict (Set.Ioo (0 : ℝ) (2 * Real.pi))) :=
+    ⟨by rw [Measure.restrict_apply_univ, Real.volume_Ioo]; exact ENNReal.ofReal_lt_top⟩
+  infer_instance
 
 /-- Normalized `SU(2)`-invariant measure on `S²` of total mass `2 = 2j + 1` (`j = 1/2`). -/
 noncomputable def sphere2Mu : Measure Sphere2 :=
-  ENNReal.ofReal (2 / (4 * Real.pi / 3)) •
-    ((volume.restrict (Metric.ball (0 : Vec3) 1)).map projS2)
+  ENNReal.ofReal (2 / (4 * Real.pi)) • sphereBoxMu.map (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2)
 
 instance sphere2Mu_isFiniteMeasure : IsFiniteMeasure sphere2Mu := by
   unfold sphere2Mu
-  have hfin : IsFiniteMeasure (volume.restrict (Metric.ball (0 : Vec3) 1)) :=
-    ⟨by rw [Measure.restrict_apply_univ]
-        exact (ProperSpace.isCompact_closedBall (0 : Vec3) 1).measure_lt_top.trans_le'
-          (measure_mono Metric.ball_subset_closedBall)⟩
-  haveI : IsFiniteMeasure ((volume.restrict (Metric.ball (0 : Vec3) 1)).map projS2) :=
-    Measure.isFiniteMeasure_map _ projS2
-  exact Measure.isFiniteMeasure_smul_of_ne_top ENNReal.ofReal_ne_top
+  haveI : IsFiniteMeasure (sphereBoxMu.map (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2)) :=
+    Measure.isFiniteMeasure_map _ _
+  exact ⟨by
+    rw [Measure.smul_apply, smul_eq_mul]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)⟩
 
 instance sphere2Mu_isOpenPosMeasure : Measure.IsOpenPosMeasure sphere2Mu := by
   constructor
   intro U hU hne
   rcases hne with ⟨q, hq⟩
-  rw [Metric.isOpen_iff] at hU
-  rcases hU q hq with ⟨ε, hε, hball⟩
-  set δ : ℝ := min (1 / 4) (ε / 8)
-  have hδ_pos : 0 < δ := lt_min (by norm_num) (by linarith)
-  have hδ_le1 : δ ≤ 1 / 4 := min_le_left _ _
-  have hδ_le2 : δ ≤ ε / 8 := min_le_right _ _
-  set c : Vec3 := (1 / 2 : ℝ) • q.1
-  have hc_norm : ‖c‖ = 1 / 2 := by
-    rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), q.2, mul_one]
-  have hsub : Metric.ball c δ ⊆ Metric.ball (0 : Vec3) 1 ∩ projS2 ⁻¹' U := by
-    intro x hx
-    rw [Metric.mem_ball, dist_eq_norm] at hx
-    have hx_lt : ‖x‖ < 1 := by
-      have := norm_le_norm_sub_add x c; linarith
-    have hx_gt : 1 / 4 < ‖x‖ := by
-      have := norm_sub_norm_le c x; rw [norm_sub_rev] at this; linarith
-    have hx_ne : x ≠ 0 := by intro h0; rw [h0, norm_zero] at hx_gt; linarith
-    refine ⟨by rw [Metric.mem_ball, dist_zero_right]; exact hx_lt, ?_⟩
+  rcases spherePtS2_surjective_Icc q with ⟨u1, hu1, φ1, hφ1, hq_eq⟩
+  have hpre_open : IsOpen ((fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) ⁻¹' U) :=
+    hU.preimage continuous_spherePtS2_pair
+  have hmem1 : (u1, φ1) ∈ (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) ⁻¹' U := by
+    change spherePtS2 u1 φ1 ∈ U; rw [hq_eq]; exact hq
+  rcases Metric.isOpen_iff.mp hpre_open (u1, φ1) hmem1 with ⟨r, hr_pos, hball⟩
+  let u0 : ℝ := if u1 ≤ 0 then u1 + min (r / 4) (1 / 2) else u1 - min (r / 4) (1 / 2)
+  let φ0 : ℝ := if φ1 ≤ Real.pi then φ1 + min (r / 4) (Real.pi / 2) else φ1 - min (r / 4) (Real.pi / 2)
+  have hu0_mem : u0 ∈ Set.Ioo (-1 : ℝ) 1 := by
+    have h1 : 0 < min (r / 4) (1 / 2) := lt_min (by linarith) (by norm_num)
+    have h2 : min (r / 4) (1 / 2) ≤ 1 / 2 := min_le_right _ _
+    dsimp [u0]; split_ifs with h
+    · exact ⟨by linarith [hu1.1], by linarith⟩
+    · exact ⟨by linarith, by linarith [hu1.2]⟩
+  have hφ0_mem : φ0 ∈ Set.Ioo (0 : ℝ) (2 * Real.pi) := by
+    have h1 : 0 < min (r / 4) (Real.pi / 2) := lt_min (by linarith) (by linarith [Real.pi_pos])
+    have h2 : min (r / 4) (Real.pi / 2) ≤ Real.pi / 2 := min_le_right _ _
+    dsimp [φ0]; split_ifs with h
+    · exact ⟨by linarith [hφ1.1], by linarith [Real.pi_pos]⟩
+    · exact ⟨by linarith [Real.pi_pos], by linarith [hφ1.2]⟩
+  have hmem0 : (u0, φ0) ∈ (fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) ⁻¹' U := by
     apply hball
-    rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, projS2_val_of_ne_zero hx_ne]
-    have hstep : ‖‖x‖⁻¹ • x - q.1‖ = ‖x‖⁻¹ * ‖x - ‖x‖ • q.1‖ := by
-      have hpos : (0 : ℝ) < ‖x‖ := by linarith
-      rw [← Real.norm_of_nonneg (inv_nonneg.mpr hpos.le), ← norm_smul, smul_sub, smul_smul,
-        inv_mul_cancel₀ hpos.ne', one_smul]
-    rw [hstep]
-    have htri : ‖x - ‖x‖ • q.1‖ ≤ ‖x - c‖ + ‖c - ‖x‖ • q.1‖ := norm_sub_le_norm_sub_add_norm_sub x c _
-    have hdiff : ‖c - ‖x‖ • q.1‖ = |1 / 2 - ‖x‖| := by
-      change ‖(1 / 2 : ℝ) • q.1 - ‖x‖ • q.1‖ = _
-      rw [← sub_smul, norm_smul, q.2, mul_one, Real.norm_eq_abs]
-    have habs : |1 / 2 - ‖x‖| ≤ ‖x - c‖ := by
-      rw [← hc_norm, abs_sub_comm]; exact abs_norm_sub_norm_le x c
-    have h2 : ‖x‖⁻¹ < 4 := by rw [inv_lt_comm₀ (by linarith) (by norm_num)]; linarith
-    nlinarith
-  have hpos : 0 < volume (Metric.ball c δ) := Metric.measure_ball_pos volume c hδ_pos
-  have hc_pos : (0 : ℝ) < 2 / (4 * Real.pi / 3) := by positivity
+    rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
+    have hdu : |u0 - u1| < r := by
+      have h1 : min (r / 4) (1 / 2) ≤ r / 4 := min_le_left _ _
+      have h2 : 0 < min (r / 4) (1 / 2) := lt_min (by linarith) (by norm_num)
+      dsimp [u0]; split_ifs <;> rw [abs_lt] <;> constructor <;> linarith
+    have hdφ : |φ0 - φ1| < r := by
+      have h1 : min (r / 4) (Real.pi / 2) ≤ r / 4 := min_le_left _ _
+      have h2 : 0 < min (r / 4) (Real.pi / 2) := lt_min (by linarith) (by linarith [Real.pi_pos])
+      dsimp [φ0]; split_ifs <;> rw [abs_lt] <;> constructor <;> linarith
+    exact max_lt hdu hdφ
+  have hinter_open : IsOpen (((fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) ⁻¹' U) ∩
+      (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi))) :=
+    hpre_open.inter (isOpen_Ioo.prod isOpen_Ioo)
+  rcases Metric.isOpen_iff.mp hinter_open (u0, φ0) ⟨hmem0, hu0_mem, hφ0_mem⟩ with ⟨δ, hδ_pos, hbox⟩
+  have hsub : (Set.Ioo (u0 - δ / 2) (u0 + δ / 2) ×ˢ Set.Ioo (φ0 - δ / 2) (φ0 + δ / 2)) ⊆
+      ((fun p : ℝ × ℝ ↦ spherePtS2 p.1 p.2) ⁻¹' U) ∩
+      (Set.Ioo (-1 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) (2 * Real.pi)) := by
+    intro p hp
+    apply hbox
+    rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
+    exact max_lt (abs_lt.mpr ⟨by linarith [hp.1.1], by linarith [hp.1.2]⟩)
+      (abs_lt.mpr ⟨by linarith [hp.2.1], by linarith [hp.2.2]⟩)
+  have hbox_pos : 0 < sphereBoxMu (Set.Ioo (u0 - δ / 2) (u0 + δ / 2) ×ˢ Set.Ioo (φ0 - δ / 2) (φ0 + δ / 2)) := by
+    rw [sphereBoxMu, Measure.prod_prod]
+    have hsub1 : Set.Ioo (u0 - δ / 2) (u0 + δ / 2) ⊆ Set.Ioo (-1 : ℝ) 1 := fun u hu ↦
+      (hsub ⟨hu, ⟨by linarith, by linarith⟩⟩).2.1
+    have hsub2 : Set.Ioo (φ0 - δ / 2) (φ0 + δ / 2) ⊆ Set.Ioo (0 : ℝ) (2 * Real.pi) := fun φ hφ ↦
+      (hsub ⟨⟨by linarith, by linarith⟩, hφ⟩).2.2
+    rw [Measure.restrict_apply isOpen_Ioo.measurableSet, Set.inter_eq_left.mpr hsub1,
+      Measure.restrict_apply isOpen_Ioo.measurableSet, Set.inter_eq_left.mpr hsub2,
+      Real.volume_Ioo, Real.volume_Ioo]
+    exact ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (by linarith)).ne'
+      (ENNReal.ofReal_pos.mpr (by linarith)).ne'
+  have hc_pos : (0 : ℝ) < 2 / (4 * Real.pi) := by positivity
   rw [sphere2Mu, Measure.smul_apply, smul_eq_mul,
-    Measure.map_apply measurable_projS2 hU.measurableSet,
-    Measure.restrict_apply (measurable_projS2 hU.measurableSet), Set.inter_comm]
-  exact mul_ne_zero (ENNReal.ofReal_pos.mpr hc_pos).ne' (hpos.trans_le (measure_mono hsub)).ne'
+    Measure.map_apply continuous_spherePtS2_pair.measurable hU.measurableSet]
+  exact mul_ne_zero (ENNReal.ofReal_pos.mpr hc_pos).ne'
+    (hbox_pos.trans_le (measure_mono (hsub.trans Set.inter_subset_left))).ne'
 
 lemma integral_sphere2Mu_eq_sphereMuIntegral {F : Sphere2 → ℝ} (hF : Continuous F) :
     ∫ x, F x ∂sphere2Mu = sphereMuIntegral 1 F := by
-  have hc_pos : (0 : ℝ) < 2 / (4 * Real.pi / 3) := by positivity
+  have hc_pos : (0 : ℝ) < 2 / (4 * Real.pi) := by positivity
   rw [sphere2Mu, integral_smul_measure, ENNReal.toReal_ofReal hc_pos.le, smul_eq_mul]
-  rw [integral_map measurable_projS2.aemeasurable hF.aestronglyMeasurable]
-  have hae : (fun x : Vec3 ↦ F (projS2 x)) =ᵐ[volume.restrict (Metric.ball (0 : Vec3) 1)]
-      (fun x : Vec3 ↦ if h : x = 0 then (0 : ℝ) else F ⟨‖x‖⁻¹ • x, by
-        rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩) := by
-    have hzero : volume.restrict (Metric.ball (0 : Vec3) 1) ({0} : Set Vec3) = 0 := by
-      rw [Measure.restrict_apply (measurableSet_singleton 0)]
-      exact measure_mono_null Set.inter_subset_left (measure_singleton 0)
-    filter_upwards [ae_iff.mpr (by simpa [Set.compl_singleton_eq] using hzero)] with x hx
-    simp [projS2, hx]
-  rw [integral_congr_ae hae, ball_integral_eq_sphereNormIntegral hF]
-  unfold sphereMuIntegral
-  have hpi : (4 * Real.pi / 3 : ℝ) ≠ 0 := by positivity
-  field_simp [hpi]
-  norm_num
+  rw [integral_map continuous_spherePtS2_pair.measurable.aemeasurable hF.aestronglyMeasurable]
+  have hint : Integrable (fun p : ℝ × ℝ ↦ F (spherePtS2 p.1 p.2)) sphereBoxMu := by
+    obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hF.continuousOn
+    refine Integrable.of_bound (hF.comp continuous_spherePtS2_pair).aestronglyMeasurable C ?_
+    exact Filter.Eventually.of_forall fun p ↦ hC (spherePtS2 p.1 p.2) (Set.mem_univ _)
+  rw [sphereBoxMu, integral_prod _ hint]
+  have hinner : ∀ u : ℝ, ∫ φ in Set.Ioo (0 : ℝ) (2 * Real.pi), F (spherePtS2 u φ) =
+      ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ) := by
+    intro u
+    rw [intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi),
+      MeasureTheory.integral_Ioc_eq_integral_Ioo]
+  simp_rw [hinner]
+  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1)]
+  unfold sphereMuIntegral sphereNormIntegral
+  norm_num; ring
 
 lemma integral_sphere2Mu_eq_sphereMuIntegralC {F : Sphere2 → ℂ} (hF : Continuous F) :
     ∫ x, F x ∂sphere2Mu = sphereMuIntegralC 1 F := by
@@ -238,13 +322,53 @@ lemma integral_sphere2Mu_eq_sphereMuIntegralC {F : Sphere2 → ℂ} (hF : Contin
     hF.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   apply Complex.ext
   · rw [← Complex.reCLM_apply, ← ContinuousLinearMap.integral_comp_comm _ hint]
-    change ∫ x, (F x).re ∂sphere2Mu = (sphereMuIntegralC 1 F).re
+    change ∫ x, (Complex.re ∘ F) x ∂sphere2Mu = (sphereMuIntegralC 1 F).re
     rw [integral_sphere2Mu_eq_sphereMuIntegral (Complex.continuous_re.comp hF)]
-    simp [sphereMuIntegralC]
+    unfold sphereMuIntegral sphereNormIntegral sphereMuIntegralC
+    have hre1 : ∀ u : ℝ, (∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)).re =
+        ∫ φ in (0 : ℝ)..(2 * Real.pi), (F (spherePtS2 u φ)).re := fun u ↦ by
+      rw [← Complex.reCLM_apply, ← ContinuousLinearMap.intervalIntegral_comp_comm]
+      · rfl
+      · exact (hF.comp (continuous_spherePtS2_pair.comp (continuous_const.prodMk continuous_id))).intervalIntegrable _ _
+    have hre2 : (∫ u in (-1 : ℝ)..1, ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)).re =
+        ∫ u in (-1 : ℝ)..1, (∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)).re := by
+      rw [← Complex.reCLM_apply, ← ContinuousLinearMap.intervalIntegral_comp_comm]
+      · rfl
+      · have hcont : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) :=
+          intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+            (hF.comp continuous_spherePtS2_pair) 0 (2 * Real.pi)
+        exact hcont.intervalIntegrable _ _
+    simp only [Complex.mul_re, Complex.div_ofNat_re, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.natCast_re, Complex.natCast_im, Complex.one_re, Complex.one_im, Complex.add_re,
+      Complex.add_im, zero_mul, sub_zero, add_zero, one_div]
+    rw [hre2]
+    simp_rw [hre1]
+    simp [Complex.inv_re, Complex.normSq_ofReal, div_eq_mul_inv]
+    ring
   · rw [← Complex.imCLM_apply, ← ContinuousLinearMap.integral_comp_comm _ hint]
-    change ∫ x, (F x).im ∂sphere2Mu = (sphereMuIntegralC 1 F).im
+    change ∫ x, (Complex.im ∘ F) x ∂sphere2Mu = (sphereMuIntegralC 1 F).im
     rw [integral_sphere2Mu_eq_sphereMuIntegral (Complex.continuous_im.comp hF)]
-    simp [sphereMuIntegralC]
+    unfold sphereMuIntegral sphereNormIntegral sphereMuIntegralC
+    have him1 : ∀ u : ℝ, (∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)).im =
+        ∫ φ in (0 : ℝ)..(2 * Real.pi), (F (spherePtS2 u φ)).im := fun u ↦ by
+      rw [← Complex.imCLM_apply, ← ContinuousLinearMap.intervalIntegral_comp_comm]
+      · rfl
+      · exact (hF.comp (continuous_spherePtS2_pair.comp (continuous_const.prodMk continuous_id))).intervalIntegrable _ _
+    have him2 : (∫ u in (-1 : ℝ)..1, ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)).im =
+        ∫ u in (-1 : ℝ)..1, (∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)).im := by
+      rw [← Complex.imCLM_apply, ← ContinuousLinearMap.intervalIntegral_comp_comm]
+      · rfl
+      · have hcont : Continuous (fun u : ℝ ↦ ∫ φ in (0 : ℝ)..(2 * Real.pi), F (spherePtS2 u φ)) :=
+          intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+            (hF.comp continuous_spherePtS2_pair) 0 (2 * Real.pi)
+        exact hcont.intervalIntegrable _ _
+    simp only [Complex.mul_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.natCast_re, Complex.natCast_im, Complex.one_re, Complex.one_im, Complex.add_re,
+      Complex.add_im, zero_mul, sub_zero, add_zero, zero_add, one_div]
+    rw [him2]
+    simp_rw [him1]
+    simp [Complex.inv_re, Complex.inv_im, Complex.normSq_ofReal, div_eq_mul_inv]
+    ring
 
 lemma sphere2Mu_univ : sphere2Mu Set.univ = ENNReal.ofReal (2 : ℝ) := by
   have hreal : sphere2Mu.real Set.univ = 2 := by
@@ -304,7 +428,7 @@ lemma sphereTan_orthonormal (n0 : Sphere2) :
       dsimp [v]
       rw [norm_sub_sq_real, ha_norm, norm_smul, n0.2, mul_one, inner_smul_right,
         Real.norm_eq_abs, sq_abs]
-      simp only [conj_trivial]; ring
+      ring
     intro h0; rw [h0, norm_zero] at hv_sq; linarith
   have he1_norm : ‖sphereTan1 n0‖ = 1 := by
     change ‖‖v‖⁻¹ • v‖ = 1
@@ -328,7 +452,7 @@ lemma sphereTan_orthonormal (n0 : Sphere2) :
       simp only [sphereTan2, cross3, mkVec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       linear_combination
         (sphereTan1 n0 0 ^ 2 + sphereTan1 n0 1 ^ 2 + sphereTan1 n0 2 ^ 2) * hn0 +
-        he1_sq - he1_dot * (sphereTan1 n0 0 * n0.1 0 + sphereTan1 n0 1 * n0.1 1 + sphereTan1 n0 2 * n0.1 2)
+        he1_sq - (sphereTan1 n0 0 * n0.1 0 + sphereTan1 n0 1 * n0.1 1 + sphereTan1 n0 2 * n0.1 2) * he1_dot
     nlinarith [norm_nonneg (sphereTan2 n0)]
   have he2_orth_n0 : inner ℝ (sphereTan2 n0) n0.1 = 0 := by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
@@ -347,18 +471,20 @@ lemma vec3_expand_onb (n0 : Sphere2) (x : Vec3) :
         inner ℝ x (sphereTan2 n0) • sphereTan2 n0 +
         inner ℝ x n0.1 • n0.1 := by
   obtain ⟨he1, he2, he1n, he2n, he12⟩ := sphereTan_orthonormal n0
+  have he21 : inner ℝ (sphereTan2 n0) (sphereTan1 n0) = 0 := by rw [real_inner_comm]; exact he12
+  have hn1 : inner ℝ n0.1 (sphereTan1 n0) = 0 := by rw [real_inner_comm]; exact he1n
+  have hn2 : inner ℝ n0.1 (sphereTan2 n0) = 0 := by rw [real_inner_comm]; exact he2n
   let r : Vec3 := x - (inner ℝ x (sphereTan1 n0) • sphereTan1 n0 +
       inner ℝ x (sphereTan2 n0) • sphereTan2 n0 + inner ℝ x n0.1 • n0.1)
   have hr1 : inner ℝ r (sphereTan1 n0) = 0 := by
     dsimp [r]
     rw [inner_sub_left, inner_add_left, inner_add_left, inner_smul_left, inner_smul_left,
-      inner_smul_left, real_inner_self_eq_norm_sq, he1, real_inner_comm (sphereTan2 n0), he12,
-      real_inner_comm n0.1, he1n]
+      inner_smul_left, real_inner_self_eq_norm_sq, he1, he21, hn1]
     simp
   have hr2 : inner ℝ r (sphereTan2 n0) = 0 := by
     dsimp [r]
     rw [inner_sub_left, inner_add_left, inner_add_left, inner_smul_left, inner_smul_left,
-      inner_smul_left, he12, real_inner_self_eq_norm_sq, he2, real_inner_comm n0.1, he2n]
+      inner_smul_left, he12, real_inner_self_eq_norm_sq, he2, hn2]
     simp
   have hr3 : inner ℝ r n0.1 = 0 := by
     dsimp [r]
@@ -376,24 +502,39 @@ lemma vec3_expand_onb (n0 : Sphere2) (x : Vec3) :
     rw [EuclideanSpace.inner_eq_star_dotProduct] at hr1 hr2 hr3
     simp only [sphereTan2, cross3, mkVec3, dotProduct, Fin.sum_univ_three, star_trivial,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hr1 hr2 hr3
+    have hr1_sq : (sphereTan1 n0 0 * r 0 + sphereTan1 n0 1 * r 1 + sphereTan1 n0 2 * r 2) ^ 2 = 0 := by
+      rw [hr1]; ring
+    have hr2_sq : ((n0.1 1 * sphereTan1 n0 2 - n0.1 2 * sphereTan1 n0 1) * r 0 +
+        (n0.1 2 * sphereTan1 n0 0 - n0.1 0 * sphereTan1 n0 2) * r 1 +
+        (n0.1 0 * sphereTan1 n0 1 - n0.1 1 * sphereTan1 n0 0) * r 2) ^ 2 = 0 := by
+      rw [hr2]; ring
+    have hr3_sq : (n0.1 0 * r 0 + n0.1 1 * r 1 + n0.1 2 * r 2) ^ 2 = 0 := by
+      rw [hr3]; ring
+    have hdet : (n0.1 0 ^ 2 + n0.1 1 ^ 2 + n0.1 2 ^ 2) *
+        (sphereTan1 n0 0 ^ 2 + sphereTan1 n0 1 ^ 2 + sphereTan1 n0 2 ^ 2) -
+        (sphereTan1 n0 0 * n0.1 0 + sphereTan1 n0 1 * n0.1 1 + sphereTan1 n0 2 * n0.1 2) ^ 2 = 1 := by
+      rw [hn0, he1s, he1d]; ring
     rw [norm_sq_vec3]
     linear_combination
-      (r 0 ^ 2 + r 1 ^ 2 + r 2 ^ 2) * (he1s * hn0 - he1d * (sphereTan1 n0 0 * n0.1 0 + sphereTan1 n0 1 * n0.1 1 + sphereTan1 n0 2 * n0.1 2)) +
-      (r 0 ^ 2 + r 1 ^ 2 + r 2 ^ 2) * (1 - he1s) +
-      (r 0 ^ 2 + r 1 ^ 2 + r 2 ^ 2) * he1s * (1 - hn0) -
-      hr3 * (hr3 * he1s - 2 * hr1 * he1d) - hr1 * hr1 * hn0 - hr2 * hr2
+      -(r 0 ^ 2 + r 1 ^ 2 + r 2 ^ 2) * hdet +
+      (sphereTan1 n0 0 ^ 2 + sphereTan1 n0 1 ^ 2 + sphereTan1 n0 2 ^ 2) * hr3_sq +
+      (n0.1 0 ^ 2 + n0.1 1 ^ 2 + n0.1 2 ^ 2) * hr1_sq -
+      2 * (sphereTan1 n0 0 * n0.1 0 + sphereTan1 n0 1 * n0.1 1 + sphereTan1 n0 2 * n0.1 2) *
+        (n0.1 0 * r 0 + n0.1 1 * r 1 + n0.1 2 * r 2) * hr1 +
+      hr2_sq
   have hr0 : r = 0 := norm_eq_zero.mp (by nlinarith [norm_nonneg r])
   exact sub_eq_zero.mp hr0
 
 lemma norm_sq_onb_comb (n0 : Sphere2) (a b c : ℝ) :
     ‖a • sphereTan1 n0 + b • sphereTan2 n0 + c • n0.1‖ ^ 2 = a ^ 2 + b ^ 2 + c ^ 2 := by
   obtain ⟨he1, he2, he1n, he2n, he12⟩ := sphereTan_orthonormal n0
+  have he21 : inner ℝ (sphereTan2 n0) (sphereTan1 n0) = 0 := by rw [real_inner_comm]; exact he12
+  have hn1 : inner ℝ n0.1 (sphereTan1 n0) = 0 := by rw [real_inner_comm]; exact he1n
+  have hn2 : inner ℝ n0.1 (sphereTan2 n0) = 0 := by rw [real_inner_comm]; exact he2n
   rw [← real_inner_self_eq_norm_sq]
   simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-    real_inner_self_eq_norm_sq, he1, he2, n0.2, he1n, he2n, he12,
-    real_inner_comm (sphereTan2 n0) (sphereTan1 n0),
-    real_inner_comm n0.1 (sphereTan1 n0),
-    real_inner_comm n0.1 (sphereTan2 n0)]
+    real_inner_self_eq_norm_sq, he1, he2, n0.2, he1n, he2n, he12, he21, hn1, hn2,
+    RCLike.conj_to_real]
   ring
 
 /-- Open hemisphere real-analytic chart centered at `n₀ ∈ S²`. -/
@@ -411,6 +552,7 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
   source := {n : Sphere2 | 0 < inner ℝ n.1 n0.1}
   target := {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1}
   map_source' n hn := by
+    have hn' : 0 < inner ℝ n.1 n0.1 := hn
     have hnorm : inner ℝ n.1 (sphereTan1 n0) ^ 2 + inner ℝ n.1 (sphereTan2 n0) ^ 2 +
         inner ℝ n.1 n0.1 ^ 2 = 1 := by
       have hexp := vec3_expand_onb n0 n.1
@@ -418,18 +560,20 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
       rw [n.2, one_pow, norm_sq_onb_comb] at hsq
       exact hsq.symm
     change inner ℝ n.1 (sphereTan1 n0) ^ 2 + inner ℝ n.1 (sphereTan2 n0) ^ 2 < 1
-    have hpos : 0 < inner ℝ n.1 n0.1 ^ 2 := sq_pos_of_pos hn
+    have hpos : 0 < inner ℝ n.1 n0.1 ^ 2 := sq_pos_of_pos hn'
     linarith
   map_target' y hy := by
+    have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
     obtain ⟨_, _, he1n, he2n, _⟩ := sphereTan_orthonormal n0
     change 0 < inner ℝ (if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 n0.1
-    rw [dif_pos hy]
+    rw [dif_pos hy']
     dsimp only
     rw [inner_add_left, inner_add_left, inner_smul_left, inner_smul_left, inner_smul_left,
       he1n, he2n, real_inner_self_eq_norm_sq, n0.2]
-    simp only [conj_trivial, mul_zero, add_zero, zero_add, one_pow, mul_one]
-    exact Real.sqrt_pos.mpr (by linarith [hy])
+    simp only [RCLike.conj_to_real, mul_zero, add_zero, zero_add, one_pow, mul_one]
+    exact Real.sqrt_pos.mpr (by linarith)
   left_inv' n hn := by
+    have hn' : 0 < inner ℝ n.1 n0.1 := hn
     have hnorm : inner ℝ n.1 (sphereTan1 n0) ^ 2 + inner ℝ n.1 (sphereTan2 n0) ^ 2 +
         inner ℝ n.1 n0.1 ^ 2 = 1 := by
       have hexp := vec3_expand_onb n0 n.1
@@ -437,31 +581,34 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
       rw [n.2, one_pow, norm_sq_onb_comb] at hsq
       exact hsq.symm
     have hlt : inner ℝ n.1 (sphereTan1 n0) ^ 2 + inner ℝ n.1 (sphereTan2 n0) ^ 2 < 1 := by
-      have hpos : 0 < inner ℝ n.1 n0.1 ^ 2 := sq_pos_of_pos hn
+      have hpos : 0 < inner ℝ n.1 n0.1 ^ 2 := sq_pos_of_pos hn'
       linarith
     apply Subtype.ext
     change (if h : inner ℝ n.1 (sphereTan1 n0) ^ 2 + inner ℝ n.1 (sphereTan2 n0) ^ 2 < 1 then _ else n0).1 = n.1
     rw [dif_pos hlt]
-    dsimp only
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
     have hsqrt : Real.sqrt (1 - inner ℝ n.1 (sphereTan1 n0) ^ 2 - inner ℝ n.1 (sphereTan2 n0) ^ 2) =
         inner ℝ n.1 n0.1 := by
       rw [show 1 - inner ℝ n.1 (sphereTan1 n0) ^ 2 - inner ℝ n.1 (sphereTan2 n0) ^ 2 =
-        inner ℝ n.1 n0.1 ^ 2 by linarith, Real.sqrt_sq (le_of_lt hn)]
+        inner ℝ n.1 n0.1 ^ 2 by linarith, Real.sqrt_sq (le_of_lt hn')]
     rw [hsqrt]
     exact (vec3_expand_onb n0 n.1).symm
   right_inv' y hy := by
+    have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
     obtain ⟨he1, he2, he1n, he2n, he12⟩ := sphereTan_orthonormal n0
+    have he21 : inner ℝ (sphereTan2 n0) (sphereTan1 n0) = 0 := by rw [real_inner_comm]; exact he12
+    have hn1 : inner ℝ n0.1 (sphereTan1 n0) = 0 := by rw [real_inner_comm]; exact he1n
+    have hn2 : inner ℝ n0.1 (sphereTan2 n0) = 0 := by rw [real_inner_comm]; exact he2n
     ext i
     change (![inner ℝ (if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 (sphereTan1 n0),
       inner ℝ (if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 (sphereTan2 n0)]) i = y i
-    rw [dif_pos hy]
+    rw [dif_pos hy']
     fin_cases i
     · simp only [Matrix.cons_val_zero, inner_add_left, inner_smul_left,
-        real_inner_self_eq_norm_sq, he1, real_inner_comm (sphereTan2 n0), he12,
-        real_inner_comm n0.1, he1n]
+        real_inner_self_eq_norm_sq, he1, he21, hn1, RCLike.conj_to_real]
       simp
     · simp only [Matrix.cons_val_one, Matrix.head_cons, inner_add_left, inner_smul_left,
-        he12, real_inner_self_eq_norm_sq, he2, real_inner_comm n0.1, he2n]
+        he12, real_inner_self_eq_norm_sq, he2, hn2, RCLike.conj_to_real]
       simp
   open_source :=
     isOpen_lt continuous_const ((continuous_subtype_val).inner continuous_const)
@@ -485,21 +632,16 @@ noncomputable def sphereHemiChart (n0 : Sphere2) : OpenPartialHomeomorph Sphere2
         ((continuous_apply 1).pow 2))).smul continuous_const
     rw [continuousOn_iff_continuous_restrict]
     refine Continuous.subtype_mk ?_ _
-    have heq : (fun y : {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1} ↦
-        (if h : y.1 0 ^ 2 + y.1 1 ^ 2 < 1 then
-          (⟨y.1 0 • sphereTan1 n0 + y.1 1 • sphereTan2 n0 +
-            Real.sqrt (1 - y.1 0 ^ 2 - y.1 1 ^ 2) • n0.1, _⟩ : Sphere2) else n0).1) =
-        (fun y : {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1} ↦
-          y.1 0 • sphereTan1 n0 + y.1 1 • sphereTan2 n0 +
-          Real.sqrt (1 - y.1 0 ^ 2 - y.1 1 ^ 2) • n0.1) := by
-      ext ⟨y, hy⟩ i; simp [hy]
-    rw [heq]
-    exact hcont.restrict
+    refine hcont.restrict.congr fun y ↦ ?_
+    have hy' : y.1 0 ^ 2 + y.1 1 ^ 2 < 1 := y.2
+    simp [hy']
 
 lemma sphereHemiChart_target_preconnected (n0 : Sphere2) :
     IsPreconnected (sphereHemiChart n0).target := by
   have hconv : Convex ℝ {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1} := by
     intro x hx y hy a b ha hb hab
+    have hx' : x 0 ^ 2 + x 1 ^ 2 < 1 := hx
+    have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
     change (a * x 0 + b * y 0) ^ 2 + (a * x 1 + b * y 1) ^ 2 < 1
     have h1 : (a * x 0 + b * y 0) ^ 2 ≤ a * x 0 ^ 2 + b * y 0 ^ 2 := by
       have : a * x 0 ^ 2 + b * y 0 ^ 2 - (a * x 0 + b * y 0) ^ 2 = a * b * (x 0 - y 0) ^ 2 := by
@@ -514,9 +656,9 @@ lemma sphereHemiChart_target_preconnected (n0 : Sphere2) :
     have hlt : a * (x 0 ^ 2 + x 1 ^ 2) + b * (y 0 ^ 2 + y 1 ^ 2) < 1 := by
       by_cases ha0 : a = 0
       · have hb1 : b = 1 := by linarith
-        rw [ha0, hb1]; linarith [hy]
+        rw [ha0, hb1]; linarith
       · have ha_pos : 0 < a := lt_of_le_of_ne ha (Ne.symm ha0)
-        nlinarith [hx, hy]
+        nlinarith
     linarith
   exact hconv.isPreconnected
 
@@ -524,55 +666,59 @@ lemma analyticOnNhd_sqrt_disk :
     AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) : ℂ))
       {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1} := by
   intro y0 hy0
+  have hy0' : y0 0 ^ 2 + y0 1 ^ 2 < 1 := hy0
   set p : (Fin 2 → ℝ) → ℝ := fun y ↦ 1 - y 0 ^ 2 - y 1 ^ 2
-  have hp_pos : 0 < p y0 := by dsimp [p]; linarith [hy0]
+  have hp_pos : 0 < p y0 := by dsimp [p]; linarith
   have hp_ana : AnalyticAt ℝ p y0 := by
     have h0 : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ y 0) y0 :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)).analyticAt y0
     have h1 : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ y 1) y0 :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y0
     exact (analyticAt_const.sub (h0.pow 2)).sub (h1.pow 2)
-  have hpC_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ (p y : ℂ)) y0 :=
-    (Complex.ofRealCLM.analyticAt (p y0)).comp hp_ana
-  have hlog_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Complex.log (p y : ℂ)) y0 :=
-    ((Complex.analyticAt_log (Or.inl hp_pos)).restrict_scalars ℝ).comp hpC_ana
-  have hexp_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Complex.exp ((1 / 2 : ℂ) * Complex.log (p y : ℂ))) y0 :=
-    (analyticAt_const.mul hlog_ana).cexp
-  have hopen : IsOpen {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1} :=
-    isOpen_lt (((continuous_apply (0 : Fin 2)).pow 2).add ((continuous_apply (1 : Fin 2)).pow 2))
-      continuous_const
-  refine hexp_ana.congr ?_
-  filter_upwards [hopen.mem_nhds hy0] with y hy
-  have hpy : 0 < p y := by dsimp [p]; linarith [hy]
-  rw [← Complex.ofReal_log hpy.le, ← Complex.ofReal_ofNat, ← Complex.ofReal_one,
-    ← Complex.ofReal_div, ← Complex.ofReal_mul, ← Complex.ofReal_exp]
-  congr 1
-  rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hpy, mul_comm]
+  have hlog_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.log (p y)) y0 :=
+    hp_ana.log hp_pos.ne'
+  have hexp_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.exp ((1 / 2 : ℝ) * Real.log (p y))) y0 :=
+    (analyticAt_const.mul hlog_ana).rexp
+  have hsqrt_ana : AnalyticAt ℝ (fun y : Fin 2 → ℝ ↦ Real.sqrt (p y)) y0 := by
+    have hopen : IsOpen {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 < 1} :=
+      isOpen_lt (((continuous_apply (0 : Fin 2)).pow 2).add ((continuous_apply (1 : Fin 2)).pow 2))
+        continuous_const
+    refine hexp_ana.congr ?_
+    filter_upwards [hopen.mem_nhds hy0] with y hy
+    have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
+    have hpy : 0 < p y := by dsimp [p]; linarith
+    rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hpy, mul_comm]
+  exact (Complex.ofRealCLM.analyticAt (Real.sqrt (p y0))).comp hsqrt_ana
 
 lemma spinHalfKernel_analytic_in_chart (n0 : Sphere2) (r c : Fin 2) :
     AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ spinHalfKernel 1 ((sphereHemiChart n0).symm y) r c)
       (sphereHemiChart n0).target := by
   have hopen : IsOpen (sphereHemiChart n0).target := OpenPartialHomeomorph.open_target _
-  have h0 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 0 : ℂ)) (sphereHemiChart n0).target :=
-    fun y _ ↦ (Complex.ofRealCLM.analyticAt (y 0)).comp
-      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)).analyticAt y)
-  have h1 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 1 : ℂ)) (sphereHemiChart n0).target :=
-    fun y _ ↦ (Complex.ofRealCLM.analyticAt (y 1)).comp
-      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y)
+  have h0 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 0 : ℂ)) (sphereHemiChart n0).target := by
+    intro y _
+    have hproj : AnalyticAt ℝ (fun z : Fin 2 → ℝ ↦ z 0) y :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)).analyticAt y
+    exact (Complex.ofRealCLM.analyticAt (y 0)).comp hproj
+  have h1 : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (y 1 : ℂ)) (sphereHemiChart n0).target := by
+    intro y _
+    have hproj : AnalyticAt ℝ (fun z : Fin 2 → ℝ ↦ z 1) y :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (1 : Fin 2)).analyticAt y
+    exact (Complex.ofRealCLM.analyticAt (y 1)).comp hproj
   have hsq : AnalyticOnNhd ℝ (fun y : Fin 2 → ℝ ↦ (Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) : ℂ))
       (sphereHemiChart n0).target := analyticOnNhd_sqrt_disk
   have hcoord : ∀ j : Fin 3, AnalyticOnNhd ℝ
       (fun y : Fin 2 → ℝ ↦ (((sphereHemiChart n0).symm y).1 j : ℂ)) (sphereHemiChart n0).target := by
     intro j
     have heq : Set.EqOn
-        (fun y : Fin 2 → ℝ ↦ (((sphereHemiChart n0).symm y).1 j : ℂ))
         (fun y : Fin 2 → ℝ ↦ (y 0 : ℂ) * (sphereTan1 n0 j : ℂ) +
           (y 1 : ℂ) * (sphereTan2 n0 j : ℂ) +
           (Real.sqrt (1 - y 0 ^ 2 - y 1 ^ 2) : ℂ) * (n0.1 j : ℂ))
+        (fun y : Fin 2 → ℝ ↦ (((sphereHemiChart n0).symm y).1 j : ℂ))
         (sphereHemiChart n0).target := by
       intro y hy
-      change ((if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 j : ℂ) = _
-      rw [dif_pos hy]
+      have hy' : y 0 ^ 2 + y 1 ^ 2 < 1 := hy
+      change _ = ((if h : y 0 ^ 2 + y 1 ^ 2 < 1 then _ else n0).1 j : ℂ)
+      rw [dif_pos hy']
       simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, Complex.ofReal_add,
         Complex.ofReal_mul]
     have hana : AnalyticOnNhd ℝ
@@ -582,13 +728,25 @@ lemma spinHalfKernel_analytic_in_chart (n0 : Sphere2) (r c : Fin 2) :
         (sphereHemiChart n0).target :=
       ((h0.mul analyticOnNhd_const).add (h1.mul analyticOnNhd_const)).add
         (hsq.mul analyticOnNhd_const)
-    exact hana.congr_of_eventuallyEq (fun y hy ↦ Filter.eventually_of_mem (hopen.mem_nhds hy) heq)
+    intro y hy
+    exact (hana y hy).congr (Filter.eventually_of_mem (hopen.mem_nhds hy) heq)
   unfold spinHalfKernel spinDotJ
   simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
   exact analyticOnNhd_const.add
     (analyticOnNhd_const.mul
       ((((hcoord 0).mul analyticOnNhd_const).add ((hcoord 1).mul analyticOnNhd_const)).add
         ((hcoord 2).mul analyticOnNhd_const)))
+
+lemma continuous_spinHalfKernel_entry (r c : Fin 2) :
+    Continuous (fun n : Sphere2 ↦ spinHalfKernel 1 n r c) := by
+  have hc : ∀ j : Fin 3, Continuous (fun n : Sphere2 ↦ (n.1 j : ℂ)) := fun j ↦
+    Complex.continuous_ofReal.comp ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val)
+  unfold spinHalfKernel spinDotJ
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  exact continuous_const.add
+    (continuous_const.mul
+      ((((hc 0).mul continuous_const).add ((hc 1).mul continuous_const)).add
+        ((hc 2).mul continuous_const)))
 
 /-! ### 4. Concrete `GeneralSWKernel SU2 Sphere2 2 su2FundRep` -/
 
@@ -605,23 +763,21 @@ noncomputable def su2SphereSWKernel : GeneralSWKernel SU2 Sphere2 2 su2FundRep w
   mu_finite := sphere2Mu_isFiniteMeasure
   mu_total := sphere2Mu_univ
   Δ := spinHalfKernel 1
-  continuous_Δ r c := (proposition_2_2_sw_kernel_exists.2.1).continuous_entries r c
+  continuous_Δ := continuous_spinHalfKernel_entry
   hermitian := (proposition_2_2_sw_kernel_exists.2.1).hermitian
   trace_one := (proposition_2_2_sw_kernel_exists.2.1).trace_one
   resolution r c := by
-    rw [integral_sphere2Mu_eq_sphereMuIntegralC
-      ((proposition_2_2_sw_kernel_exists.2.1).continuous_entries r c)]
+    rw [integral_sphere2Mu_eq_sphereMuIntegralC (continuous_spinHalfKernel_entry r c)]
     exact (proposition_2_2_sw_kernel_exists.2.1).resolution r c
   covariant := spinHalfKernel_covariant_su2
   tracial A B := by
     have hcont : Continuous (fun n : Sphere2 ↦
         (A * spinHalfKernel 1 n).trace * (B * spinHalfKernel 1 n).trace) := by
-      have hent := (proposition_2_2_sw_kernel_exists.2.1).continuous_entries
       have htr : ∀ M : SpinOp 1, Continuous (fun n : Sphere2 ↦ (M * spinHalfKernel 1 n).trace) := by
         intro M
         simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
         exact continuous_finset_sum _ fun i _ ↦ continuous_finset_sum _ fun k _ ↦
-          continuous_const.mul (hent k i)
+          continuous_const.mul (continuous_spinHalfKernel_entry k i)
       exact (htr A).mul (htr B)
     rw [integral_sphere2Mu_eq_sphereMuIntegralC hcont]
     exact (proposition_2_2_sw_kernel_exists.2.1).tracial A B
