@@ -16,7 +16,7 @@ namespace Hudson
 
 open MvPolynomial
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 private lemma sp_step5a_derivs
     (j : ℕ) (hj : 1 ≤ j) (P : MvPolynomial (Fin 3) ℂ)
     (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0)
@@ -118,12 +118,14 @@ private lemma sp_step5a_derivs
             starRingEnd ℂ (g u φ)).im / (1 - u ^ 2))) φ := by
     intro u hu φ
     have hd_αφ : HasDerivAt (fun t ↦ α u t) (αφ u φ) φ := by
-      have hc : Continuous (fun t ↦ αφ u t) :=
-        continuousOn_univ.mp (hαφ_cont.comp ((continuous_const (y := u)).prodMk continuous_id).continuousOn
+      have hc0 := continuousOn_univ.mp
+        (hαφ_cont.comp ((continuous_const (y := u)).prodMk continuous_id).continuousOn
           (fun _ _ ↦ ⟨⟨hu.1.le, hu.2.le⟩, trivial⟩))
+      have hc : Continuous (fun t ↦ αφ u t) := hc0.congr fun _ ↦ rfl
       have hd := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ)
         (hc.stronglyMeasurableAtFilter MeasureTheory.volume (nhds φ)) hc.continuousAt
-      simpa only [α, spAlpha] using hd.const_add (∫ s in (0 : ℝ)..u, spAlphaU j P s 0)
+      change HasDerivAt (fun t ↦ (∫ s in (0 : ℝ)..u, spAlphaU j P s 0) + ∫ t' in (0 : ℝ)..t, αφ u t') (αφ u φ) φ
+      exact hd.const_add (∫ s in (0 : ℝ)..u, spAlphaU j P s 0)
     have hd_gφ := hasDerivAt_eval_spherePtC_phi (polyLPhi P) u φ
     have hd_conj : HasDerivAt (fun t ↦ starRingEnd ℂ (g u t)) (starRingEnd ℂ (gφ u φ)) φ :=
       Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt φ (hasDerivAt_eval_spherePtC_phi P u φ)

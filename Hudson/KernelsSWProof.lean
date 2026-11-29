@@ -710,7 +710,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
         conv_lhs => arg 1; rw [Finset.sum_comm]; simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
         unfold adOp
         simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.mul_apply, smul_eq_mul, Finset.mul_sum]
-        rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+        rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
         refine Finset.sum_congr rfl fun k _ ↦ by ring
       have hT_lin_entry : ∀ (X : SpinOp twoJ) (r c : Fin (twoJ + 1)),
           T X r c = ∑ i : Fin (twoJ + 1), ∑ j : Fin (twoJ + 1),
@@ -976,7 +976,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
                 rw [adCasimir_smul, show adCasimir (tensorONB twoJ ⟨l, k'⟩) =
                     (((l.val : ℝ) * ((l.val : ℝ) + 1) : ℝ) : ℂ) • tensorONB twoJ ⟨l, k'⟩ by
                   unfold tensorONB; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm], smul_comm]
-                push_cast; rfl
+                rw [← Complex.coe_smul]; push_cast; rfl
               rw [h1, Matrix.mul_smul, Matrix.smul_mul]
             -- And for `q` with `q.1 = l`, `u_q` is orthogonal to `U * (X - Pl X) * Uᴴ`.
             have horth_diff : ∀ k' : Fin (2 * l.val + 1),
@@ -1050,7 +1050,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
               (spinRot twoJ a.1 θ * Pl (Δ ezS2) * (spinRot twoJ a.1 θ)ᴴ)).trace =
               ((Pl (Δ ezS2))ᴴ * Pl (Δ ezS2)).trace := by
             rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
-            have hprod : spinRot twoJ a.1 θ * (Pl (Δ ezS2))ᴴ * (spinRot twoJ a.1 θ)ᴴ *
+            have hprod : spinRot twoJ a.1 θ * ((Pl (Δ ezS2))ᴴ * (spinRot twoJ a.1 θ)ᴴ) *
                 (spinRot twoJ a.1 θ * Pl (Δ ezS2) * (spinRot twoJ a.1 θ)ᴴ) =
                 spinRot twoJ a.1 θ * ((Pl (Δ ezS2))ᴴ * Pl (Δ ezS2)) * (spinRot twoJ a.1 θ)ᴴ := by
               calc _ = spinRot twoJ a.1 θ * (Pl (Δ ezS2))ᴴ *
@@ -1058,7 +1058,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
                 _ = spinRot twoJ a.1 θ * (Pl (Δ ezS2))ᴴ * 1 * Pl (Δ ezS2) * (spinRot twoJ a.1 θ)ᴴ := by
                     rw [spinRot_conjTranspose_mul_self]
                 _ = _ := by noncomm_ring
-            rw [← Matrix.mul_assoc, hprod, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul]
+            rw [hprod, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul]
           rw [hinv, hPl_norm (Δ ezS2)]
           -- Compute at `ezS2` directly!
           let kl : Fin (2 * l.val + 1) := ⟨l.val, by omega⟩
