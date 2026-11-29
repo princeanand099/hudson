@@ -4,7 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
 import ChallengeDefs
-import Hudson
+import Hudson.Basic
+import Hudson.Kernels
+import Hudson.KernelsProp22
+import Hudson.KernelsExhaustive
+import Hudson.Example41Spin1
+import Hudson.ZeroLocus
+import Hudson.ZeroLocusSphere
+import Hudson.Spin1Theorem
+import Hudson.Quantitative
+import Hudson.CompactLie
+import Hudson.SU2Group
+import Hudson.SU2Laplacian
+import Hudson.SU2SphereSW
 
 /-!
 # Concrete Non-Vacuity & Small-Case Sanity Checks
@@ -64,10 +76,9 @@ example : ∃ n0 : Sphere2,
 `G = Gss = SU(2)` with the 2-dimensional fundamental representation `su2FundRep`. -/
 example : ∃ lam : ℝ, 0 < lam ∧
     ∀ (ψ : EuclideanSpace ℂ (Fin 2)), ‖ψ‖ = 1 →
-      expectVal (su2FundRep.toFun (su2SemisimpleCover.p 1)) ψ = 1 ∧
       ∀ h : SU2,
-        su2SemisimpleCover.lap.laplacian (fun h' ↦ expectVal (su2FundRep.toFun (su2SemisimpleCover.p h')) ψ) h +
-          (lam : ℂ) * expectVal (su2FundRep.toFun (su2SemisimpleCover.p h)) ψ = 0 :=
+        su2SemisimpleCover.lap.laplacian (fun h' ↦ expectVal (su2FundRep.toFun h') ψ) h +
+          (lam : ℂ) * expectVal (su2FundRep.toFun h) ψ = 0 :=
   lemma_7_1_casimir_eigenfunction (le_refl 2) su2FundRep su2SemisimpleCover
 
 /-- Non-vacuity witness for **Lemma 3.1 (general closed Riemannian manifold)**
@@ -77,9 +88,9 @@ strictly positive eigenvalue and therefore vanishes at some `h₀ ∈ SU(2)`. -/
 example : ∃ h0 : SU2, expectVal (su2FundRep.toFun h0) (dickeBasis 1 1) = 0 := by
   obtain ⟨lam, hlam_pos, heig⟩ :=
     lemma_7_1_casimir_eigenfunction (le_refl 2) su2FundRep su2SemisimpleCover
-  refine lemma_3_1_zero_locus_riemannian su2Laplacian (fun h ↦ expectVal (su2FundRep.toFun h) (dickeBasis 1 1))
-    lam (su2_matrix_coeff_smooth (dickeBasis 1 1)) ?_ hlam_pos
-    (heig (dickeBasis 1 1) (norm_dickeBasis 1 1)).2
+  refine lemma_3_1_zero_locus_riemannian su2Laplacian (f := fun h ↦ expectVal (su2FundRep.toFun h) (dickeBasis 1 1))
+    (lam := lam) (su2_matrix_coeff_smooth (dickeBasis 1 1)) hlam_pos
+    (heig (dickeBasis 1 1) (norm_dickeBasis 1 1)) ?_
   refine ⟨1, ?_⟩
   rw [su2FundRep.map_one']
   have h1 : expectVal (1 : SpinOp 1) (dickeBasis 1 1) = 1 := by
