@@ -509,7 +509,7 @@ private lemma generalSWKernel_resolution (twoJ : ℕ) (ε : SignVector twoJ)
           _ = sphereMuIntegralC twoJ (fun n ↦ Δ (rodriguesS2 a θ n) r c) :=
               congr_arg (sphereMuIntegralC twoJ) hcov_rc
           _ = sphereMuIntegralC twoJ (fun n ↦ Δ n r c) :=
-              sphereMuIntegralC_rodriguesS2 twoJ a θ (f := fun n ↦ Δ n r c) (continuous_generalSWKernel_entry twoJ ε r c)
+              sphereMuIntegralC_rodriguesS2 twoJ a θ (F := fun n ↦ Δ n r c) (continuous_generalSWKernel_entry twoJ ε r c)
       calc spinRot twoJ a.1 θ * M = spinRot twoJ a.1 θ * M * 1 := (mul_one _).symm
         _ = spinRot twoJ a.1 θ * M * ((spinRot twoJ a.1 θ)ᴴ * spinRot twoJ a.1 θ) := by
             rw [spinRot_conjTranspose_mul_self]
@@ -527,7 +527,7 @@ private lemma generalSWKernel_resolution (twoJ : ℕ) (ε : SignVector twoJ)
         have hs := HasDerivAt.sum (u := Finset.univ)
           (fun k _ ↦ (hasDerivAt_spinRot_entry twoJ a.1 0 r k).mul_const (M k c))
         refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply, Pi.mul_apply])).congr_deriv ?_
-        simp only [spinRot_zero, one_mul, Matrix.mul_apply]
+        simp only [spinRot_zero, one_mul]; simp only [Matrix.mul_apply]
       have hd2 : HasDerivAt (fun θ : ℝ ↦ (M * spinRot twoJ a.1 θ) r c)
           ((M * ((-Complex.I) • spinDotJ twoJ a.1)) r c) 0 := by
         have hfn : (fun θ : ℝ ↦ (M * spinRot twoJ a.1 θ) r c) =
@@ -537,7 +537,7 @@ private lemma generalSWKernel_resolution (twoJ : ℕ) (ε : SignVector twoJ)
         have hs := HasDerivAt.sum (u := Finset.univ)
           (fun k _ ↦ (hasDerivAt_spinRot_entry twoJ a.1 0 k c).const_mul (M r k))
         refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply, Pi.mul_apply])).congr_deriv ?_
-        simp only [spinRot_zero, one_mul, Matrix.mul_apply]
+        simp only [spinRot_zero, one_mul]; simp only [Matrix.mul_apply]
       have heq_fn : (fun θ : ℝ ↦ (spinRot twoJ a.1 θ * M) r c) = fun θ ↦ (M * spinRot twoJ a.1 θ) r c :=
         funext fun θ ↦ congr_fun (congr_fun (hM_comm_rot a θ) r) c
       rw [heq_fn] at hd1
@@ -683,7 +683,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
         rw [hprod, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul]
       dsimp [T]
       have hrot_int := sphereMuIntegralC_rodriguesS2 twoJ a θ
-        (f := fun n ↦ wignerFn Δ (spinRot twoJ a.1 θ * B * (spinRot twoJ a.1 θ)ᴴ) n * Δ n r c)
+        (F := fun n ↦ wignerFn Δ (spinRot twoJ a.1 θ * B * (spinRot twoJ a.1 θ)ᴴ) n * Δ n r c)
         (Continuous.mul (hwig_cont _) (continuous_generalSWKernel_entry twoJ ε r c))
       rw [← hrot_int]
       congr 1; funext n; rw [hwig_rot n, hcov a θ n]
@@ -706,20 +706,8 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
               (hasDerivAt_spinRot_neg_entry twoJ a.1 0 k c)
         refine (hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ ↦ by simp [Finset.sum_apply, Pi.mul_apply])).congr_deriv ?_
         simp only [neg_zero, spinRot_zero, one_mul, Matrix.one_apply, mul_ite, mul_one, mul_zero,
-          ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-        have hsum1 : ∑ k : Fin (twoJ + 1), ∑ l : Fin (twoJ + 1),
-            (((-Complex.I) • spinDotJ twoJ a.1) r l * X l k * (if k = c then (1 : ℂ) else 0) +
-              (if r = l then (1 : ℂ) else 0) * X l k * (Complex.I • spinDotJ twoJ a.1) k c) =
-            (∑ l : Fin (twoJ + 1), ((-Complex.I) • spinDotJ twoJ a.1) r l * X l c) +
-            (∑ k : Fin (twoJ + 1), X r k * (Complex.I • spinDotJ twoJ a.1) k c) := by
-          simp_rw [Finset.sum_add_distrib]
-          congr 1
-          · rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun l _ ↦ ?_
-            simp [mul_ite, Finset.sum_ite_eq']
-          · refine Finset.sum_congr rfl fun k _ ↦ ?_
-            simp [ite_mul, Finset.sum_ite_eq]
-        rw [hsum1]
+          ite_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+        conv_lhs => arg 1; rw [Finset.sum_comm]; simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
         unfold adOp
         simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.mul_apply, smul_eq_mul, Finset.mul_sum]
         rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
@@ -906,7 +894,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
             (fun c n ↦ (tensorONB twoJ ⟨l, k'⟩)ᴴ r c * (wignerFn Δ (tensorONB twoJ ⟨l, k'⟩) n * Δ n c r))
             (fun c _ ↦ Continuous.mul continuous_const (Continuous.mul (hwig_cont _) (continuous_generalSWKernel_entry twoJ ε c r)))]
           refine Finset.sum_congr rfl fun c _ ↦ ?_
-          rw [sphereMuIntegralC_const_mul twoJ]; rfl
+          rw [sphereMuIntegralC_const_mul twoJ]
         simp_rw [hterm]
         have hcont_k' : ∀ k' : Fin (2 * l.val + 1),
             Continuous (fun n : Sphere2 ↦
@@ -988,6 +976,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
                 rw [adCasimir_smul, show adCasimir (tensorONB twoJ ⟨l, k'⟩) =
                     (((l.val : ℝ) * ((l.val : ℝ) + 1) : ℝ) : ℂ) • tensorONB twoJ ⟨l, k'⟩ by
                   unfold tensorONB; rw [adCasimir_smul, adCasimir_tensorRaw, smul_comm], smul_comm]
+                push_cast; rfl
               rw [h1, Matrix.mul_smul, Matrix.smul_mul]
             -- And for `q` with `q.1 = l`, `u_q` is orthogonal to `U * (X - Pl X) * Uᴴ`.
             have horth_diff : ∀ k' : Fin (2 * l.val + 1),
@@ -1069,7 +1058,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
                 _ = spinRot twoJ a.1 θ * (Pl (Δ ezS2))ᴴ * 1 * Pl (Δ ezS2) * (spinRot twoJ a.1 θ)ᴴ := by
                     rw [spinRot_conjTranspose_mul_self]
                 _ = _ := by noncomm_ring
-            rw [hprod, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul]
+            rw [← Matrix.mul_assoc, hprod, Matrix.trace_mul_cycle, spinRot_conjTranspose_mul_self, one_mul]
           rw [hinv, hPl_norm (Δ ezS2)]
           -- Compute at `ezS2` directly!
           let kl : Fin (2 * l.val + 1) := ⟨l.val, by omega⟩
@@ -1098,7 +1087,9 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
             · rw [Matrix.mul_smul, Matrix.trace_smul, Complex.real_smul, ← hkl_onb, tensorONB_orthonormal]
               by_cases hk' : k' = kl
               · subst hk'; simp
-              · rw [if_neg hk', if_neg (fun h ↦ hk' (eq_of_heq (Sigma.mk.inj_iff.mp h).2)), mul_zero]
+              · have hne_sig : (⟨l, k'⟩ : TensorIdx twoJ) ≠ ⟨l, kl⟩ :=
+                  fun h ↦ hk' (eq_of_heq (Sigma.mk.inj_iff.mp h).2)
+                rw [if_neg hk', if_neg hne_sig, mul_zero]
             · intro l' _ hll'
               rw [Matrix.mul_smul, Matrix.trace_smul, Complex.real_smul]
               let kl' : Fin (2 * l'.val + 1) := ⟨l'.val, by omega⟩
@@ -1163,8 +1154,10 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
       have hfn : (fun n : Sphere2 ↦ wignerFn Δ A n * wignerFn Δ B n) =
           fun n ↦ ∑ r : Fin (twoJ + 1), ∑ c : Fin (twoJ + 1),
             A r c * (wignerFn Δ B n * Δ n c r) := by
-        funext n; unfold wignerFn Matrix.trace Matrix.diag
-        simp only [Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
+        funext n
+        change (A * Δ n).trace * wignerFn Δ B n = _
+        unfold Matrix.trace Matrix.diag
+        simp only [Matrix.mul_apply, Finset.sum_mul]
         refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
       rw [hfn, sphereMuIntegralC_sum twoJ Finset.univ
         (fun r n ↦ ∑ c : Fin (twoJ + 1), A r c * (wignerFn Δ B n * Δ n c r))
@@ -1176,7 +1169,7 @@ private lemma generalSWKernel_tracial (twoJ : ℕ) (ε : SignVector twoJ) (A B :
         (fun c n ↦ A r c * (wignerFn Δ B n * Δ n c r))
         (fun c _ ↦ Continuous.mul continuous_const (Continuous.mul (hwig_cont B) (continuous_generalSWKernel_entry twoJ ε c r)))]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
-      rw [sphereMuIntegralC_const_mul twoJ]; rfl
+      rw [sphereMuIntegralC_const_mul twoJ]
     rw [← hEq, hT_id B]
   exact htracial A B
 

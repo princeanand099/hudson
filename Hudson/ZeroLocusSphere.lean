@@ -16,7 +16,7 @@ namespace Hudson
 
 open MvPolynomial
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
 private lemma sp_step5a_derivs
     (j : ℕ) (hj : 1 ≤ j) (P : MvPolynomial (Fin 3) ℂ)
     (hhom : P.IsHomogeneous j) (hharm : mvLaplacian3 P = 0)
@@ -118,7 +118,7 @@ private lemma sp_step5a_derivs
             starRingEnd ℂ (g u φ)).im / (1 - u ^ 2))) φ := by
     intro u hu φ
     have hd_αφ : HasDerivAt (fun t ↦ α u t) (αφ u φ) φ := by
-      have hc : Continuous (fun t ↦ spAlphaPhi P u t) :=
+      have hc : Continuous (fun t ↦ αφ u t) :=
         continuousOn_univ.mp (hαφ_cont.comp ((continuous_const (y := u)).prodMk continuous_id).continuousOn
           (fun _ _ ↦ ⟨⟨hu.1.le, hu.2.le⟩, trivial⟩))
       have hd := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 φ)
