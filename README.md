@@ -6,8 +6,8 @@ We prove that no pure spin-$j$ state ($j \in \tfrac{1}{2}\mathbb{N}$) has a nonn
 
 ## Manuscript
 
-- **PDF**: [`Sphericalhudsontheorem.pdf`](Sphericalhudsontheorem.pdf)
-- **LaTeX source**: [`sphericalhudsontheorem.tex`](sphericalhudsontheorem.tex)
+- **PDF**: [`SphericalHudsonTheorem.pdf`](SphericalHudsonTheorem.pdf)
+- **LaTeX source**: [`SphericalHudsonTheorem.tex`](SphericalHudsonTheorem.tex)
 
 ## Lean formalization
 
@@ -51,7 +51,7 @@ lake env lean Hudson/AuditAxioms.lean
 lake comparator
 ```
 
-Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 17 locked declarations plus the two Lemma 7.1(i) declarations (`Hudson.piTilde_irred_of_center_cover`, `Hudson.piTilde_nontrivial_of_dim_ge_two`) and confirms they depend only on the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The `lake comparator` check verifies that the 17 standalone theorem statements in `comparator/Challenge.lean` are proved by `comparator/Solution.lean` against the locked definitions in `comparator/ChallengeDefs.lean`.
+Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 17 locked declarations and confirms they depend only on the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The `lake comparator` check verifies that the 17 standalone theorem statements in `comparator/Challenge.lean` are proved by `comparator/Solution.lean` against the locked definitions in `comparator/ChallengeDefs.lean`.
 
 ## Repository Documentation
 
@@ -59,6 +59,12 @@ Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 17 
 - [`PROGRESS.md`](PROGRESS.md): Inventory of all 30 library modules under `Hudson/`.
 - [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md): Axiom audit and summary of abstract geometric interfaces and concrete $\mathrm{SU}(2)$/$S^2$ instantiations.
 - [`ATTRIBUTION.md`](ATTRIBUTION.md) and [`CITATION.cff`](CITATION.cff): Authorship and citation metadata.
+
+## Scope of Abstract Interfaces
+
+All concrete spherical results—including the main Spherical Hudson Theorem (**Theorem 1.1**), Quantitative Wigner Negativity Bounds (**Theorem 1.2**), Spin-1 Coherent-State Minimality (**Theorem 1.3**), **Corollary 5.3**, and all supporting results in Sections 2–6—are proved directly from Lean core and Mathlib4 without any abstract geometric or Lie-theoretic interfaces.
+
+Only the general-manifold and compact-Lie-group extensions (**Lemma 3.1 (Riemannian manifolds)**, **Lemma 7.1**, and **Theorem 1.4(a)–(b)**) are stated over explicit interfaces defined in `comparator/ChallengeDefs.lean` (`ClosedRiemannianLaplacian`, `SemisimpleCoverData`, and `GeneralSWKernel`), because closed-manifold Riemannian volume/divergence theory and compact Lie group structure theory (reductive decomposition, Weyl's theorem, and Casimir–Laplacian identification) are not yet in Mathlib4 (`v4.35.0`). These interfaces do not affect the proofs of the main spherical theorems, and non-vacuous concrete instantiations on $S^2$, $\mathrm{SU}(2)$, and $\mathrm{U}(1) \times \mathrm{SU}(2)$ are verified in `Hudson/SanityChecks.lean` (see [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md)).
 
 ## Citation
 
