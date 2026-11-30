@@ -27,3 +27,4 @@ import Hudson.SU2Group
 import Hudson.SU2Laplacian
 import Hudson.SU2SphereSW
 import Hudson.SanityChecks
+import Hudson.DGProbe
