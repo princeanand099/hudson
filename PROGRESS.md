@@ -21,9 +21,9 @@
 | `Hudson/PiRotationOrthog.lean` | Half-integer oddness/IVT and integer-spin zero-locus + equatorial averaging (`proposition_3_3_universal_pi_rotation_orthogonality`) |
 | `Hudson/SphericalHudson.lean` | Baire category and polynomial identity argument on $S^2$ (`theorem_1_1_spherical_hudson`) |
 | `Hudson/Example41Spin1.lean` | Global minimum $(10 - 4\sqrt{10})/30 < 0$ of $W_{|1,1\rangle}$ at $u = -1/\sqrt{5}$ (`example_4_1_spin1_coherent_minimum`) |
-| `Hudson/HarmonicBounds.lean` | Algebraic lift, Mahler measure multiplicativity, and Jensen's formula (`lemma_5_1_mahler_product_inequality`) |
-| `Hudson/Legendre.lean` | Legendre polynomials, uniform bound $|P_l(u)| \le 1$, and addition theorem |
-| `Hudson/SphericalNikolskii.lean` | Reproducing kernel $K_M(n, n')$ and spherical Nikolskii inequality (`lemma_5_2_spherical_nikolskii_inequality`) |
+| `Hudson/HarmonicBounds.lean` | Algebraic lift, Mahler measure multiplicativity, and Blaschke mean-value bound (`lemma_5_1_mahler_product_inequality`) |
+| `Hudson/Legendre.lean` | Legendre polynomials, Laplace integral, uniform bound $|P_l(u)| \le 1$, orthogonality, and 1D Legendre Nikolskii inequality (`poly_nikolskii_one`) |
+| `Hudson/SphericalNikolskii.lean` | Azimuthal averaging and spherical Nikolskii inequality (`lemma_5_2_spherical_nikolskii_inequality`) |
 | `Hudson/Quantitative.lean` | Great-circle Mahler--Nikolskii chain (`theorem_1_2_quantitative_wigner_negativity`) and mixed-state purity threshold (`corollary_5_3_mixed_state_purity_threshold`) |
 | `Hudson/Spin1NormalForm.lean` | $\mathrm{SO}(3)$ Cartesian normal form and Fourier expansion $W_s(u,\phi) = A_s(u) + B_s(u)\cos(2\phi)$ (`lemma_6_1_spin1_normal_form`) |
 | `Hudson/Spin1Minimality.lean` | Azimuthal functional $\Phi(A,B)$ decomposition, convexity, monotonicity, and quadratic lower bound (`lemma_6_2_azimuthal_functional`) |
@@ -32,5 +32,5 @@
 | `Hudson/SU2Group.lean` | Concrete $\mathrm{SU}(2) \cong S^3$ group structure, topology, and fundamental representation `su2FundRep` |
 | `Hudson/SU2Laplacian.lean` | Concrete `ClosedRiemannianLaplacian SU2` and `SemisimpleCoverData SU2 SU2 2 su2FundRep` |
 | `Hudson/SU2SphereSW.lean` | Concrete real-analytic chart atlas on $S^2$ and `GeneralSWKernel SU2 Sphere2 2 su2FundRep` |
-| `Hudson/SanityChecks.lean` | Non-vacuity instantiations of all abstract theorems on $\mathrm{SU}(2)$ and $S^2$ |
-| `Hudson/AuditAxioms.lean` | Standalone `#print axioms` audit for all 17 locked comparator declarations |
+| `Hudson/SanityChecks.lean` | Non-vacuity instantiations of all abstract theorems on $\mathrm{SU}(2)$, $\mathrm{U}(1) \times \mathrm{SU}(2)$, and $S^2$ |
+| `Hudson/AuditAxioms.lean` | Standalone `#print axioms` audit for all 17 locked comparator declarations plus Lemma 7.1(i) (`piTilde_irred_of_center_cover`, `piTilde_nontrivial_of_dim_ge_two`) |

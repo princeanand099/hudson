@@ -6,8 +6,8 @@ We prove that no pure spin-$j$ state ($j \in \tfrac{1}{2}\mathbb{N}$) has a nonn
 
 ## Manuscript
 
-- **PDF**: [`SphericalHudsonTheorem.pdf`](SphericalHudsonTheorem.pdf)
-- **LaTeX source**: [`SphericalHudsonTheorem.tex`](SphericalHudsonTheorem.tex)
+- **PDF**: [`Sphericalhudsontheorem.pdf`](Sphericalhudsontheorem.pdf)
+- **LaTeX source**: [`sphericalhudsontheorem.tex`](sphericalhudsontheorem.tex)
 
 ## Lean formalization
 
@@ -51,7 +51,7 @@ lake env lean Hudson/AuditAxioms.lean
 lake comparator
 ```
 
-Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 17 locked declarations and confirms they depend only on the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The `lake comparator` check verifies that the 17 standalone theorem statements in `comparator/Challenge.lean` are proved by `comparator/Solution.lean` against the locked definitions in `comparator/ChallengeDefs.lean`.
+Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 17 locked declarations plus the two Lemma 7.1(i) declarations (`Hudson.piTilde_irred_of_center_cover`, `Hudson.piTilde_nontrivial_of_dim_ge_two`) and confirms they depend only on the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The `lake comparator` check verifies that the 17 standalone theorem statements in `comparator/Challenge.lean` are proved by `comparator/Solution.lean` against the locked definitions in `comparator/ChallengeDefs.lean`.
 
 ## Repository Documentation
 

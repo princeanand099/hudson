@@ -9,7 +9,8 @@ import Solution
 # Dependency Audit for *Hudson's Theorem on Compact Phase Spaces*
 
 Prints the kernel dependencies of all 17 locked comparator declarations in
-`comparator/Solution.lean`. Every declaration depends strictly on the standard Lean
+`comparator/Solution.lean` together with the two Lemma 7.1(i) declarations in
+`Hudson/CompactLie.lean`. Every declaration depends strictly on the standard Lean
 foundations `[propext, Classical.choice, Quot.sound]`.
 -/
 
@@ -30,3 +31,7 @@ foundations `[propext, Classical.choice, Quot.sound]`.
 #print axioms HudsonChallenge.lemma_7_1_casimir_eigenfunction
 #print axioms HudsonChallenge.theorem_1_4_universal_compact_hudson_a
 #print axioms HudsonChallenge.theorem_1_4_universal_compact_hudson_b
+
+-- Lemma 7.1(i) (irreducibility and nontriviality on the semisimple cover)
+#print axioms Hudson.piTilde_irred_of_center_cover
+#print axioms Hudson.piTilde_nontrivial_of_dim_ge_two
