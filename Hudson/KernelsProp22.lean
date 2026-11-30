@@ -277,7 +277,7 @@ theorem canonicalSpin1Kernel_isSWKernel :
   exact isSphericalSWKernel_general 2 _
 
 /-- **Proposition 2.2 (Existence of `2^{2j}` Stratonovich–Weyl Kernels on `S²`)**
-(Section 2.3, pp. 6–7):
+(Section 2.2, pp. 6–7):
 1. For every `twoJ > 0`, there is an injective family `Δ : SignVector twoJ → (Sphere2 → SpinOp twoJ)`
    of `SU(2)`-covariant self-dual Stratonovich–Weyl kernels.
 2. `spinHalfKernel 1` and `spinHalfKernel (-1)` are Stratonovich–Weyl kernels for `j = 1/2`.

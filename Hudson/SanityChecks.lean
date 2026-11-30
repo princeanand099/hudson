@@ -186,15 +186,15 @@ lemma su2_rep_trivial_of_gen_zero {d : ℕ} (π : UnitaryRep SU2 d)
     exact HasDerivAt.fun_sum fun a _ ↦ (hdk a c).const_mul (π.toFun h' r a)
   obtain ⟨cr, hcr⟩ := su2_const_of_gradNormSq_zero hre_smooth fun h' ↦ by
     refine Finset.sum_eq_zero fun k _ ↦ ?_
-    have hd : HasDerivAt (fun t : ℝ ↦ (π.toFun (h' * su2ExpMap k t) r c).re) 0 0 := by
-      simpa using Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 (hderiv_rc h' k)
-    have h0 : su2DerivR k (fun q : SU2 ↦ (π.toFun q r c).re) h' = 0 := hd.deriv
+    have h0 : su2DerivR k (fun q : SU2 ↦ (π.toFun q r c).re) h' = 0 := by
+      simpa [su2DerivR, Function.comp_def] using
+        (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 (hderiv_rc h' k)).deriv
     simp [h0]
   obtain ⟨ci, hci⟩ := su2_const_of_gradNormSq_zero him_smooth fun h' ↦ by
     refine Finset.sum_eq_zero fun k _ ↦ ?_
-    have hd : HasDerivAt (fun t : ℝ ↦ (π.toFun (h' * su2ExpMap k t) r c).im) 0 0 := by
-      simpa using Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 (hderiv_rc h' k)
-    have h0 : su2DerivR k (fun q : SU2 ↦ (π.toFun q r c).im) h' = 0 := hd.deriv
+    have h0 : su2DerivR k (fun q : SU2 ↦ (π.toFun q r c).im) h' = 0 := by
+      simpa [su2DerivR, Function.comp_def] using
+        (Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 (hderiv_rc h' k)).deriv
     simp [h0]
   have h1 : π.toFun h r c = π.toFun 1 r c :=
     Complex.ext (by rw [hcr h, hcr 1]) (by rw [hci h, hci 1])
@@ -206,14 +206,17 @@ noncomputable def u1xSU2Rep : UnitaryRep (Circle × SU2) 2 where
   toFun g := (g.1 : ℂ) • su2FundRep.toFun g.2
   map_one' := by simp [su2FundRep.map_one']
   map_mul' a b := by
-    simp [su2FundRep.map_mul', Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    simp [su2FundRep.map_mul', Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm]
   unitary' g := by
-    rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      su2FundRep.unitary' g.2]
-    have hnorm : star (g.1 : ℂ) * (g.1 : ℂ) = 1 := by
-      rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    have hnorm : (g.1 : ℂ) * star (g.1 : ℂ) = 1 := by
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
       simp
-    rw [hnorm, one_smul]
+    have hnorm' : star (g.1 : ℂ) * (g.1 : ℂ) = 1 := by rw [mul_comm, hnorm]
+    constructor
+    · rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+        (su2FundRep.unitary' g.2).1, hnorm', one_smul]
+    · rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+        (su2FundRep.unitary' g.2).2, hnorm, one_smul]
 
 /-- Concrete `SemisimpleCoverData` for `G = U(1) × SU(2)` with nontrivial center `U(1) × {1}`,
 non-identity cover `p(h) = (1, h)`, and genuine Lie-algebra integration (`su2_rep_trivial_of_gen_zero`). -/
@@ -241,10 +244,8 @@ noncomputable def u1xSU2SemisimpleCover :
     refine ⟨(g.1, (1 : SU2)), g.2, ?_, ?_⟩
     · rw [Subgroup.mem_center_iff]
       intro x
-      ext
-      · exact mul_comm x.1 g.1
-      · simp
-    · ext <;> simp
+      exact Prod.ext (mul_comm x.1 g.1) (by simp)
+    · exact Prod.ext (by simp) (by simp)
   dimLie := 3
   expMap := su2ExpMap
   expMap_zero := su2ExpMap_zero
@@ -256,9 +257,11 @@ noncomputable def u1xSU2SemisimpleCover :
   ad_conj h k := by
     simpa [u1xSU2Rep] using su2AdMat_conj h k
   matrix_coeff_smooth ψ := by
+    change su2IsSmoothC (fun h ↦ expectVal (u1xSU2Rep.toFun (1, h)) ψ)
     simpa [u1xSU2Rep] using su2_matrix_coeff_smooth ψ
   laplacian_matrix_coeff ψ h := by
-    simpa [u1xSU2Rep] using su2SemisimpleCover.laplacian_matrix_coeff ψ h
+    have hlap := su2SemisimpleCover.laplacian_matrix_coeff ψ h
+    simpa [u1xSU2Rep, su2SemisimpleCover] using hlap
   gen_zero_imp_trivial hzero h := by
     simpa [u1xSU2Rep] using
       su2_rep_trivial_of_gen_zero su2FundRep su2Gen su2_fundRep_entry_smooth

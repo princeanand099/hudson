@@ -9,11 +9,12 @@ import Hudson.PiRotation
 import Hudson.SphereIntegral
 
 /-!
-# Stratonovich–Weyl Kernels on `S²` (Proposition 2.2 & Example 4.1)
+# Qubit Stratonovich–Weyl Kernel & Example 4.1
 
-This module verifies `spinHalfKernel (±1)` and `canonicalSpin1Kernel`, proves
-`example_4_1_qubit_wigner_negativity`, and constructs the full injective family of `2^{2j}`
-`SU(2)`-covariant self-dual Stratonovich–Weyl kernels for Proposition 2.2.
+This module proves Bloch-vector identities for `spinHalfKernel (±1)` and establishes
+`example_4_1_qubit_wigner_negativity` (Example 4.1). The general `2^{2j}` kernel family
+and Proposition 2.2 are constructed in `KernelsPoly`, `KernelsTensors`, `KernelsSWProof`,
+and `KernelsProp22`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators
