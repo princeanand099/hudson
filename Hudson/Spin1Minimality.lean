@@ -6,14 +6,12 @@ Authors: Prince Anand
 import ChallengeDefs
 
 /-!
-# Spin-1 Coherent-State Minimality (Section 6)
+# Spin-1 Azimuthal Negativity Functional (Lemma 6.2, Section 6.1)
 
-This module proves:
-1. `lemma_6_2_azimuthal_functional`: sign decomposition, convexity in `A`, monotonicity in `B`,
-   closed form, and quadratic lower bound `(B - x)² / (π B)` for `Φ(A, B)`.
-2. `lemma_6_1_spin1_normal_form`: `SO(3)` Cartesian normal form and explicit Wigner expansion.
-3. `theorem_1_3_spin1_coherent_minimality`: exact global lower bound `N_W(ψ) ≥ spin1MinNegativity`
-   with equality iff `IsSpin1Coherent ψ`.
+This module proves `lemma_6_2_azimuthal_functional`: sign decomposition, convexity in `A`,
+monotonicity in `B`, closed form, and quadratic lower bound `(B - x)² / (π B)` for `Φ(A, B)`.
+(`lemma_6_1_spin1_normal_form` is proved in `Hudson/Spin1NormalForm.lean`, and
+`theorem_1_3_spin1_coherent_minimality` in `Hudson/Spin1Theorem.lean`.)
 -/
 
 open scoped BigOperators

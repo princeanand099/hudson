@@ -6,13 +6,12 @@ Authors: Prince Anand
 import ChallengeDefs
 
 /-!
-# Harmonic-Analytic Bounds: Mahler Product & Spherical Nikolskii Inequalities (Section 5.1)
+# Harmonic-Analytic Bounds: Mahler Product Inequality (Section 5.1)
 
-This module proves:
-1. `lemma_5_1_mahler_product_inequality`: `‖q₁ q₂‖_{L∞(S¹)} ≥ 2^{-4N} ‖q₁‖_{L∞(S¹)} ‖q₂‖_{L∞(S¹)}`
-   for trigonometric polynomials of degree at most `N`.
-2. `lemma_5_2_spherical_nikolskii_inequality`: `‖P‖_{L∞(S²)} ≤ (M+1)² ∫_{S²} |P(n)| dΩ(n)/(4π)`
-   for spherical polynomials `P ∈ 𝒫_M(S²)`.
+This module proves `lemma_5_1_mahler_product_inequality`:
+`‖q₁ q₂‖_{L∞(S¹)} ≥ 2^{-4N} ‖q₁‖_{L∞(S¹)} ‖q₂‖_{L∞(S¹)}`
+for trigonometric polynomials of degree at most `N`.
+(`lemma_5_2_spherical_nikolskii_inequality` is proved in `Hudson/SphericalNikolskii.lean`.)
 -/
 
 open scoped BigOperators Polynomial
