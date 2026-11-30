@@ -1,0 +1,150 @@
+✔ [1737/1753] Built Mathlib.Data.Matrix.Block (4.9s)
+✔ [1738/1753] Built Mathlib.GroupTheory.MonoidLocalization.Divisibility (2.4s)
+✔ [1739/1753] Built Mathlib.Algebra.Field.Subfield.Basic (5.7s)
+✔ [1740/1758] Built Mathlib.LinearAlgebra.TensorProduct.Basis (4.3s)
+✔ [1741/1758] Built Mathlib.RingTheory.OreLocalization.Basic (3.3s)
+✔ [1742/1759] Built Mathlib.LinearAlgebra.Matrix.Notation (5.8s)
+✔ [1743/1759] Built Mathlib.Algebra.Module.Projective (4.5s)
+✔ [1744/1760] Built Mathlib.Data.List.Cycle (7.0s)
+✔ [1745/1760] Built Mathlib.RingTheory.OreLocalization.NonZeroDivisors (1.7s)
+✔ [1746/1760] Built Mathlib.GroupTheory.MonoidLocalization.MonoidWithZero (2.1s)
+✔ [1747/1760] Built Mathlib.RingTheory.Finiteness.Bilinear (1.3s)
+✔ [1748/1761] Built Mathlib.Algebra.Algebra.RestrictScalars (1.8s)
+✔ [1749/1767] Built Mathlib.Dynamics.PeriodicPts.Defs (2.8s)
+✔ [1750/1768] Built Mathlib.RingTheory.OreLocalization.Ring (3.6s)
+✔ [1751/1768] Built Mathlib.Algebra.Star.TensorProduct (2.6s)
+✔ [1752/1768] Built Mathlib.GroupTheory.GroupAction.FixedPoints (2.8s)
+✔ [1753/1770] Built Mathlib.Algebra.Algebra.Subalgebra.Prod (1.6s)
+✔ [1754/1770] Built Mathlib.Algebra.Algebra.Field (1.4s)
+✔ [1755/1771] Built Mathlib.GroupTheory.GroupAction.FixingSubgroup (2.8s)
+✔ [1756/1771] Built Mathlib.RingTheory.Adjoin.Basic (4.1s)
+✔ [1757/1771] Built Mathlib.Algebra.Algebra.Rat (2.5s)
+✔ [1758/1773] Built Mathlib.Algebra.Algebra.IsSimpleRing (1.6s)
+✔ [1759/1775] Built Mathlib.RingTheory.Localization.Defs (8.6s)
+✔ [1760/1775] Built Mathlib.Algebra.Algebra.Hom.Rat (1.8s)
+✔ [1761/1775] Built Mathlib.LinearAlgebra.Matrix.ToLin (15s)
+✔ [1762/1778] Built Mathlib.Algebra.Ring.TransferInstance (2.3s)
+✔ [1763/1778] Built Mathlib.Algebra.Ring.Shrink (2.5s)
+✔ [1764/1778] Built Mathlib.Algebra.Algebra.TransferInstance (2.9s)
+✔ [1765/1778] Built Mathlib.LinearAlgebra.FreeModule.PID (7.2s)
+✔ [1766/1778] Built Mathlib.RingTheory.Localization.Basic (8.1s)
+✔ [1767/1778] Built Mathlib.Algebra.Star.Pointwise (2.0s)
+✔ [1768/1778] Built Mathlib.Tactic.NoncommRing (1.7s)
+✔ [1769/1778] Built Mathlib.Algebra.Algebra.Shrink (1.8s)
+✔ [1770/1778] Built Mathlib.Algebra.AffineMonoid.Embedding (2.3s)
+✔ [1771/1778] Built Mathlib.RingTheory.TensorProduct.Basic (15s)
+✔ [1772/1781] Built Mathlib.Algebra.AffineMonoid.UniqueSums (2.5s)
+✔ [1773/1784] Built Mathlib.Algebra.Algebra.Spectrum.Basic (5.5s)
+✔ [1774/1786] Built Mathlib.Algebra.Star.Center (1.9s)
+✔ [1775/1786] Built Mathlib.Algebra.Star.Prod (1.5s)
+✔ [1776/1786] Built Mathlib.RingTheory.Localization.FractionRing (8.2s)
+✔ [1777/1790] Built Mathlib.Algebra.Star.StarProjection (1.8s)
+✔ [1778/1791] Built Mathlib.Algebra.Group.Pi.Units (1.2s)
+✔ [1779/1793] Built Mathlib.Algebra.Order.Group.Opposite (1.3s)
+✔ [1780/1793] Built Mathlib.Algebra.Algebra.Subalgebra.Directed (2.8s)
+✔ [1781/1796] Built Mathlib.Algebra.Order.Star.Basic (5.8s)
+✔ [1782/1796] Built Mathlib.Algebra.FreeMonoid.UniqueProds (2.8s)
+✔ [1783/1796] Built Mathlib.LinearAlgebra.Dimension.Constructions (7.1s)
+✔ [1784/1797] Built Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition (3.3s)
+✔ [1785/1802] Built Mathlib.Algebra.Regular.Pow (1.5s)
+✔ [1786/1805] Built Mathlib.Algebra.Notation.Lemmas (1.3s)
+✔ [1787/1805] Built Mathlib.Tactic.Polynomial.Core (1.2s)
+✔ [1788/1805] Built Mathlib.Algebra.Order.Pi (1.8s)
+✔ [1789/1805] Built Mathlib.RingTheory.TensorProduct.Maps (26s)
+✔ [1790/1805] Built Mathlib.Algebra.MonoidAlgebra.Support (2.4s)
+✔ [1791/1807] Built Mathlib.Algebra.MonoidAlgebra.Basic (12s)
+✔ [1792/1807] Built Mathlib.Algebra.Star.NonUnitalSubalgebra (22s)
+✔ [1793/1807] Built Mathlib.Data.Finsupp.Order (3.9s)
+✔ [1794/1807] Built Mathlib.Algebra.Algebra.Subalgebra.Centralizer (3.6s)
+✖ [1795/1807] Building Mathlib.Algebra.FreeAlgebra (3.9s)
+trace: .> LEAN_PATH=/home/runner/work/hudson/hudson/.lake/packages/Cli/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/batteries/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/Qq/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/aesop/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/importGraph/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/plausible/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/lean4export/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/mathlib/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/comparator/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/packages/DifferentialGeometry/.lake/build/lib/lean:/home/runner/work/hudson/hudson/.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean /home/runner/work/hudson/hudson/.lake/packages/mathlib/Mathlib/Algebra/FreeAlgebra.lean -o /home/runner/work/hudson/hudson/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib/Algebra/FreeAlgebra.olean -i /home/runner/work/hudson/hudson/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib/Algebra/FreeAlgebra.ilean -c /home/runner/work/hudson/hudson/.lake/packages/mathlib/.lake/build/ir/Mathlib/Algebra/FreeAlgebra.c --setup /home/runner/work/hudson/hudson/.lake/packages/mathlib/.lake/build/ir/Mathlib/Algebra/FreeAlgebra.setup.json --json
+error: Mathlib/Algebra/FreeAlgebra.lean:342:15: unexpected token; expected '=>'
+error: Mathlib/Algebra/FreeAlgebra.lean:317:46: unsolved goals
+case add_compat_left
+R : Type u_1
+X : Type u_2
+inst✝² : CommSemiring R
+A : Type u_3
+inst✝¹ : Semiring A
+inst✝ : Algebra R A
+f : X → A
+a✝² : FreeAlgebra R X
+a b a✝¹ b✝ c✝ : Pre R X
+a✝ : Rel R X a✝¹ b✝
+a_ih✝ : liftFun R X f a✝¹ = liftFun R X f b✝
+⊢ liftFun R X f (a✝¹ + c✝) = liftFun R X f (b✝ + c✝)
+
+case add_compat_right
+R : Type u_1
+X : Type u_2
+inst✝² : CommSemiring R
+A : Type u_3
+inst✝¹ : Semiring A
+inst✝ : Algebra R A
+f : X → A
+a✝² : FreeAlgebra R X
+a b a✝¹ b✝ c✝ : Pre R X
+a✝ : Rel R X a✝¹ b✝
+a_ih✝ : liftFun R X f a✝¹ = liftFun R X f b✝
+⊢ liftFun R X f (c✝ + a✝¹) = liftFun R X f (c✝ + b✝)
+
+case mul_compat_left
+R : Type u_1
+X : Type u_2
+inst✝² : CommSemiring R
+A : Type u_3
+inst✝¹ : Semiring A
+inst✝ : Algebra R A
+f : X → A
+a✝² : FreeAlgebra R X
+a b a✝¹ b✝ c✝ : Pre R X
+a✝ : Rel R X a✝¹ b✝
+a_ih✝ : liftFun R X f a✝¹ = liftFun R X f b✝
+⊢ liftFun R X f (a✝¹ * c✝) = liftFun R X f (b✝ * c✝)
+
+case mul_compat_right
+R : Type u_1
+X : Type u_2
+inst✝² : CommSemiring R
+A : Type u_3
+inst✝¹ : Semiring A
+inst✝ : Algebra R A
+f : X → A
+a✝² : FreeAlgebra R X
+a b a✝¹ b✝ c✝ : Pre R X
+a✝ : Rel R X a✝¹ b✝
+a_ih✝ : liftFun R X f a✝¹ = liftFun R X f b✝
+⊢ liftFun R X f (c✝ * a✝¹) = liftFun R X f (c✝ * b✝)
+✔ [1796/1807] Built Mathlib.RingTheory.TensorProduct.Finite (4.6s)
+✔ [1797/1810] Built Mathlib.Data.Finsupp.Antidiagonal (2.5s)
+✔ [1798/1810] Built Mathlib.Algebra.Polynomial.Eval.Defs (4.5s)
+✔ [1799/1810] Built Mathlib.Algebra.Algebra.Epi (3.2s)
+✔ [1800/1812] Built Mathlib.Data.Nat.Prime.Defs (2.2s)
+✔ [1801/1816] Built Mathlib.Algebra.Polynomial.Eval.Algebra (1.7s)
+✔ [1802/1816] Built Mathlib.Algebra.CharP.Defs (2.9s)
+✔ [1803/1817] Built Mathlib.Order.Filter.Extr (3.5s)
+✔ [1804/1817] Built Mathlib.Data.Nat.Cast.WithTop (1.4s)
+✔ [1805/1820] Built Mathlib.Algebra.Algebra.Unitization (11s)
+✔ [1806/1822] Built Mathlib.Algebra.MvPolynomial.Basic (8.5s)
+✔ [1807/1822] Built Mathlib.Data.Nat.WithBot (1.6s)
+✔ [1808/1825] Built Mathlib.Algebra.Polynomial.Coeff (3.9s)
+✔ [1809/1825] Built Mathlib.Algebra.Polynomial.Eval.Coeff (3.4s)
+✔ [1810/1825] Built Mathlib.Algebra.MonoidAlgebra.Degree (7.0s)
+✔ [1811/1827] Built Mathlib.Algebra.Polynomial.Monomial (2.1s)
+✔ [1812/1830] Built Mathlib.Algebra.Algebra.Spectrum.Quasispectrum (9.1s)
+✔ [1813/1830] Built Mathlib.Algebra.Polynomial.Degree.Defs (3.0s)
+✔ [1814/1830] Built Mathlib.Data.Finsupp.Fin (2.1s)
+✔ [1815/1830] Built Mathlib.Algebra.MvPolynomial.Eval (8.6s)
+✔ [1816/1830] Built Mathlib.Algebra.Algebra.StrictPositivity (2.3s)
+✔ [1817/1841] Built Mathlib.Algebra.BigOperators.Finsupp.Fin (1.6s)
+✔ [1818/1841] Built Mathlib.Algebra.Algebra.Spectrum.Pi (1.9s)
+✔ [1819/1847] Built Mathlib.Algebra.Polynomial.Degree.Monomial (1.5s)
+✔ [1820/1847] Built Mathlib.Algebra.Ring.Action.Submonoid (2.6s)
+⚠ [1821/1847] Built Mathlib.Algebra.Polynomial.Degree.Operations (4.9s)
+warning: Mathlib/Algebra/Polynomial/Degree/Operations.lean:248:33: The following tactic starts with 2 goals and ends with 3 goals, 1 of which is not operated on.
+  on_goal 1 => by_cases h₂ : natDegree q = 0
+Please focus on the current goal, for instance using `·` (typed as "\.").
+
+Note: This linter can be disabled with `set_option linter.style.multiGoal false`
+✔ [1822/1848] Built Mathlib.Algebra.Ring.GeomSum (4.0s)
+✔ [1823/1849] Built Mathlib.Algebra.MvPolynomial.Rename (4.0s)
