@@ -28,11 +28,6 @@ name = "comparator"
 git = "https://github.com/leanprover/comparator.git"
 rev = "v4.35.0"
 
-[[require]]
-name = "DifferentialGeometry"
-git = "https://github.com/qinz1yang/differential-geometry.git"
-rev = "v0.1.5"
-
 [[lean_lib]]
 name = "Hudson"
 
