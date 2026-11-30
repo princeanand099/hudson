@@ -11,10 +11,11 @@ import Hudson.KernelsPoly
 import Hudson.KernelsTensors
 
 /-!
-# Stratonovich–Weyl Kernel Existence & Classification (Proposition 2.2, Sections 2.2–2.3)
+# Stratonovich–Weyl Kernel Axioms for `generalSWKernel` (Proposition 2.2, Section 2.2)
 
-Proves `isSphericalSWKernel_general`, `generalSWKernel_injective`, `spinHalfKernel_isSWKernel`,
-`canonicalSpin1Kernel_isSWKernel`, and `proposition_2_2_sw_kernel_exists`.
+Proves `isSphericalSWKernel_general` (all seven Stratonovich–Weyl axioms for `generalSWKernel`).
+Injectivity, low-spin kernel identities, and `proposition_2_2_sw_kernel_exists` are proved in
+`Hudson/KernelsProp22.lean`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators Polynomial
