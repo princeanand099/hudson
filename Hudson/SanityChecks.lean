@@ -209,14 +209,14 @@ noncomputable def u1xSU2Rep : UnitaryRep (Circle × SU2) 2 where
     simp [su2FundRep.map_mul', Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm]
   unitary' g := by
     have hnorm : (g.1 : ℂ) * star (g.1 : ℂ) = 1 := by
-      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
       simp
     have hnorm' : star (g.1 : ℂ) * (g.1 : ℂ) = 1 := by rw [mul_comm, hnorm]
     constructor
     · rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-        (su2FundRep.unitary' g.2).1, hnorm', one_smul]
+        (su2FundRep.unitary' g.2).1, hnorm, one_smul]
     · rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-        (su2FundRep.unitary' g.2).2, hnorm, one_smul]
+        (su2FundRep.unitary' g.2).2, hnorm', one_smul]
 
 /-- Concrete `SemisimpleCoverData` for `G = U(1) × SU(2)` with nontrivial center `U(1) × {1}`,
 non-identity cover `p(h) = (1, h)`, and genuine Lie-algebra integration (`su2_rep_trivial_of_gen_zero`). -/
@@ -260,8 +260,13 @@ noncomputable def u1xSU2SemisimpleCover :
     change su2IsSmoothC (fun h ↦ expectVal (u1xSU2Rep.toFun (1, h)) ψ)
     simpa [u1xSU2Rep] using su2_matrix_coeff_smooth ψ
   laplacian_matrix_coeff ψ h := by
-    have hlap := su2SemisimpleCover.laplacian_matrix_coeff ψ h
-    simpa [u1xSU2Rep, su2SemisimpleCover] using hlap
+    have hfn : (fun h' : SU2 ↦ expectVal (u1xSU2Rep.toFun ((MonoidHom.inr Circle SU2) h')) ψ) =
+        (fun h' : SU2 ↦ expectVal (su2FundRep.toFun h') ψ) := by
+      ext h'; simp [u1xSU2Rep]
+    have hval : u1xSU2Rep.toFun ((MonoidHom.inr Circle SU2) h) = su2FundRep.toFun h := by
+      simp [u1xSU2Rep]
+    rw [hfn, hval]
+    exact su2SemisimpleCover.laplacian_matrix_coeff ψ h
   gen_zero_imp_trivial hzero h := by
     simpa [u1xSU2Rep] using
       su2_rep_trivial_of_gen_zero su2FundRep su2Gen su2_fundRep_entry_smooth
