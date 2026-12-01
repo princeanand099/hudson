@@ -17,11 +17,13 @@ This module proves the results of Section 7 of *Hudson's Theorem on Compact Phas
 3. `gen_skewHermitian_of_expMap` & `casimir_comm_of_ad_conj`: skew-Hermiticity of `dπ̃(X_k)`
    from the unitary 1-parameter subgroup derivative, and Casimir commutation from Adjoint
    orthogonality.
-4. `lemma_7_1_casimir_eigenfunction`: strict positivity `λ_π̃ > 0` of the Casimir eigenvalue.
-5. `theorem_1_4_universal_compact_hudson_a`: existence of `g ∈ [G, G]` with `⟨ψ|π(g)|ψ⟩ = 0`.
-6. `analytic_identity_of_charts`: real-analytic identity theorem on a connected manifold `M`
+4. `laplacian_matrix_coeff_of_cover`: Casimir = Laplace–Beltrami on matrix coefficients,
+   derived from `expMap_add`, `hasDerivAt_piTilde_expMap`, and `laplacian_eq_sum_secondDeriv`.
+5. `lemma_7_1_casimir_eigenfunction`: strict positivity `λ_π̃ > 0` of the Casimir eigenvalue.
+6. `theorem_1_4_universal_compact_hudson_a`: existence of `g ∈ [G, G]` with `⟨ψ|π(g)|ψ⟩ = 0`.
+7. `analytic_identity_of_charts`: real-analytic identity theorem on a connected manifold `M`
    from the chart atlas in `GeneralSWKernel`.
-7. `theorem_1_4_universal_compact_hudson_b`: universal pure-state Wigner negativity on `M`.
+8. `theorem_1_4_universal_compact_hudson_b`: universal pure-state Wigner negativity on `M`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators
@@ -260,6 +262,82 @@ lemma casimir_comm_of_ad_conj
 
 /-! ### 4. Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover) -/
 
+/-- Helper: differentiating `u ↦ ⟨ψ | A · π̃(exp(u X_k)) · B | ψ⟩` at `u = 0` yields
+`⟨ψ | A · dπ̃(X_k) · B | ψ⟩`. -/
+private lemma hasDerivAt_expectVal_piTilde_sandwich
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
+    {d : ℕ} (π : UnitaryRep G d) (S : SemisimpleCoverData G Gss d π)
+    (A B : Matrix (Fin d) (Fin d) ℂ) (ψ : EuclideanSpace ℂ (Fin d)) (k : Fin S.dimLie) :
+    HasDerivAt (fun u : ℝ ↦ expectVal (A * π.toFun (S.p (S.expMap k u)) * B) ψ)
+      (expectVal (A * S.gen k * B) ψ) 0 := by
+  have hdk : ∀ a b : Fin d,
+      HasDerivAt (fun u : ℝ ↦ π.toFun (S.p (S.expMap k u)) a b) (S.gen k a b) 0 :=
+    fun a b ↦ hasDerivAt_pi.mp (hasDerivAt_pi.mp (S.hasDerivAt_piTilde_expMap k) a) b
+  have hmat : ∀ r c : Fin d,
+      HasDerivAt (fun u : ℝ ↦ (A * π.toFun (S.p (S.expMap k u)) * B) r c)
+        ((A * S.gen k * B) r c) 0 := by
+    intro r c
+    have heq : (fun u : ℝ ↦ (A * π.toFun (S.p (S.expMap k u)) * B) r c) =
+        fun u : ℝ ↦ ∑ a : Fin d, ∑ b : Fin d, A r a * π.toFun (S.p (S.expMap k u)) a b * B b c := by
+      ext u; simp only [Matrix.mul_apply, Finset.sum_mul]
+      rw [Finset.sum_comm]
+    have hval : (A * S.gen k * B) r c =
+        ∑ a : Fin d, ∑ b : Fin d, A r a * S.gen k a b * B b c := by
+      simp only [Matrix.mul_apply, Finset.sum_mul]
+      rw [Finset.sum_comm]
+    rw [heq, hval]
+    refine HasDerivAt.fun_sum fun a _ ↦ HasDerivAt.fun_sum fun b _ ↦ ?_
+    exact ((hdk a b).const_mul (A r a)).mul_const (B b c)
+  unfold expectVal
+  refine HasDerivAt.fun_sum fun r _ ↦ HasDerivAt.fun_sum fun c _ ↦ ?_
+  exact ((hmat r c).const_mul (star (ψ r))).mul_const (ψ c)
+
+/-- **Casimir = Laplace–Beltrami on matrix coefficients** (Lemma 7.1, Section 7.1):
+derived from the 1-parameter subgroup law `expMap_add`, `hasDerivAt_piTilde_expMap`, and the
+general bi-invariant Laplacian formula `laplacian_eq_sum_secondDeriv`. -/
+lemma laplacian_matrix_coeff_of_cover
+    {G Gss : Type*} [Group G] [TopologicalSpace G]
+    [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
+    {d : ℕ} (π : UnitaryRep G d) (S : SemisimpleCoverData G Gss d π)
+    (ψ : EuclideanSpace ℂ (Fin d)) (h : Gss) :
+    S.lap.laplacian (fun h' ↦ expectVal (π.toFun (S.p h')) ψ) h =
+      expectVal (π.toFun (S.p h) * (∑ k : Fin S.dimLie, S.gen k * S.gen k)) ψ := by
+  have h1st : ∀ (k : Fin S.dimLie) (h' : Gss) (t : ℝ),
+      deriv (fun s : ℝ ↦ expectVal (π.toFun (S.p (h' * S.expMap k s))) ψ) t =
+        expectVal (π.toFun (S.p h') * π.toFun (S.p (S.expMap k t)) * S.gen k) ψ := by
+    intro k h' t
+    have h0 := hasDerivAt_expectVal_piTilde_sandwich π S
+      (π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) 1 ψ k
+    have hshift : HasDerivAt
+        (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
+          π.toFun (S.p (S.expMap k (s - t))) * 1) ψ)
+        (expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) * S.gen k * 1) ψ) t := by
+      have hsub : HasDerivAt (fun s : ℝ ↦ s - t) 1 t := (hasDerivAt_id t).sub_const t
+      have hcomp := h0.comp t (by simpa using hsub)
+      simpa [sub_self] using hcomp
+    have heq : (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
+        π.toFun (S.p (S.expMap k (s - t))) * 1) ψ) =
+        fun s : ℝ ↦ expectVal (π.toFun (S.p (h' * S.expMap k s))) ψ := by
+      ext s
+      rw [Matrix.mul_one, Matrix.mul_assoc, ← π.map_mul', ← map_mul, ← S.expMap_add k t (s - t),
+        add_sub_cancel, ← π.map_mul', ← map_mul]
+    rw [heq, Matrix.mul_one] at hshift
+    exact hshift.deriv
+  have h2nd : ∀ (k : Fin S.dimLie) (h' : Gss),
+      HasDerivAt (fun t : ℝ ↦ deriv (fun s : ℝ ↦ expectVal (π.toFun (S.p (h' * S.expMap k s))) ψ) t)
+        (expectVal (π.toFun (S.p h') * S.gen k * S.gen k) ψ) 0 := by
+    intro k h'
+    simp_rw [h1st k h']
+    exact hasDerivAt_expectVal_piTilde_sandwich π S (π.toFun (S.p h')) (S.gen k) ψ k
+  rw [S.laplacian_eq_sum_secondDeriv (S.matrix_coeff_smooth ψ) h2nd h]
+  rw [Matrix.mul_sum]
+  unfold expectVal
+  simp_rw [Matrix.sum_apply, Finset.mul_sum, Finset.sum_mul, Matrix.mul_assoc]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Finset.sum_comm]
+
 /-- **Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover)** (Section 7.1, Eq. (7.1)). -/
 theorem lemma_7_1_casimir_eigenfunction
     {G Gss : Type*} [Group G] [TopologicalSpace G]
@@ -337,7 +415,7 @@ theorem lemma_7_1_casimir_eigenfunction
   refine ⟨lam, hlam_pos, fun ψ hψ ↦ ⟨?_, ?_⟩⟩
   · rw [map_one, π.map_one', expectVal_one_of_norm_one hψ]
   · intro h
-    rw [S.laplacian_matrix_coeff ψ h]
+    rw [laplacian_matrix_coeff_of_cover π S ψ h]
     change expectVal (π.toFun (S.p h) * C) ψ +
       (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0
     rw [hμ, hμ_eq, mul_smul_comm, Matrix.mul_one, expectVal_smul]
