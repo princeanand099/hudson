@@ -935,13 +935,14 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
     have hpair_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ (su2ExtR g₁ x, su2ExtR g₂ x)) x0 :=
       hg1_at.prodMk hg2_at
     have hmem0 : (su2ExtR g₁ x0, su2ExtR g₂ x0) ∈ S := by
-      rw [su2ExtR_of_ne_zero g₁ hx0', su2ExtR_of_ne_zero g₂ hx0']
+      rw [su2ExtR_of_ne_zero g₁ hx0', su2ExtR_of_ne_zero g₂ hx0', ← projSU2_of_ne_zero hx0']
       exact hmemS (projSU2 x0) hp0_U
     have hcomp_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ φ (su2ExtR g₁ x, su2ExtR g₂ x)) x0 :=
       (hφ.contDiffAt (hS_open.mem_nhds hmem0)).comp x0 hpair_at
     refine (hcomp_at.congr_of_eventuallyEq ?_).contDiffWithinAt
     filter_upwards [hnhds] with x ⟨hx_ne, hx_U⟩
-    rw [su2ExtR_of_ne_zero u hx_ne, su2ExtR_of_ne_zero g₁ hx_ne, su2ExtR_of_ne_zero g₂ hx_ne]
+    rw [su2ExtR_of_ne_zero u hx_ne, su2ExtR_of_ne_zero g₁ hx_ne, su2ExtR_of_ne_zero g₂ hx_ne,
+      ← projSU2_of_ne_zero hx_ne]
     exact heqU (projSU2 x) hx_U
   laplacian_re_im := fun {f} hf p ↦ by
     have hre1 : ContDiffOn ℝ 1 (su2ExtR (fun q ↦ (f q).re)) {x : Vec4 | x ≠ 0} := by
@@ -1030,7 +1031,7 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
       have hdα := hasDerivAt_su2DerivR_shift (hα.of_le (by norm_num)) k p 0
       have hd2α := hasDerivAt_su2DerivR_shift (contDiffOn_su2ExtR_su2DerivR hα k) k p 0
       rw [su2ExpMap_zero, mul_one] at hdα hd2α
-      have htot := (hdα.sin.neg).fun_mul hd2α
+      have htot := (hdα.sin.fun_neg).fun_mul hd2α
       have heq : (fun s : ℝ ↦ su2DerivR k (fun h ↦ Real.cos (α h)) (p * su2ExpMap k s)) =
           fun s : ℝ ↦ -Real.sin (α (p * su2ExpMap k s)) * su2DerivR k α (p * su2ExpMap k s) := by
         ext s; exact h1st k _
