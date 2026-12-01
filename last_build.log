@@ -1,0 +1,151 @@
+COMMIT=cf15641a114c7262312782b0413864a13fd13b3f
+TIMESTAMP=2026-12-01T21:40:41Z
+=== 1. LAKE BUILD ===
+⚠ [9047/9078] Built ChallengeDefs (7.8s)
+warning: comparator/ChallengeDefs.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [9048/9078] Built Hudson.HarmonicBounds (15s)
+✔ [9049/9078] Built Hudson.ZeroLocus (17s)
+✔ [9050/9078] Built Hudson.Legendre (18s)
+✔ [9051/9078] Built Hudson.Spin1Minimality (19s)
+✔ [9052/9078] Built Hudson.Basic (13s)
+✔ [9053/9078] Built Hudson.CompactLie (10s)
+✔ [9054/9078] Built Hudson.PiRotation (15s)
+✔ [9055/9078] Built Hudson.RotHelpers (6.9s)
+✔ [9056/9078] Built Hudson.SphereIntegral (25s)
+✔ [9057/9078] Built Hudson.SphericalNikolskii (19s)
+✔ [9058/9078] Built Hudson.KernelsPoly (22s)
+✔ [9059/9078] Built Hudson.Kernels (19s)
+✔ [9060/9078] Built Hudson.SphereHarmonicLaplacian (33s)
+✔ [9061/9078] Built Hudson.KernelsTensors (17s)
+✔ [9062/9078] Built Hudson.Spin1NormalForm (90s)
+✔ [9063/9078] Built Hudson.ZeroLocusSphereSteps (23s)
+ℹ [9064/9078] Built Hudson.SU2Group (122s)
+info: Hudson/SU2Group.lean:93:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:93:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:93:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:93:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:932:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:954:10: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Hudson/SU2Group.lean:954:10: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+✔ [9065/9078] Built Hudson.KernelsSWProof (28s)
+✔ [9066/9078] Built Hudson.Example41Spin1 (12s)
+✔ [9067/9078] Built Hudson.KernelsProp22 (34s)
+✔ [9068/9078] Built Hudson.KernelsExhaustive (22s)
+✔ [9069/9078] Built Hudson.SU2Laplacian (59s)
+✔ [9070/9078] Built Hudson.SU2SphereSW (26s)
+✔ [9071/9078] Built Hudson.ZeroLocusSphere (117s)
+ℹ [9072/9078] Built Hudson.PiRotationOrthog (19s)
+info: Hudson/PiRotationOrthog.lean:904:47: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+✔ [9073/9078] Built Hudson.SphericalHudson (16s)
+✔ [9074/9078] Built Hudson.Quantitative (26s)
+✔ [9075/9078] Built Hudson.Spin1Theorem (100s)
+✔ [9076/9078] Built Hudson.SanityChecks (5.5s)
+✔ [9077/9078] Built Hudson (3.9s)
+Build completed successfully (9078 jobs).
+LAKE_BUILD_EXIT=0
