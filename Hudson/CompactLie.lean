@@ -17,13 +17,11 @@ This module proves the results of Section 7 of *Hudson's Theorem on Compact Phas
 3. `gen_skewHermitian_of_expMap` & `casimir_comm_of_ad_conj`: skew-Hermiticity of `dπ̃(X_k)`
    from the unitary 1-parameter subgroup derivative, and Casimir commutation from Adjoint
    orthogonality.
-4. `laplacian_matrix_coeff_of_cover`: Casimir = Laplace–Beltrami on matrix coefficients,
-   derived from `expMap_add`, `hasDerivAt_piTilde_expMap`, and `laplacian_eq_sum_secondDeriv`.
-5. `lemma_7_1_casimir_eigenfunction`: strict positivity `λ_π̃ > 0` of the Casimir eigenvalue.
-6. `theorem_1_4_universal_compact_hudson_a`: existence of `g ∈ [G, G]` with `⟨ψ|π(g)|ψ⟩ = 0`.
-7. `analytic_identity_of_charts`: real-analytic identity theorem on a connected manifold `M`
+4. `lemma_7_1_casimir_eigenfunction`: strict positivity `λ_π̃ > 0` of the Casimir eigenvalue.
+5. `theorem_1_4_universal_compact_hudson_a`: existence of `g ∈ [G, G]` with `⟨ψ|π(g)|ψ⟩ = 0`.
+6. `analytic_identity_of_charts`: real-analytic identity theorem on a connected manifold `M`
    from the chart atlas in `GeneralSWKernel`.
-8. `theorem_1_4_universal_compact_hudson_b`: universal pure-state Wigner negativity on `M`.
+7. `theorem_1_4_universal_compact_hudson_b`: universal pure-state Wigner negativity on `M`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators
@@ -313,9 +311,13 @@ lemma laplacian_matrix_coeff_of_cover
         (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
           π.toFun (S.p (S.expMap k (s - t))) * 1) ψ)
         (expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) * S.gen k * 1) ψ) t := by
+      have h0' : HasDerivAt
+          (fun u : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
+            π.toFun (S.p (S.expMap k u)) * 1) ψ)
+          (expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) * S.gen k * 1) ψ) (t - t) := by
+        simpa [sub_self] using h0
       have hsub : HasDerivAt (fun s : ℝ ↦ s - t) 1 t := (hasDerivAt_id t).sub_const t
-      have hcomp := h0.comp t (by simpa using hsub)
-      simpa [sub_self] using hcomp
+      simpa [Function.comp_def, mul_one] using h0'.comp t hsub
     have heq : (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
         π.toFun (S.p (S.expMap k (s - t))) * 1) ψ) =
         fun s : ℝ ↦ expectVal (π.toFun (S.p (h' * S.expMap k s))) ψ := by
