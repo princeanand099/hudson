@@ -318,7 +318,7 @@ lemma laplacian_matrix_coeff_of_cover
           (HAdd.hAdd (-t) t) := by
         simpa [neg_add_cancel] using h0
       have hadd : HasDerivAt (HAdd.hAdd (-t)) 1 t := by
-        simpa using (hasDerivAt_const t (-t)).add (hasDerivAt_id t)
+        simpa only [zero_add] using (hasDerivAt_const t (-t)).fun_add (hasDerivAt_id t)
       simpa [Function.comp_def, one_smul] using h0'.scomp t hadd
     have heq : (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
         π.toFun (S.p (S.expMap k (-t + s))) * 1) ψ) =
