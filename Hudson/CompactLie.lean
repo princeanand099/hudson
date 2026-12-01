@@ -309,27 +309,23 @@ lemma laplacian_matrix_coeff_of_cover
       (π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) 1 ψ k
     have hshift : HasDerivAt
         (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
-          π.toFun (S.p (S.expMap k (s - t))) * 1) ψ)
+          π.toFun (S.p (S.expMap k (-t + s))) * 1) ψ)
         (expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) * S.gen k * 1) ψ) t := by
       have h0' : HasDerivAt
           (fun u : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
             π.toFun (S.p (S.expMap k u)) * 1) ψ)
           (expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) * S.gen k * 1) ψ)
-          ((fun s : ℝ ↦ s - t) t) := by
-        simpa [sub_self] using h0
-      have hsub : HasDerivAt (fun s : ℝ ↦ s - t) 1 t := (hasDerivAt_id t).sub_const t
-      have hcomp : HasDerivAt
-          ((fun u : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
-            π.toFun (S.p (S.expMap k u)) * 1) ψ) ∘ (fun s : ℝ ↦ s - t))
-          ((1 : ℝ) • expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) * S.gen k * 1) ψ) t :=
-        h0'.scomp t hsub
-      simpa [Function.comp_def, one_smul] using hcomp
+          (HAdd.hAdd (-t) t) := by
+        simpa [neg_add_cancel] using h0
+      have hadd : HasDerivAt (HAdd.hAdd (-t)) 1 t := by
+        simpa using (hasDerivAt_const t (-t)).add (hasDerivAt_id t)
+      simpa [Function.comp_def, one_smul] using h0'.scomp t hadd
     have heq : (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
-        π.toFun (S.p (S.expMap k (s - t))) * 1) ψ) =
+        π.toFun (S.p (S.expMap k (-t + s))) * 1) ψ) =
         fun s : ℝ ↦ expectVal (π.toFun (S.p (h' * S.expMap k s))) ψ := by
       ext s
-      rw [Matrix.mul_one, Matrix.mul_assoc, ← π.map_mul', ← map_mul, ← S.expMap_add k t (s - t),
-        add_sub_cancel, ← π.map_mul', ← map_mul]
+      rw [Matrix.mul_one, Matrix.mul_assoc, ← π.map_mul', ← map_mul, ← S.expMap_add k t (-t + s),
+        add_neg_cancel_left, ← π.map_mul', ← map_mul]
     rw [heq, Matrix.mul_one] at hshift
     exact hshift.deriv
   have h2nd : ∀ (k : Fin S.dimLie) (h' : Gss),
