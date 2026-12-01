@@ -305,10 +305,10 @@ noncomputable def epsJ (twoJ : ℕ) : ℝ :=
 /-- Primitive Riemannian calculus interface for the Laplace–Beltrami operator
 `Δ_M = div_M ∘ ∇_M` on a closed, connected, simply connected smooth Riemannian manifold
 `(M, g)` (Lemma 3.1). Records only standard manifold topology/measure properties and
-primitive differential-operator identities (polar product rule, gradient Leibniz rule,
+primitive differential-operator calculus rules (local smooth composition, product/chain rules,
 Green's divergence theorem `∫ div_M(w ∇_M α) = 0`, and constancy of functions with zero
-gradient); Eq. (3.1) (`div_M(r² ∇_M α) = 0`) and `∫ r² |∇_M α|² = 0` are proved in
-`Hudson/ZeroLocus.lean`. -/
+gradient). Smooth polar decomposition, the polar Laplace–Beltrami formula, Eq. (3.1)
+(`div_M(r² ∇_M α) = 0`), and `∫ r² |∇_M α|² = 0` are all proved in `Hudson/ZeroLocus.lean`. -/
 structure ClosedRiemannianLaplacian (M : Type*) [TopologicalSpace M] [MeasurableSpace M] where
   compact : CompactSpace M
   t2 : T2Space M
@@ -333,20 +333,37 @@ structure ClosedRiemannianLaplacian (M : Type*) [TopologicalSpace M] [Measurable
   /-- Leibniz rule for the Riemannian gradient: `g(∇(uv), ∇w) = u g(∇v, ∇w) + v g(∇u, ∇w)`. -/
   gradInner_mul_left : ∀ {u v w : M → ℝ}, isSmoothR u → isSmoothR v → isSmoothR w →
     ∀ p, gradInner (fun q => u q * v q) w p = u p * gradInner v w p + v p * gradInner u w p
-  /-- If `f` is smooth and nowhere vanishing, then `r = |f|` and any continuous phase lift
-  `α : M → ℝ` with `f = r e^{iα}` are smooth. -/
-  smooth_polar : ∀ {f : M → ℂ} {α : M → ℝ},
-    isSmoothC f → (∀ p, f p ≠ 0) → Continuous α →
-    (∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) →
-    isSmoothR (fun p => ‖f p‖) ∧ isSmoothR α
-  /-- Polar product rule for the Laplace–Beltrami operator:
-  `Δ_M(r e^{iα}) = e^{iα}(Δ_M r - r |∇_M α|² + i(r Δ_M α + 2 g(∇_M r, ∇_M α)))`. -/
-  polar_laplacian : ∀ {f : M → ℂ} {r α : M → ℝ},
-    isSmoothC f → isSmoothR r → isSmoothR α →
-    (∀ p, f p = (r p : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) →
-    ∀ p, laplacian f p = Complex.exp (Complex.I * (α p : ℂ)) *
-      (((laplacianR r p - r p * gradInner α α p : ℝ) : ℂ) +
-        Complex.I * ((r p * laplacianR α p + 2 * gradInner r α p : ℝ) : ℂ))
+  /-- Real and imaginary parts of a smooth complex function are smooth. -/
+  isSmoothC_re : ∀ {f : M → ℂ}, isSmoothC f → isSmoothR (fun p => (f p).re)
+  isSmoothC_im : ∀ {f : M → ℂ}, isSmoothC f → isSmoothR (fun p => (f p).im)
+  /-- Local smooth composition: if `u` agrees locally near every point with a `C²` function
+  of two smooth real functions `(g₁, g₂)` on an open set `S ⊆ ℝ × ℝ`, then `u` is smooth. -/
+  isSmoothR_of_local_comp₂ : ∀ {u : M → ℝ},
+    (∀ p0 : M, ∃ U : Set M, IsOpen U ∧ p0 ∈ U ∧
+      ∃ (g₁ g₂ : M → ℝ) (φ : ℝ × ℝ → ℝ) (S : Set (ℝ × ℝ)),
+        isSmoothR g₁ ∧ isSmoothR g₂ ∧ IsOpen S ∧ ContDiffOn ℝ 2 φ S ∧
+        (∀ p ∈ U, (g₁ p, g₂ p) ∈ S) ∧ (∀ p ∈ U, u p = φ (g₁ p, g₂ p))) →
+    isSmoothR u
+  /-- Complex linearity of the Laplace–Beltrami operator: `Δ_M f = Δ_M (Re f) + i Δ_M (Im f)`. -/
+  laplacian_re_im : ∀ {f : M → ℂ}, isSmoothC f → ∀ p,
+    laplacian f p = (laplacianR (fun q => (f q).re) p : ℂ) +
+      Complex.I * (laplacianR (fun q => (f q).im) p : ℂ)
+  /-- Product rule for the Laplace–Beltrami operator:
+  `Δ_M(u v) = u Δ_M v + v Δ_M u + 2 g(∇_M u, ∇_M v)`. -/
+  laplacianR_mul : ∀ {u v : M → ℝ}, isSmoothR u → isSmoothR v → ∀ p,
+    laplacianR (fun q => u q * v q) p =
+      u p * laplacianR v p + v p * laplacianR u p + 2 * gradInner u v p
+  /-- Chain rule for `Δ_M` and `∇_M` on `cos ∘ α` and `sin ∘ α`. -/
+  laplacianR_comp_cos : ∀ {α : M → ℝ}, isSmoothR α → ∀ p,
+    laplacianR (fun q => Real.cos (α q)) p =
+      -Real.sin (α p) * laplacianR α p - Real.cos (α p) * gradInner α α p
+  laplacianR_comp_sin : ∀ {α : M → ℝ}, isSmoothR α → ∀ p,
+    laplacianR (fun q => Real.sin (α q)) p =
+      Real.cos (α p) * laplacianR α p - Real.sin (α p) * gradInner α α p
+  gradInner_comp_cos : ∀ {u α : M → ℝ}, isSmoothR u → isSmoothR α → ∀ p,
+    gradInner u (fun q => Real.cos (α q)) p = -Real.sin (α p) * gradInner u α p
+  gradInner_comp_sin : ∀ {u α : M → ℝ}, isSmoothR u → isSmoothR α → ∀ p,
+    gradInner u (fun q => Real.sin (α q)) p = Real.cos (α p) * gradInner u α p
   /-- Divergence theorem on a closed manifold: `∫_M Δ_M f dvol = 0`. -/
   integral_laplacian_eq_zero : ∀ {f : M → ℂ},
     isSmoothC f → ∫ p, laplacian f p ∂vol = 0
@@ -432,9 +449,11 @@ def IsIrreducibleRep {G : Type*} [Group G] {d : ℕ} (π : UnitaryRep G d) : Pro
 /-- Primitive Lie-theoretic cover data for the universal cover `p : Gss → [G, G] ⊂ G` of the
 commutator subgroup of a compact connected Lie group `G` (Section 7.1): records Weyl's
 compact simply connected cover Laplacian `lap`, the Levi-type decomposition `G = Z(G) · p(Gss)`,
-one-parameter subgroups `expMap k t` with Lie-algebra derivatives `gen k = dπ̃(X_k)`, and
-orthogonal Adjoint covariance `adMat`. Irreducibility and nontriviality of `π̃` (Lemma 7.1(i)),
-skew-Hermiticity of `gen k`, and Casimir commutation are all proved in `Hudson/CompactLie.lean`. -/
+one-parameter subgroups `expMap k t` with Lie-algebra derivatives `gen k = dπ̃(X_k)`,
+orthogonal Adjoint covariance `adMat`, and the bi-invariant Laplacian formula
+`Δ_{Gss} f = ∑_k (d²/dt²)|₀ f(h exp(t X_k))`. Irreducibility and nontriviality of `π̃`
+(Lemma 7.1(i)), skew-Hermiticity of `gen k`, Casimir commutation, and the matrix-coefficient
+Casimir identity `Δ_{Gss} f_ψ = ⟨ψ|π̃(·) ∑ gen_k²|ψ⟩` are all proved in `Hudson/CompactLie.lean`. -/
 structure SemisimpleCoverData (G Gss : Type*) [Group G] [TopologicalSpace G]
     [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     (d : ℕ) (π : UnitaryRep G d) where
@@ -448,6 +467,8 @@ structure SemisimpleCoverData (G Gss : Type*) [Group G] [TopologicalSpace G]
   /-- One-parameter subgroups `t ↦ exp(t X_k)` along a Killing-orthonormal basis of `𝔤_ss`. -/
   expMap : Fin dimLie → ℝ → Gss
   expMap_zero : ∀ k, expMap k 0 = 1
+  /-- One-parameter subgroup homomorphism law: `exp((s + t) X_k) = exp(s X_k) exp(t X_k)`. -/
+  expMap_add : ∀ (k : Fin dimLie) (s t : ℝ), expMap k (s + t) = expMap k s * expMap k t
   /-- Derived Lie-algebra operators `dπ̃(X_k)`. -/
   gen : Fin dimLie → Matrix (Fin d) (Fin d) ℂ
   hasDerivAt_piTilde_expMap : ∀ k : Fin dimLie,
@@ -459,9 +480,13 @@ structure SemisimpleCoverData (G Gss : Type*) [Group G] [TopologicalSpace G]
     π.toFun (p h) * gen k * (π.toFun (p h))ᴴ = ∑ l : Fin dimLie, (adMat h l k : ℂ) • gen l
   matrix_coeff_smooth : ∀ ψ : EuclideanSpace ℂ (Fin d),
     lap.isSmoothC (fun h => expectVal (π.toFun (p h)) ψ)
-  laplacian_matrix_coeff : ∀ (ψ : EuclideanSpace ℂ (Fin d)) (h : Gss),
-    lap.laplacian (fun h' => expectVal (π.toFun (p h')) ψ) h =
-    expectVal (π.toFun (p h) * (∑ k : Fin dimLie, gen k * gen k)) ψ
+  /-- Bi-invariant Laplace–Beltrami formula on `Gss`: for any smooth `f : Gss → ℂ`,
+  `(Δ_{Gss} f)(h) = ∑_k (d²/dt²)|_{t=0} f(h exp(t X_k))`. -/
+  laplacian_eq_sum_secondDeriv : ∀ {f : Gss → ℂ} {d2 : Fin dimLie → Gss → ℂ},
+    lap.isSmoothC f →
+    (∀ (k : Fin dimLie) (h : Gss),
+      HasDerivAt (fun t : ℝ => deriv (fun s : ℝ => f (h * expMap k s)) t) (d2 k h) 0) →
+    ∀ h : Gss, lap.laplacian f h = ∑ k : Fin dimLie, d2 k h
   gen_zero_imp_trivial :
     (∀ k : Fin dimLie, gen k = 0) → ∀ h : Gss, π.toFun (p h) = 1
 
