@@ -14,7 +14,7 @@ Proves all 17 locked declarations in `comparator/Challenge.lean` directly from t
 `[propext, Quot.sound, Classical.choice]`.
 -/
 
-open scoped Matrix BigOperators
+open scoped Matrix BigOperators ComplexOrder
 open Hudson
 
 namespace HudsonChallenge
@@ -163,7 +163,7 @@ theorem corollary_5_3_mixed_state_purity_threshold
         _ = (ev k0 : ℂ) := by rw [hsum_norm, mul_one]
     have hre_ev : (expectVal ρ (b k0)).re = ev k0 := by rw [hexp, Complex.ofReal_re]
     have hgt : (expectVal ρ (b k0)).re > 1 - epsJ twoJ := by
-      rw [hre_ev]; simpa [maxEigenvalue, ev, hherm, hk0] using hlmax
+      rw [hre_ev, ← hk0]; exact hlmax
     obtain ⟨n, hn⟩ := hbase.1 ⟨b k0, hnorm, hgt⟩
     exact lt_of_le_of_lt (csInf_le hbdd ⟨n, rfl⟩) hn
   · intro hpur
