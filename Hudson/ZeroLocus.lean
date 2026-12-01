@@ -531,12 +531,16 @@ lemma smooth_polar_of_laplacian
       field_simp [hw0_norm, hexp0]
     have hratio_re : (f p / w0).re = (‖f p‖ / ‖w0‖) * Real.cos (α p - α p0) := by
       rw [hratio, show Complex.I * ((α p - α p0 : ℝ) : ℂ) = ((α p - α p0 : ℝ) : ℂ) * Complex.I by ring,
-        Complex.exp_ofReal_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-      simp [Complex.mul_re]
+        Complex.exp_ofReal_mul_I]
+      simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      ring
     have hratio_im : (f p / w0).im = (‖f p‖ / ‖w0‖) * Real.sin (α p - α p0) := by
       rw [hratio, show Complex.I * ((α p - α p0 : ℝ) : ℂ) = ((α p - α p0 : ℝ) : ℂ) * Complex.I by ring,
-        Complex.exp_ofReal_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-      simp [Complex.mul_im]
+        Complex.exp_ofReal_mul_I]
+      simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      ring
     have hr_pos : 0 < ‖f p‖ / ‖w0‖ := div_pos (norm_pos_iff.mpr (hne p)) (norm_pos_iff.mpr hw0)
     have htan : (f p / w0).im / (f p / w0).re = Real.tan (α p - α p0) := by
       rw [hratio_im, hratio_re, mul_div_mul_left _ _ hr_pos.ne', Real.tan_eq_sin_div_cos]
@@ -573,19 +577,23 @@ lemma polar_laplacian_of_laplacian
   have hre_eq : (fun q ↦ (f q).re) = fun q ↦ r q * Real.cos (α q) := by
     funext q
     rw [hpolar q, show Complex.I * (α q : ℂ) = (α q : ℂ) * Complex.I by ring,
-      Complex.exp_ofReal_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-    simp [Complex.mul_re]
+      Complex.exp_ofReal_mul_I]
+    simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    ring
   have him_eq : (fun q ↦ (f q).im) = fun q ↦ r q * Real.sin (α q) := by
     funext q
     rw [hpolar q, show Complex.I * (α q : ℂ) = (α q : ℂ) * Complex.I by ring,
-      Complex.exp_ofReal_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-    simp [Complex.mul_im]
+      Complex.exp_ofReal_mul_I]
+    simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    ring
   rw [L.laplacian_re_im hf_smooth p, hre_eq, him_eq,
     L.laplacianR_mul hr_smooth hcos_s p, L.laplacianR_mul hr_smooth hsin_s p,
     L.laplacianR_comp_cos hα_smooth p, L.laplacianR_comp_sin hα_smooth p,
     L.gradInner_comp_cos hr_smooth hα_smooth p, L.gradInner_comp_sin hr_smooth hα_smooth p,
     show Complex.I * (α p : ℂ) = (α p : ℂ) * Complex.I by ring,
-    Complex.exp_ofReal_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    Complex.exp_ofReal_mul_I]
   push_cast
   ring_nf
   simp only [Complex.I_sq]
