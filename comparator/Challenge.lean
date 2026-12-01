@@ -90,12 +90,12 @@ theorem proposition_3_3_universal_pi_rotation_orthogonality
 /-- **Theorem 1.1 (Spherical Hudson Theorem)**
 (Section 1, p. 2 & Section 4, p. 12): For every `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`), every
 `SU(2)`-covariant self-dual Stratonovich–Weyl kernel `Δ`, and every unit vector `|ψ⟩ ∈ ℋ_j`,
-`min_{n ∈ S²} W_ψ(n) < 0` (equivalently, `∃ n ∈ S², W_ψ(n) < 0`). -/
+`min_{n ∈ S²} W_ψ(n) < 0`. -/
 theorem theorem_1_1_spherical_hudson
     (twoJ : ℕ) (htwoJ : 0 < twoJ)
     (Δ : Sphere2 → SpinOp twoJ) (hΔ : IsSphericalSWKernel twoJ Δ)
     (ψ : SpinHilbert twoJ) (hψ : ‖ψ‖ = 1) :
-    ∃ n : Sphere2, wignerPureReal Δ ψ n < 0 := by
+    sInf (Set.range (wignerPureReal Δ ψ)) < 0 := by
   sorry
 
 /-- **Example 4.1 (Exact Qubit Wigner Negativity)**
@@ -124,7 +124,8 @@ theorem lemma_5_1_mahler_product_inequality
 `P ∈ 𝒫_M(S²)`, `‖P‖_{L∞(S²)} ≤ (M + 1)² ∫_{S²} |P(n)| dΩ(n) / (4π)`. -/
 theorem lemma_5_2_spherical_nikolskii_inequality
     (M : ℕ) (P : Sphere2 → ℂ) (hP : IsSphericalPoly M P) :
-    ∀ n : Sphere2, ‖P n‖ ≤ ((M : ℝ) + 1) ^ 2 * sphereNormIntegral (fun n' => ‖P n'‖) := by
+    sSup (Set.range fun n : Sphere2 => ‖P n‖) ≤
+      ((M : ℝ) + 1) ^ 2 * sphereNormIntegral (fun n' => ‖P n'‖) := by
   sorry
 
 /-- **Theorem 1.2 (Quantitative Wigner Negativity Bounds)**
@@ -138,23 +139,23 @@ theorem theorem_1_2_quantitative_wigner_negativity
     (Δ : Sphere2 → SpinOp twoJ) (hΔ : IsSphericalSWKernel twoJ Δ)
     (ψ : SpinHilbert twoJ) (hψ : ‖ψ‖ = 1) :
     wignerNegativity Δ ψ ≥ negativityLB twoJ ∧
-    ∃ n : Sphere2, -wignerPureReal Δ ψ n ≥ pointwiseNegLB twoJ := by
+    -sInf (Set.range (wignerPureReal Δ ψ)) ≥ pointwiseNegLB twoJ := by
   sorry
 
 /-- **Corollary 5.3 (Mixed-State Purity Threshold)**
 (Section 5.2, Eq. (5.7), p. 17): For every `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`), every
 `SU(2)`-covariant self-dual Stratonovich–Weyl kernel `Δ`, and every density operator `ρ`
 on `ℋ_j`:
-  (a) if `λ_max(ρ) > 1 - ε_j`, then `∃ n ∈ S², W_ρ(n) < 0`;
-  (b) if `Tr(ρ²) > 1 - 2 ε_j (1 - ε_j)`, then `∃ n ∈ S², W_ρ(n) < 0`. -/
+  (a) if `λ_max(ρ) > 1 - ε_j`, then `min_{n ∈ S²} W_ρ(n) < 0`;
+  (b) if `Tr(ρ²) > 1 - 2 ε_j (1 - ε_j)`, then `min_{n ∈ S²} W_ρ(n) < 0`. -/
 theorem corollary_5_3_mixed_state_purity_threshold
     (twoJ : ℕ) (htwoJ : 0 < twoJ)
     (Δ : Sphere2 → SpinOp twoJ) (hΔ : IsSphericalSWKernel twoJ Δ)
     (ρ : SpinOp twoJ) (hρ : IsDensityOp ρ) :
-    ((∃ ψ : SpinHilbert twoJ, ‖ψ‖ = 1 ∧ (expectVal ρ ψ).re > 1 - epsJ twoJ) →
-      ∃ n : Sphere2, wignerMixedReal Δ ρ n < 0) ∧
+    (maxEigenvalue ρ hρ > 1 - epsJ twoJ →
+      sInf (Set.range (wignerMixedReal Δ ρ)) < 0) ∧
     (((ρ * ρ).trace).re > 1 - 2 * epsJ twoJ * (1 - epsJ twoJ) →
-      ∃ n : Sphere2, wignerMixedReal Δ ρ n < 0) := by
+      sInf (Set.range (wignerMixedReal Δ ρ)) < 0) := by
   sorry
 
 /-- **Lemma 6.1 (Spin-1 Normal Form and Wigner Function)**
@@ -235,7 +236,7 @@ theorem theorem_1_4_universal_compact_hudson_a
 (Section 1, p. 3 & Section 7.2, p. 26): For every compact connected Lie group `G`, every
 irreducible unitary representation `π : G → U(ℋ)` with `dim ℋ ≥ 2`, and every real-analytic
 `G`-covariant self-dual Stratonovich–Weyl kernel `Δ` on a connected compact homogeneous
-phase space `M = G/H`, every unit vector `|ψ⟩ ∈ ℋ` satisfies `∃ x ∈ M, W_ψ(x) < 0`. -/
+phase space `M = G/H`, every unit vector `|ψ⟩ ∈ ℋ` satisfies `min_{x ∈ M} W_ψ(x) < 0`. -/
 theorem theorem_1_4_universal_compact_hudson_b
     {G Gss M : Type*} [Group G] [TopologicalSpace G]
     [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
@@ -244,7 +245,7 @@ theorem theorem_1_4_universal_compact_hudson_b
     (S : SemisimpleCoverData G Gss d π)
     (K : GeneralSWKernel G M d π)
     (ψ : EuclideanSpace ℂ (Fin d)) (hψ : ‖ψ‖ = 1) :
-    ∃ x : M, (expectVal (K.Δ x) ψ).re < 0 := by
+    sInf (Set.range fun x : M => (expectVal (K.Δ x) ψ).re) < 0 := by
   sorry
 
 end HudsonChallenge

@@ -268,6 +268,10 @@ structure IsSphericalSWKernel (twoJ : ℕ) (Δ : Sphere2 → SpinOp twoJ) : Prop
 def IsDensityOp {twoJ : ℕ} (ρ : SpinOp twoJ) : Prop :=
   ρ.PosSemidef ∧ ρ.trace = 1
 
+/-- Largest eigenvalue `λ_max(ρ)` of a density operator `ρ` on `ℋ_j`. -/
+noncomputable def maxEigenvalue {twoJ : ℕ} (ρ : SpinOp twoJ) (hρ : IsDensityOp ρ) : ℝ :=
+  Finset.univ.sup' Finset.univ_nonempty hρ.1.isHermitian.eigenvalues
+
 /-- Explicit `j = 1/2` self-dual Stratonovich–Weyl kernels `Δ_{1/2}^{(±)}(n) = (1/2) I₂ ± √3 (n · J)`. -/
 noncomputable def spinHalfKernel (s : ℝ) (n : Sphere2) : SpinOp 1 :=
   (1 / 2 : ℂ) • (1 : SpinOp 1) + ((s * Real.sqrt 3 : ℝ) : ℂ) • spinDotJ 1 n.1
