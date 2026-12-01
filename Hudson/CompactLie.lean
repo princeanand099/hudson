@@ -317,7 +317,7 @@ lemma laplacian_matrix_coeff_of_cover
           (expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) * S.gen k * 1) ψ) (t - t) := by
         simpa [sub_self] using h0
       have hsub : HasDerivAt (fun s : ℝ ↦ s - t) 1 t := (hasDerivAt_id t).sub_const t
-      simpa [Function.comp_def, mul_one] using h0'.comp t hsub
+      simpa [Function.comp_def, one_smul] using h0'.scomp t hsub
     have heq : (fun s : ℝ ↦ expectVal ((π.toFun (S.p h') * π.toFun (S.p (S.expMap k t))) *
         π.toFun (S.p (S.expMap k (s - t))) * 1) ψ) =
         fun s : ℝ ↦ expectVal (π.toFun (S.p (h' * S.expMap k s))) ψ := by
@@ -333,12 +333,9 @@ lemma laplacian_matrix_coeff_of_cover
     simp_rw [h1st k h']
     exact hasDerivAt_expectVal_piTilde_sandwich π S (π.toFun (S.p h')) (S.gen k) ψ k
   rw [S.laplacian_eq_sum_secondDeriv (S.matrix_coeff_smooth ψ) h2nd h]
-  rw [Matrix.mul_sum]
-  unfold expectVal
-  simp_rw [Matrix.sum_apply, Finset.mul_sum, Finset.sum_mul, Matrix.mul_assoc]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [Finset.sum_comm]
+  rw [Matrix.mul_sum, expectVal_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Matrix.mul_assoc]
 
 /-- **Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover)** (Section 7.1, Eq. (7.1)). -/
 theorem lemma_7_1_casimir_eigenfunction
