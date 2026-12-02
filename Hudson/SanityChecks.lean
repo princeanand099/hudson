@@ -249,6 +249,7 @@ noncomputable def u1xSU2SemisimpleCover :
   dimLie := 3
   expMap := su2ExpMap
   expMap_zero := su2ExpMap_zero
+  expMap_add := su2ExpMap_add
   gen := su2Gen
   hasDerivAt_piTilde_expMap k := by
     simpa [u1xSU2Rep] using hasDerivAt_su2FundRep_expMap k
@@ -259,14 +260,7 @@ noncomputable def u1xSU2SemisimpleCover :
   matrix_coeff_smooth ψ := by
     change su2IsSmoothC (fun h ↦ expectVal (u1xSU2Rep.toFun (1, h)) ψ)
     simpa [u1xSU2Rep] using su2_matrix_coeff_smooth ψ
-  laplacian_matrix_coeff ψ h := by
-    have hfn : (fun h' : SU2 ↦ expectVal (u1xSU2Rep.toFun ((MonoidHom.inr Circle SU2) h')) ψ) =
-        (fun h' : SU2 ↦ expectVal (su2FundRep.toFun h') ψ) := by
-      ext h'; simp [u1xSU2Rep]
-    have hval : u1xSU2Rep.toFun ((MonoidHom.inr Circle SU2) h) = su2FundRep.toFun h := by
-      simp [u1xSU2Rep]
-    rw [hfn, hval]
-    exact su2SemisimpleCover.laplacian_matrix_coeff ψ h
+  laplacian_eq_sum_secondDeriv := su2SemisimpleCover.laplacian_eq_sum_secondDeriv
   gen_zero_imp_trivial hzero h := by
     simpa [u1xSU2Rep] using
       su2_rep_trivial_of_gen_zero su2FundRep su2Gen su2_fundRep_entry_smooth

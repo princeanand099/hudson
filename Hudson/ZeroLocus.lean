@@ -452,6 +452,153 @@ lemma exists_continuous_phase_lift
     _ = (‖f p‖ : ℂ) * Complex.exp ((α p : ℂ) * Complex.I) := by rw [← hα_exp p]
     _ = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ)) := by ring_nf
 
+/-! ### 2b. Smooth Polar Decomposition and Polar Laplace–Beltrami Identity -/
+
+/-- **Smooth polar decomposition**: If `f : M → ℂ` is smooth and nowhere vanishing and `α : M → ℝ`
+is a continuous phase lift with `f = |f| e^{iα}`, then both `r = |f|` and `α` are smooth.
+Derived directly from local smooth composition (`isSmoothR_of_local_comp₂`). -/
+lemma smooth_polar_of_laplacian
+    {M : Type*} [TopologicalSpace M] [MeasurableSpace M]
+    (L : ClosedRiemannianLaplacian M)
+    {f : M → ℂ} {α : M → ℝ}
+    (hf_smooth : L.isSmoothC f) (hne : ∀ p, f p ≠ 0) (hα_cont : Continuous α)
+    (hpolar : ∀ p, f p = (‖f p‖ : ℂ) * Complex.exp (Complex.I * (α p : ℂ))) :
+    L.isSmoothR (fun p ↦ ‖f p‖) ∧ L.isSmoothR α := by
+  have hre_s : L.isSmoothR (fun p ↦ (f p).re) := L.isSmoothC_re hf_smooth
+  have him_s : L.isSmoothR (fun p ↦ (f p).im) := L.isSmoothC_im hf_smooth
+  have hr_smooth : L.isSmoothR (fun p ↦ ‖f p‖) := by
+    apply L.isSmoothR_of_local_comp₂
+    intro p0
+    refine ⟨Set.univ, isOpen_univ, trivial,
+      (fun p ↦ (f p).re), (fun p ↦ (f p).im),
+      (fun z : ℝ × ℝ ↦ Real.sqrt (z.1 ^ 2 + z.2 ^ 2)),
+      {z : ℝ × ℝ | 0 < z.1 ^ 2 + z.2 ^ 2},
+      hre_s, him_s,
+      isOpen_lt continuous_const ((continuous_fst.pow 2).add (continuous_snd.pow 2)),
+      ((contDiff_fst.pow 2).add (contDiff_snd.pow 2)).contDiffOn.sqrt (fun z hz ↦ ne_of_gt hz),
+      fun p _ ↦ ?_, fun p _ ↦ ?_⟩
+    · have hpos : 0 < Complex.normSq (f p) := Complex.normSq_pos.mpr (hne p)
+      rw [Complex.normSq_apply] at hpos
+      change 0 < (f p).re ^ 2 + (f p).im ^ 2
+      nlinarith
+    · rw [Complex.norm_def, Complex.normSq_apply]
+      congr 1; ring
+  refine ⟨hr_smooth, ?_⟩
+  apply L.isSmoothR_of_local_comp₂
+  intro p0
+  set w0 : ℂ := f p0
+  have hw0 : w0 ≠ 0 := hne p0
+  set a : ℝ := (w0⁻¹).re
+  set b : ℝ := (w0⁻¹).im
+  have hdiv_re : ∀ p : M, (f p / w0).re = a * (f p).re - b * (f p).im := fun p ↦ by
+    rw [div_eq_mul_inv, Complex.mul_re]; dsimp [a, b]; ring
+  have hdiv_im : ∀ p : M, (f p / w0).im = a * (f p).im + b * (f p).re := fun p ↦ by
+    rw [div_eq_mul_inv, Complex.mul_im]; dsimp [a, b]; ring
+  set U : Set M := {p : M | 0 < (f p / w0).re ∧ |α p - α p0| < Real.pi / 2}
+  have hU_open : IsOpen U :=
+    (isOpen_lt continuous_const
+        (Complex.continuous_re.comp ((L.smoothC_continuous hf_smooth).div_const w0))).inter
+      (isOpen_lt ((hα_cont.sub continuous_const).abs) continuous_const)
+  have hp0_U : p0 ∈ U := by
+    refine ⟨?_, ?_⟩
+    · dsimp [w0]; rw [div_self hw0]; norm_num
+    · simp [Real.pi_pos]
+  set S : Set (ℝ × ℝ) := {z : ℝ × ℝ | 0 < a * z.1 - b * z.2}
+  have hS_open : IsOpen S :=
+    isOpen_lt continuous_const ((continuous_const.mul continuous_fst).sub (continuous_const.mul continuous_snd))
+  set φ : ℝ × ℝ → ℝ := fun z ↦ α p0 + Real.arctan ((a * z.2 + b * z.1) / (a * z.1 - b * z.2))
+  have hφ_smooth : ContDiffOn ℝ 2 φ S := by
+    have hnum : ContDiffOn ℝ 2 (fun z : ℝ × ℝ ↦ a * z.2 + b * z.1) S :=
+      (contDiffOn_const.mul contDiff_snd.contDiffOn).add (contDiffOn_const.mul contDiff_fst.contDiffOn)
+    have hden : ContDiffOn ℝ 2 (fun z : ℝ × ℝ ↦ a * z.1 - b * z.2) S :=
+      (contDiffOn_const.mul contDiff_fst.contDiffOn).sub (contDiffOn_const.mul contDiff_snd.contDiffOn)
+    have hq : ContDiffOn ℝ 2 (fun z : ℝ × ℝ ↦ (a * z.2 + b * z.1) / (a * z.1 - b * z.2)) S :=
+      hnum.div hden fun z hz ↦ ne_of_gt hz
+    exact contDiffOn_const.add (Real.contDiff_arctan.contDiffOn.comp hq (Set.mapsTo_univ _ _))
+  refine ⟨U, hU_open, hp0_U, (fun p ↦ (f p).re), (fun p ↦ (f p).im), φ, S,
+    hre_s, him_s, hS_open, hφ_smooth, fun p hp ↦ ?_, fun p hp ↦ ?_⟩
+  · change 0 < a * (f p).re - b * (f p).im
+    rw [← hdiv_re p]; exact hp.1
+  · dsimp [φ]
+    rw [← hdiv_re p, ← hdiv_im p]
+    have hratio : f p / w0 = ((‖f p‖ / ‖w0‖ : ℝ) : ℂ) * Complex.exp (Complex.I * ((α p - α p0 : ℝ) : ℂ)) := by
+      have h1 := hpolar p
+      have h0 := hpolar p0
+      have hw0_norm : (‖w0‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hw0)
+      have hexp0 : Complex.exp (Complex.I * (α p0 : ℂ)) ≠ 0 := Complex.exp_ne_zero _
+      conv_lhs => rw [h1, show w0 = (‖w0‖ : ℂ) * Complex.exp (Complex.I * (α p0 : ℂ)) from h0]
+      rw [Complex.ofReal_div, Complex.ofReal_sub, mul_sub, Complex.exp_sub]
+      field_simp [hw0_norm, hexp0]
+    have hratio_re : (f p / w0).re = (‖f p‖ / ‖w0‖) * Real.cos (α p - α p0) := by
+      rw [hratio, show Complex.I * ((α p - α p0 : ℝ) : ℂ) = ((α p - α p0 : ℝ) : ℂ) * Complex.I by ring,
+        Complex.exp_ofReal_mul_I]
+      simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      ring
+    have hratio_im : (f p / w0).im = (‖f p‖ / ‖w0‖) * Real.sin (α p - α p0) := by
+      rw [hratio, show Complex.I * ((α p - α p0 : ℝ) : ℂ) = ((α p - α p0 : ℝ) : ℂ) * Complex.I by ring,
+        Complex.exp_ofReal_mul_I]
+      simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      ring
+    have hr_pos : 0 < ‖f p‖ / ‖w0‖ := div_pos (norm_pos_iff.mpr (hne p)) (norm_pos_iff.mpr hw0)
+    have htan : (f p / w0).im / (f p / w0).re = Real.tan (α p - α p0) := by
+      rw [hratio_im, hratio_re, mul_div_mul_left _ _ hr_pos.ne', Real.tan_eq_sin_div_cos]
+    rw [htan, Real.arctan_tan (abs_lt.mp hp.2).1 (abs_lt.mp hp.2).2]
+    ring
+
+/-- **Polar product rule for the Laplace–Beltrami operator** (Lemma 3.1, p. 8):
+`Δ_M(r e^{iα}) = e^{iα}(Δ_M r - r |∇_M α|² + i(r Δ_M α + 2 g(∇_M r, ∇_M α)))`,
+derived directly from complex linearity, the product rule, and the trig chain rules. -/
+lemma polar_laplacian_of_laplacian
+    {M : Type*} [TopologicalSpace M] [MeasurableSpace M]
+    (L : ClosedRiemannianLaplacian M)
+    {f : M → ℂ} {r α : M → ℝ}
+    (hf_smooth : L.isSmoothC f) (hr_smooth : L.isSmoothR r) (hα_smooth : L.isSmoothR α)
+    (hpolar : ∀ p, f p = (r p : ℂ) * Complex.exp (Complex.I * (α p : ℂ)))
+    (p : M) :
+    L.laplacian f p = Complex.exp (Complex.I * (α p : ℂ)) *
+      (((L.laplacianR r p - r p * L.gradInner α α p : ℝ) : ℂ) +
+        Complex.I * ((r p * L.laplacianR α p + 2 * L.gradInner r α p : ℝ) : ℂ)) := by
+  have hcos_s : L.isSmoothR (fun q ↦ Real.cos (α q)) := by
+    apply L.isSmoothR_of_local_comp₂
+    intro p0
+    exact ⟨Set.univ, isOpen_univ, trivial, α, α, (fun z : ℝ × ℝ ↦ Real.cos z.1), Set.univ,
+      hα_smooth, hα_smooth, isOpen_univ,
+      Real.contDiff_cos.contDiffOn.comp contDiff_fst.contDiffOn (Set.mapsTo_univ _ _),
+      fun _ _ ↦ trivial, fun _ _ ↦ rfl⟩
+  have hsin_s : L.isSmoothR (fun q ↦ Real.sin (α q)) := by
+    apply L.isSmoothR_of_local_comp₂
+    intro p0
+    exact ⟨Set.univ, isOpen_univ, trivial, α, α, (fun z : ℝ × ℝ ↦ Real.sin z.1), Set.univ,
+      hα_smooth, hα_smooth, isOpen_univ,
+      Real.contDiff_sin.contDiffOn.comp contDiff_fst.contDiffOn (Set.mapsTo_univ _ _),
+      fun _ _ ↦ trivial, fun _ _ ↦ rfl⟩
+  have hre_eq : (fun q ↦ (f q).re) = fun q ↦ r q * Real.cos (α q) := by
+    funext q
+    rw [hpolar q, show Complex.I * (α q : ℂ) = (α q : ℂ) * Complex.I by ring,
+      Complex.exp_ofReal_mul_I]
+    simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    ring
+  have him_eq : (fun q ↦ (f q).im) = fun q ↦ r q * Real.sin (α q) := by
+    funext q
+    rw [hpolar q, show Complex.I * (α q : ℂ) = (α q : ℂ) * Complex.I by ring,
+      Complex.exp_ofReal_mul_I]
+    simp only [Complex.mul_re, Complex.add_re, Complex.mul_im, Complex.add_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    ring
+  rw [L.laplacian_re_im hf_smooth p, hre_eq, him_eq,
+    L.laplacianR_mul hr_smooth hcos_s p, L.laplacianR_mul hr_smooth hsin_s p,
+    L.laplacianR_comp_cos hα_smooth p, L.laplacianR_comp_sin hα_smooth p,
+    L.gradInner_comp_cos hr_smooth hα_smooth p, L.gradInner_comp_sin hr_smooth hα_smooth p,
+    show Complex.I * (α p : ℂ) = (α p : ℂ) * Complex.I by ring,
+    Complex.exp_ofReal_mul_I]
+  push_cast
+  ring_nf
+  simp only [Complex.I_sq]
+  ring
+
 /-! ### 3. Polar Conservation Law (Eq. 3.1) and Polar Energy Identity -/
 
 /-- **Equation (3.1) (Polar Conservation Law)**: For a nowhere-vanishing smooth eigenfunction
@@ -467,7 +614,7 @@ lemma polar_conservation_law
     (heig : ∀ p, L.laplacian f p + (lam : ℂ) * f p = 0) :
     ∀ p, r p ^ 2 * L.laplacianR α p + L.gradInner (fun q ↦ r q * r q) α p = 0 := by
   intro p
-  have hlap := L.polar_laplacian hf_smooth hr_smooth hα_smooth hpolar p
+  have hlap := polar_laplacian_of_laplacian L hf_smooth hr_smooth hα_smooth hpolar p
   have he := heig p
   rw [hlap, hpolar p] at he
   have hfac : Complex.exp (Complex.I * (α p : ℂ)) *
@@ -534,7 +681,7 @@ theorem lemma_3_1_zero_locus_riemannian
   push Not at hno
   have hf_cont : Continuous f := L.smoothC_continuous hf_smooth
   obtain ⟨α, hα_cont, hpolar⟩ := exists_continuous_phase_lift hf_cont hno
-  obtain ⟨hr_smooth, hα_smooth⟩ := L.smooth_polar hf_smooth hno hα_cont hpolar
+  obtain ⟨hr_smooth, hα_smooth⟩ := smooth_polar_of_laplacian L hf_smooth hno hα_cont hpolar
   have hpolar_zero : ∫ p, ‖f p‖ ^ 2 * L.gradInner α α p ∂L.vol = 0 :=
     polar_energy_eq_zero L hf_smooth hr_smooth hα_smooth hpolar heig
   have hg_cont : Continuous (fun p ↦ ‖f p‖ ^ 2 * L.gradInner α α p) :=

@@ -914,70 +914,172 @@ noncomputable def su2Laplacian : ClosedRiemannianLaplacian SU2 where
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     ring
-  smooth_polar hf hne hα hpolar := su2_smooth_polar hf hne hα hpolar
-  polar_laplacian := fun {f r α} hf hr hα hpolar p ↦ by
-    have hr1 : ContDiffOn ℝ 1 (su2ExtR r) {x : Vec4 | x ≠ 0} := hr.of_le (by norm_num)
-    have hα1 : ContDiffOn ℝ 1 (su2ExtR α) {x : Vec4 | x ≠ 0} := hα.of_le (by norm_num)
-    have hf1 : ContDiffOn ℝ 1 (su2ExtC f) {x : Vec4 | x ≠ 0} := hf.of_le (by norm_num)
+  isSmoothC_re := fun {f} hf ↦ by
+    refine (Complex.reCLM.contDiff.contDiffOn.comp hf (Set.mapsTo_univ _ _)).congr fun x hx ↦ ?_
+    have hx' : x ≠ 0 := hx
+    simp [su2ExtR, su2ExtC, hx']
+  isSmoothC_im := fun {f} hf ↦ by
+    refine (Complex.imCLM.contDiff.contDiffOn.comp hf (Set.mapsTo_univ _ _)).congr fun x hx ↦ ?_
+    have hx' : x ≠ 0 := hx
+    simp [su2ExtR, su2ExtC, hx']
+  isSmoothR_of_local_comp₂ := fun {u} hloc ↦ by
+    intro x0 hx0
+    have hx0' : x0 ≠ 0 := hx0
+    obtain ⟨U, hU_open, hp0_U, g₁, g₂, φ, S, hg₁, hg₂, hS_open, hφ, hmemS, heqU⟩ := hloc (projSU2 x0)
+    have hproj_cont : ContinuousAt projSU2 x0 :=
+      continuousOn_projSU2.continuousAt (isOpen_ne.mem_nhds hx0')
+    have hnhds : ∀ᶠ x in nhds x0, x ≠ 0 ∧ projSU2 x ∈ U :=
+      Filter.inter_mem (isOpen_ne.mem_nhds hx0') (hproj_cont.preimage_mem_nhds (hU_open.mem_nhds hp0_U))
+    have hg1_at : ContDiffAt ℝ 2 (su2ExtR g₁) x0 := hg₁.contDiffAt (isOpen_ne.mem_nhds hx0')
+    have hg2_at : ContDiffAt ℝ 2 (su2ExtR g₂) x0 := hg₂.contDiffAt (isOpen_ne.mem_nhds hx0')
+    have hpair_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ (su2ExtR g₁ x, su2ExtR g₂ x)) x0 :=
+      hg1_at.prodMk hg2_at
+    have hmem0 : (su2ExtR g₁ x0, su2ExtR g₂ x0) ∈ S := by
+      rw [su2ExtR_of_ne_zero g₁ hx0', su2ExtR_of_ne_zero g₂ hx0', ← projSU2_of_ne_zero hx0']
+      exact hmemS (projSU2 x0) hp0_U
+    have hcomp_at : ContDiffAt ℝ 2 (fun x : Vec4 ↦ φ (su2ExtR g₁ x, su2ExtR g₂ x)) x0 :=
+      (hφ.contDiffAt (hS_open.mem_nhds hmem0)).comp x0 hpair_at
+    refine (hcomp_at.congr_of_eventuallyEq ?_).contDiffWithinAt
+    filter_upwards [hnhds] with x ⟨hx_ne, hx_U⟩
+    rw [su2ExtR_of_ne_zero u hx_ne, su2ExtR_of_ne_zero g₁ hx_ne, su2ExtR_of_ne_zero g₂ hx_ne,
+      ← projSU2_of_ne_zero hx_ne]
+    exact heqU (projSU2 x) hx_U
+  laplacian_re_im := fun {f} hf p ↦ by
+    have hre1 : ContDiffOn ℝ 1 (su2ExtR (fun q ↦ (f q).re)) {x : Vec4 | x ≠ 0} := by
+      refine (Complex.reCLM.contDiff.contDiffOn.comp (hf.of_le (by norm_num)) (Set.mapsTo_univ _ _)).congr
+        fun x hx ↦ ?_
+      have hx' : x ≠ 0 := hx; simp [su2ExtR, su2ExtC, hx']
+    have him1 : ContDiffOn ℝ 1 (su2ExtR (fun q ↦ (f q).im)) {x : Vec4 | x ≠ 0} := by
+      refine (Complex.imCLM.contDiff.contDiffOn.comp (hf.of_le (by norm_num)) (Set.mapsTo_univ _ _)).congr
+        fun x hx ↦ ?_
+      have hx' : x ≠ 0 := hx; simp [su2ExtR, su2ExtC, hx']
     have h1st : ∀ (k : Fin 3) (q : SU2),
-        su2DerivC k f q = Complex.exp (Complex.I * (α q : ℂ)) *
-          ((su2DerivR k r q : ℂ) + Complex.I * (r q : ℂ) * (su2DerivR k α q : ℂ)) := by
+        su2DerivC k f q = (su2DerivR k (fun h ↦ (f h).re) q : ℂ) +
+          Complex.I * (su2DerivR k (fun h ↦ (f h).im) q : ℂ) := by
       intro k q
-      have hdr := hasDerivAt_su2DerivR_shift hr1 k q 0
-      have hdα := hasDerivAt_su2DerivR_shift hα1 k q 0
-      rw [su2ExpMap_zero, mul_one] at hdr hdα
-      have hdrC : HasDerivAt (fun t : ℝ ↦ (r (q * su2ExpMap k t) : ℂ)) (su2DerivR k r q : ℂ) 0 :=
-        hdr.ofReal_comp
-      have hdαC : HasDerivAt (fun t : ℝ ↦ (α (q * su2ExpMap k t) : ℂ)) (su2DerivR k α q : ℂ) 0 :=
-        hdα.ofReal_comp
-      have hexp : HasDerivAt (fun t : ℝ ↦ Complex.exp (Complex.I * (α (q * su2ExpMap k t) : ℂ)))
-          (Complex.exp (Complex.I * (α q : ℂ)) * (Complex.I * (su2DerivR k α q : ℂ))) 0 := by
-        simpa [su2ExpMap_zero, mul_one] using (hdαC.const_mul Complex.I).cexp
-      have hprod := hdrC.fun_mul hexp
-      have heq : (fun t : ℝ ↦ f (q * su2ExpMap k t)) =
-          (fun t : ℝ ↦ (r (q * su2ExpMap k t) : ℂ) * Complex.exp (Complex.I * (α (q * su2ExpMap k t) : ℂ))) := by
-        ext t; exact hpolar _
-      rw [su2DerivC, heq, hprod.deriv]
-      simp only [su2ExpMap_zero, mul_one]
-      ring
+      have hd := hasDerivAt_su2DerivC_shift (hf.of_le (by norm_num)) k q 0
+      rw [su2ExpMap_zero, mul_one] at hd
+      have hre_eq : su2DerivR k (fun h ↦ (f h).re) q = (su2DerivC k f q).re := by
+        simpa [su2DerivR, Function.comp_def] using
+          (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hd).deriv
+      have him_eq : su2DerivR k (fun h ↦ (f h).im) q = (su2DerivC k f q).im := by
+        simpa [su2DerivR, Function.comp_def] using
+          (Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hd).deriv
+      rw [hre_eq, him_eq, mul_comm Complex.I, Complex.re_add_im]
     have h2nd : ∀ k : Fin 3,
-        su2DerivC k (su2DerivC k f) p = Complex.exp (Complex.I * (α p : ℂ)) *
-          (((su2DerivR k (su2DerivR k r) p - r p * (su2DerivR k α p * su2DerivR k α p) : ℝ) : ℂ) +
-            Complex.I * ((r p * su2DerivR k (su2DerivR k α) p + 2 * (su2DerivR k r p * su2DerivR k α p) : ℝ) : ℂ)) := by
+        su2DerivC k (su2DerivC k f) p =
+          (su2DerivR k (su2DerivR k (fun h ↦ (f h).re)) p : ℂ) +
+          Complex.I * (su2DerivR k (su2DerivR k (fun h ↦ (f h).im)) p : ℂ) := by
       intro k
-      have hdr := hasDerivAt_su2DerivR_shift hr1 k p 0
-      have hdα := hasDerivAt_su2DerivR_shift hα1 k p 0
-      have hd2r := hasDerivAt_su2DerivR_shift (contDiffOn_su2ExtR_su2DerivR hr k) k p 0
+      have hd := hasDerivAt_su2DerivC_shift (contDiffOn_su2ExtC_su2DerivC hf k) k p 0
+      rw [su2ExpMap_zero, mul_one] at hd
+      have hdre := (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hd).deriv
+      have hdim := (Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hd).deriv
+      have hre_fn : (fun s : ℝ ↦ (su2DerivC k f (p * su2ExpMap k s)).re) =
+          fun s : ℝ ↦ su2DerivR k (fun h ↦ (f h).re) (p * su2ExpMap k s) := by
+        ext s; rw [h1st k _]; simp
+      have him_fn : (fun s : ℝ ↦ (su2DerivC k f (p * su2ExpMap k s)).im) =
+          fun s : ℝ ↦ su2DerivR k (fun h ↦ (f h).im) (p * su2ExpMap k s) := by
+        ext s; rw [h1st k _]; simp
+      have hre_eq : su2DerivR k (su2DerivR k (fun h ↦ (f h).re)) p =
+          (su2DerivC k (su2DerivC k f) p).re := by
+        simpa [su2DerivR, Function.comp_def, hre_fn] using hdre
+      have him_eq : su2DerivR k (su2DerivR k (fun h ↦ (f h).im)) p =
+          (su2DerivC k (su2DerivC k f) p).im := by
+        simpa [su2DerivR, Function.comp_def, him_fn] using hdim
+      rw [hre_eq, him_eq, mul_comm Complex.I, Complex.re_add_im]
+    simp_rw [h2nd, Finset.sum_add_distrib, ← Finset.mul_sum]
+    push_cast; rfl
+  laplacianR_mul := fun {u v} hu hv p ↦ by
+    have h1st : ∀ (k : Fin 3) (q : SU2),
+        su2DerivR k (fun h ↦ u h * v h) q = u q * su2DerivR k v q + v q * su2DerivR k u q := by
+      intro k q
+      have hdu := hasDerivAt_su2DerivR_shift (hu.of_le (by norm_num)) k q 0
+      have hdv := hasDerivAt_su2DerivR_shift (hv.of_le (by norm_num)) k q 0
+      rw [su2ExpMap_zero, mul_one] at hdu hdv
+      simpa [su2DerivR, su2ExpMap_zero, mul_one, mul_comm, add_comm] using (hdu.fun_mul hdv).deriv
+    have h2nd : ∀ k : Fin 3,
+        su2DerivR k (su2DerivR k (fun h ↦ u h * v h)) p =
+          u p * su2DerivR k (su2DerivR k v) p + v p * su2DerivR k (su2DerivR k u) p +
+          2 * (su2DerivR k u p * su2DerivR k v p) := by
+      intro k
+      have hdu := hasDerivAt_su2DerivR_shift (hu.of_le (by norm_num)) k p 0
+      have hdv := hasDerivAt_su2DerivR_shift (hv.of_le (by norm_num)) k p 0
+      have hd2u := hasDerivAt_su2DerivR_shift (contDiffOn_su2ExtR_su2DerivR hu k) k p 0
+      have hd2v := hasDerivAt_su2DerivR_shift (contDiffOn_su2ExtR_su2DerivR hv k) k p 0
+      rw [su2ExpMap_zero, mul_one] at hdu hdv hd2u hd2v
+      have htot := (hdu.fun_mul hd2v).fun_add (hdv.fun_mul hd2u)
+      have heq : (fun s : ℝ ↦ su2DerivR k (fun h ↦ u h * v h) (p * su2ExpMap k s)) =
+          fun s : ℝ ↦ u (p * su2ExpMap k s) * su2DerivR k v (p * su2ExpMap k s) +
+            v (p * su2ExpMap k s) * su2DerivR k u (p * su2ExpMap k s) := by
+        ext s; exact h1st k _
+      rw [su2DerivR, heq, htot.deriv]
+      simp only [su2ExpMap_zero, mul_one]; ring
+    simp_rw [h2nd, Finset.sum_add_distrib, ← Finset.mul_sum]
+  laplacianR_comp_cos := fun {α} hα p ↦ by
+    have h1st : ∀ (k : Fin 3) (q : SU2),
+        su2DerivR k (fun h ↦ Real.cos (α h)) q = -Real.sin (α q) * su2DerivR k α q := by
+      intro k q
+      have hdα := hasDerivAt_su2DerivR_shift (hα.of_le (by norm_num)) k q 0
+      rw [su2ExpMap_zero, mul_one] at hdα
+      simpa [su2DerivR, su2ExpMap_zero, mul_one] using hdα.cos.deriv
+    have h2nd : ∀ k : Fin 3,
+        su2DerivR k (su2DerivR k (fun h ↦ Real.cos (α h))) p =
+          -Real.sin (α p) * su2DerivR k (su2DerivR k α) p -
+          Real.cos (α p) * (su2DerivR k α p * su2DerivR k α p) := by
+      intro k
+      have hdα := hasDerivAt_su2DerivR_shift (hα.of_le (by norm_num)) k p 0
       have hd2α := hasDerivAt_su2DerivR_shift (contDiffOn_su2ExtR_su2DerivR hα k) k p 0
-      rw [su2ExpMap_zero, mul_one] at hdr hdα hd2r hd2α
-      have hexp : HasDerivAt (fun t : ℝ ↦ Complex.exp (Complex.I * (α (p * su2ExpMap k t) : ℂ)))
-          (Complex.exp (Complex.I * (α p : ℂ)) * (Complex.I * (su2DerivR k α p : ℂ))) 0 := by
-        simpa [su2ExpMap_zero, mul_one] using (hdα.ofReal_comp.const_mul Complex.I).cexp
-      have hmid : HasDerivAt
-          (fun t : ℝ ↦ (su2DerivR k r (p * su2ExpMap k t) : ℂ) +
-            Complex.I * (r (p * su2ExpMap k t) : ℂ) * (su2DerivR k α (p * su2ExpMap k t) : ℂ))
-          ((su2DerivR k (su2DerivR k r) p : ℂ) +
-            Complex.I * ((su2DerivR k r p : ℂ) * (su2DerivR k α p : ℂ) +
-              (r p : ℂ) * (su2DerivR k (su2DerivR k α) p : ℂ))) 0 := by
-        have hpart := (hdr.ofReal_comp.const_mul Complex.I).fun_mul hd2α.ofReal_comp
-        simpa [su2ExpMap_zero, mul_one, mul_add, mul_assoc] using hd2r.ofReal_comp.fun_add hpart
-      have htot := hexp.fun_mul hmid
-      have heq : (fun t : ℝ ↦ su2DerivC k f (p * su2ExpMap k t)) =
-          (fun t : ℝ ↦ Complex.exp (Complex.I * (α (p * su2ExpMap k t) : ℂ)) *
-            ((su2DerivR k r (p * su2ExpMap k t) : ℂ) +
-              Complex.I * (r (p * su2ExpMap k t) : ℂ) * (su2DerivR k α (p * su2ExpMap k t) : ℂ))) := by
-        ext t; exact h1st k _
-      rw [su2DerivC, heq, htot.deriv]
-      simp only [su2ExpMap_zero, mul_one]
-      push_cast
-      have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
-      linear_combination
-        Complex.exp (Complex.I * (α p : ℂ)) * (r p : ℂ) * (su2DerivR k α p : ℂ) ^ 2 * hI2
-    simp_rw [h2nd]
-    rw [← Finset.mul_sum]
-    congr 1
-    push_cast
-    simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib]
+      rw [su2ExpMap_zero, mul_one] at hdα hd2α
+      have htot := (hdα.sin.fun_neg).fun_mul hd2α
+      have heq : (fun s : ℝ ↦ su2DerivR k (fun h ↦ Real.cos (α h)) (p * su2ExpMap k s)) =
+          fun s : ℝ ↦ -Real.sin (α (p * su2ExpMap k s)) * su2DerivR k α (p * su2ExpMap k s) := by
+        ext s; exact h1st k _
+      rw [su2DerivR, heq, htot.deriv]
+      simp only [su2ExpMap_zero, mul_one]; ring
+    simp_rw [h2nd, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  laplacianR_comp_sin := fun {α} hα p ↦ by
+    have h1st : ∀ (k : Fin 3) (q : SU2),
+        su2DerivR k (fun h ↦ Real.sin (α h)) q = Real.cos (α q) * su2DerivR k α q := by
+      intro k q
+      have hdα := hasDerivAt_su2DerivR_shift (hα.of_le (by norm_num)) k q 0
+      rw [su2ExpMap_zero, mul_one] at hdα
+      simpa [su2DerivR, su2ExpMap_zero, mul_one] using hdα.sin.deriv
+    have h2nd : ∀ k : Fin 3,
+        su2DerivR k (su2DerivR k (fun h ↦ Real.sin (α h))) p =
+          Real.cos (α p) * su2DerivR k (su2DerivR k α) p -
+          Real.sin (α p) * (su2DerivR k α p * su2DerivR k α p) := by
+      intro k
+      have hdα := hasDerivAt_su2DerivR_shift (hα.of_le (by norm_num)) k p 0
+      have hd2α := hasDerivAt_su2DerivR_shift (contDiffOn_su2ExtR_su2DerivR hα k) k p 0
+      rw [su2ExpMap_zero, mul_one] at hdα hd2α
+      have htot := hdα.cos.fun_mul hd2α
+      have heq : (fun s : ℝ ↦ su2DerivR k (fun h ↦ Real.sin (α h)) (p * su2ExpMap k s)) =
+          fun s : ℝ ↦ Real.cos (α (p * su2ExpMap k s)) * su2DerivR k α (p * su2ExpMap k s) := by
+        ext s; exact h1st k _
+      rw [su2DerivR, heq, htot.deriv]
+      simp only [su2ExpMap_zero, mul_one]; ring
+    simp_rw [h2nd, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  gradInner_comp_cos := fun {u α} _ hα p ↦ by
+    have h1st : ∀ k : Fin 3,
+        su2DerivR k (fun h ↦ Real.cos (α h)) p = -Real.sin (α p) * su2DerivR k α p := by
+      intro k
+      have hdα := hasDerivAt_su2DerivR_shift (hα.of_le (by norm_num)) k p 0
+      rw [su2ExpMap_zero, mul_one] at hdα
+      simpa [su2DerivR, su2ExpMap_zero, mul_one] using hdα.cos.deriv
+    simp_rw [h1st]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ by ring
+  gradInner_comp_sin := fun {u α} _ hα p ↦ by
+    have h1st : ∀ k : Fin 3,
+        su2DerivR k (fun h ↦ Real.sin (α h)) p = Real.cos (α p) * su2DerivR k α p := by
+      intro k
+      have hdα := hasDerivAt_su2DerivR_shift (hα.of_le (by norm_num)) k p 0
+      rw [su2ExpMap_zero, mul_one] at hdα
+      simpa [su2DerivR, su2ExpMap_zero, mul_one] using hdα.sin.deriv
+    simp_rw [h1st]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ by ring
   integral_laplacian_eq_zero hf := by
     rw [integral_finset_sum]
     · exact Finset.sum_eq_zero fun k _ ↦
@@ -1099,27 +1201,17 @@ noncomputable def su2SemisimpleCover : SemisimpleCoverData SU2 SU2 2 su2FundRep 
   adMat_orth := su2AdMat_orth
   ad_conj := su2AdMat_conj
   matrix_coeff_smooth := su2_matrix_coeff_smooth
-  laplacian_matrix_coeff ψ h := by
-    change ∑ k : Fin 3, su2DerivC k (su2DerivC k (fun h' : SU2 ↦ expectVal (su2FundRep.toFun h') ψ)) h =
-      expectVal (su2FundRep.toFun h * ∑ k : Fin 3, su2Gen k * su2Gen k) ψ
-    have h1 : ∀ k : Fin 3,
-        su2DerivC k (fun h' : SU2 ↦ expectVal (su2FundRep.toFun h') ψ) =
-        fun h' : SU2 ↦ expectVal (su2FundRep.toFun h' * su2Gen k) ψ := by
-      intro k; ext h'
-      simpa using su2DerivC_expectVal_fundRep ψ 1 k h'
-    simp_rw [h1]
-    have h2 : ∀ k : Fin 3,
-        su2DerivC k (fun h' : SU2 ↦ expectVal (su2FundRep.toFun h' * su2Gen k) ψ) h =
-        expectVal (su2FundRep.toFun h * (su2Gen k * su2Gen k)) ψ := by
-      intro k
-      rw [su2DerivC_expectVal_fundRep ψ (su2Gen k) k h, Matrix.mul_assoc]
-    simp_rw [h2]
-    rw [Matrix.mul_sum]
-    unfold expectVal
-    simp_rw [Matrix.sum_apply, Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [Finset.sum_comm]
+  expMap_add := su2ExpMap_add
+  laplacian_eq_sum_secondDeriv := fun {f d2} hf hd2 h ↦ by
+    change ∑ k : Fin 3, su2DerivC k (su2DerivC k f) h = ∑ k : Fin 3, d2 k h
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have h1st : (fun t : ℝ ↦ deriv (fun s : ℝ ↦ f (h * su2ExpMap k s)) t) =
+        fun t : ℝ ↦ su2DerivC k f (h * su2ExpMap k t) := by
+      ext t
+      exact (hasDerivAt_su2DerivC_shift (hf.of_le (by norm_num)) k h t).deriv
+    have h2 := hd2 k h
+    rw [h1st] at h2
+    exact h2.deriv
   gen_zero_imp_trivial := su2Gen_zero_imp_trivial
 
 end Hudson
