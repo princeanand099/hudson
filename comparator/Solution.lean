@@ -9,7 +9,7 @@ import Hudson
 /-!
 # Comparator Solution for *Hudson's Theorem on Compact Phase Spaces*
 
-Proves all 17 locked declarations in `comparator/Challenge.lean` directly from the
+Proves all 18 locked declarations in `comparator/Challenge.lean` directly from the
 `Hudson` library with complete proofs and standard Lean foundations
 `[propext, Quot.sound, Classical.choice]`.
 -/
@@ -22,11 +22,20 @@ namespace HudsonChallenge
 theorem proposition_2_2_sw_kernel_exists :
     (∀ (twoJ : ℕ), 0 < twoJ →
       ∃ Δ : SignVector twoJ → Sphere2 → SpinOp twoJ,
-        Function.Injective Δ ∧ ∀ ε, IsSphericalSWKernel twoJ (Δ ε)) ∧
+        Function.Injective Δ ∧
+        (∀ ε, IsSphericalSWKernel twoJ (Δ ε)) ∧
+        (∀ Δ' : Sphere2 → SpinOp twoJ, IsSphericalSWKernel twoJ Δ' → ∃! ε, Δ' = Δ ε)) ∧
     IsSphericalSWKernel 1 (spinHalfKernel 1) ∧
     IsSphericalSWKernel 1 (spinHalfKernel (-1)) ∧
     IsSphericalSWKernel 2 canonicalSpin1Kernel :=
-  Hudson.proposition_2_2_sw_kernel_exists
+  ⟨fun twoJ _ =>
+      ⟨Hudson.generalSWKernel twoJ,
+        Hudson.generalSWKernel_injective twoJ,
+        Hudson.isSphericalSWKernel_general twoJ,
+        fun Δ' hΔ' => Hudson.spherical_sw_kernel_exhaustive twoJ Δ' hΔ'⟩,
+    Hudson.proposition_2_2_sw_kernel_exists.2.1,
+    Hudson.proposition_2_2_sw_kernel_exists.2.2.1,
+    Hudson.proposition_2_2_sw_kernel_exists.2.2.2⟩
 
 theorem lemma_3_1_zero_locus_riemannian
     {M : Type*} [TopologicalSpace M] [MeasurableSpace M]
@@ -77,8 +86,73 @@ theorem theorem_1_1_spherical_hudson
 theorem example_4_1_qubit_wigner_negativity
     (s : ℝ) (hs : s = 1 ∨ s = -1)
     (ψ : SpinHilbert 1) (hψ : ‖ψ‖ = 1) :
-    wignerNegativity (spinHalfKernel s) ψ = (2 - Real.sqrt 3) / (2 * Real.sqrt 3) :=
-  Hudson.example_4_1_qubit_wigner_negativity s hs ψ hψ
+    (∃ r : Sphere2,
+      (∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n =
+        (1 + s * Real.sqrt 3 * dot3 n.1 r.1) / 2) ∧
+      (∃ nMin : Sphere2, nMin.1 = (-s) • r.1 ∧
+        wignerPureReal (spinHalfKernel s) ψ nMin = (1 - Real.sqrt 3) / 2)) ∧
+    sInf (Set.range (wignerPureReal (spinHalfKernel s) ψ)) = (1 - Real.sqrt 3) / 2 ∧
+    wignerNegativity (spinHalfKernel s) ψ = (2 - Real.sqrt 3) / (2 * Real.sqrt 3) := by
+  let r : Sphere2 := ⟨Hudson.qubitBloch ψ, by
+    have hsq := Hudson.qubitBloch_norm_sq hψ
+    nlinarith [norm_nonneg (Hudson.qubitBloch ψ)]⟩
+  have hform : ∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n =
+      (1 + s * Real.sqrt 3 * dot3 n.1 r.1) / 2 :=
+    fun n => Hudson.wignerPureReal_spinHalfKernel s hψ n
+  let nMin : Sphere2 := ⟨(-s) • r.1, by
+    rw [norm_smul, Real.norm_eq_abs, r.2, mul_one]
+    rcases hs with rfl | rfl <;> norm_num⟩
+  have hr_sq : dot3 r.1 r.1 = 1 := by
+    unfold dot3
+    have := norm_sq_vec3 r.1
+    rw [r.2] at this
+    nlinarith
+  have hnMin_val : wignerPureReal (spinHalfKernel s) ψ nMin = (1 - Real.sqrt 3) / 2 := by
+    rw [hform nMin]
+    have hdot : dot3 nMin.1 r.1 = -s := by
+      unfold dot3
+      simp only [nMin, PiLp.smul_apply, smul_eq_mul]
+      unfold dot3 at hr_sq
+      linear_combination (-s) * hr_sq
+    rw [hdot]
+    rcases hs with rfl | rfl <;> ring
+  have hlb : ∀ n : Sphere2, (1 - Real.sqrt 3) / 2 ≤ wignerPureReal (spinHalfKernel s) ψ n := by
+    intro n
+    rw [hform n]
+    have hn : n.1 0 ^ 2 + n.1 1 ^ 2 + n.1 2 ^ 2 = 1 := by
+      have := norm_sq_vec3 n.1; rw [n.2] at this; linarith
+    have hr : r.1 0 ^ 2 + r.1 1 ^ 2 + r.1 2 ^ 2 = 1 := by
+      have := norm_sq_vec3 r.1; rw [r.2] at this; linarith
+    have hsq : dot3 n.1 r.1 ^ 2 ≤ 1 := by
+      unfold dot3
+      nlinarith [sq_nonneg (n.1 0 * r.1 1 - n.1 1 * r.1 0),
+        sq_nonneg (n.1 0 * r.1 2 - n.1 2 * r.1 0),
+        sq_nonneg (n.1 1 * r.1 2 - n.1 2 * r.1 1)]
+    have habs1 : -1 ≤ dot3 n.1 r.1 := by nlinarith
+    have habs2 : dot3 n.1 r.1 ≤ 1 := by nlinarith
+    have hrt : (0 : ℝ) ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
+    rcases hs with rfl | rfl <;> nlinarith
+  have hsInf : sInf (Set.range (wignerPureReal (spinHalfKernel s) ψ)) = (1 - Real.sqrt 3) / 2 := by
+    apply le_antisymm
+    · have hbdd : BddBelow (Set.range (wignerPureReal (spinHalfKernel s) ψ)) :=
+        ⟨(1 - Real.sqrt 3) / 2, by rintro _ ⟨n, rfl⟩; exact hlb n⟩
+      exact (csInf_le hbdd ⟨nMin, rfl⟩).trans_eq hnMin_val
+    · refine le_csInf (Set.range_nonempty _) ?_
+      rintro _ ⟨n, rfl⟩
+      exact hlb n
+  exact ⟨⟨r, hform, ⟨nMin, rfl, hnMin_val⟩⟩, hsInf,
+    Hudson.example_4_1_qubit_wigner_negativity s hs ψ hψ⟩
+
+theorem example_4_1_spin1_coherent_minimum :
+    (∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ,
+      wignerPureReal canonicalSpin1Kernel (dickeBasis 2 2) (spherePtS2 u φ) =
+        1 / 3 + u / Real.sqrt 2 + (Real.sqrt 10 / 12) * (3 * u ^ 2 - 1)) ∧
+    (∀ n : Sphere2,
+      (10 - 4 * Real.sqrt 10) / 30 ≤ wignerPureReal canonicalSpin1Kernel (dickeBasis 2 2) n) ∧
+    (wignerPureReal canonicalSpin1Kernel (dickeBasis 2 2) (spherePtS2 (-1 / Real.sqrt 5) 0) =
+      (10 - 4 * Real.sqrt 10) / 30) ∧
+    (10 - 4 * Real.sqrt 10) / 30 < 0 :=
+  Hudson.example_4_1_spin1_coherent_minimum
 
 theorem lemma_5_1_mahler_product_inequality
     (N : ℕ) (q1 q2 : ℝ → ℂ)
@@ -200,13 +274,20 @@ theorem lemma_7_1_casimir_eigenfunction
     [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     {d : ℕ} (hd : 2 ≤ d) (π : UnitaryRep G d)
     (S : SemisimpleCoverData G Gss d π) :
-    ∃ lam : ℝ, 0 < lam ∧
+    (∀ U : Submodule ℂ (EuclideanSpace ℂ (Fin d)),
+      (∀ (h : Gss) (v : EuclideanSpace ℂ (Fin d)),
+        v ∈ U → WithLp.toLp 2 (fun r => ∑ c, π.toFun (S.p h) r c * v c) ∈ U) →
+      U = ⊥ ∨ U = ⊤) ∧
+    (∃ h : Gss, π.toFun (S.p h) ≠ 1) ∧
+    (∃ lam : ℝ, 0 < lam ∧
       ∀ (ψ : EuclideanSpace ℂ (Fin d)), ‖ψ‖ = 1 →
         expectVal (π.toFun (S.p 1)) ψ = 1 ∧
         ∀ h : Gss,
           S.lap.laplacian (fun h' => expectVal (π.toFun (S.p h')) ψ) h +
-            (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0 :=
-  Hudson.lemma_7_1_casimir_eigenfunction hd π S
+            (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0) :=
+  ⟨Hudson.piTilde_irred_of_center_cover (by omega) π S,
+   Hudson.piTilde_nontrivial_of_dim_ge_two hd π S,
+   Hudson.lemma_7_1_casimir_eigenfunction hd π S⟩
 
 theorem theorem_1_4_universal_compact_hudson_a
     {G Gss : Type*} [Group G] [TopologicalSpace G]

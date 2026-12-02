@@ -22,16 +22,19 @@ open Hudson
 
 namespace HudsonChallenge
 
-/-- **Proposition 2.2 (Existence of the `2^{2j}` SU(2)-Covariant Self-Dual Kernels)**
-(Section 2.2, p. 6–7): For every spin `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`), there exists an
-injective family of `2^{2j}` distinct `SU(2)`-covariant self-dual Stratonovich–Weyl kernels
-`Δ_j^{(ϵ)} : S² → ℒ_sa(ℋ_j)` indexed by `ϵ ∈ {1} × {±1}^{2j}`, each satisfying
-properties (i)–(v). Moreover, `spinHalfKernel (±1)` and `canonicalSpin1Kernel` satisfy
-`IsSphericalSWKernel`. -/
+/-- **Proposition 2.2 & Remark (Existence and Exhaustiveness of the `2^{2j}` SU(2)-Covariant
+Self-Dual Kernels)** (Section 2.2, pp. 6–7): For every spin `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`),
+there exists an injective family of `2^{2j}` distinct `SU(2)`-covariant self-dual
+Stratonovich–Weyl kernels `Δ_j^{(ϵ)} : S² → ℒ_sa(ℋ_j)` indexed by `ϵ ∈ {1} × {±1}^{2j}`,
+each satisfying properties (i)–(v), and every kernel satisfying `IsSphericalSWKernel twoJ`
+equals `Δ ε` for a unique `ε`. Moreover, `spinHalfKernel (±1)` and `canonicalSpin1Kernel`
+satisfy `IsSphericalSWKernel`. -/
 theorem proposition_2_2_sw_kernel_exists :
     (∀ (twoJ : ℕ), 0 < twoJ →
       ∃ Δ : SignVector twoJ → Sphere2 → SpinOp twoJ,
-        Function.Injective Δ ∧ ∀ ε, IsSphericalSWKernel twoJ (Δ ε)) ∧
+        Function.Injective Δ ∧
+        (∀ ε, IsSphericalSWKernel twoJ (Δ ε)) ∧
+        (∀ Δ' : Sphere2 → SpinOp twoJ, IsSphericalSWKernel twoJ Δ' → ∃! ε, Δ' = Δ ε)) ∧
     IsSphericalSWKernel 1 (spinHalfKernel 1) ∧
     IsSphericalSWKernel 1 (spinHalfKernel (-1)) ∧
     IsSphericalSWKernel 2 canonicalSpin1Kernel := by
@@ -98,13 +101,37 @@ theorem theorem_1_1_spherical_hudson
     sInf (Set.range (wignerPureReal Δ ψ)) < 0 := by
   sorry
 
-/-- **Example 4.1 (Exact Qubit Wigner Negativity)**
+/-- **Example 4.1 (Qubit Wigner Function, Minimum, and Integrated Negativity)**
 (Section 4, p. 13): For `j = 1/2` (`twoJ = 1`) and either self-dual kernel `Δ_{1/2}^{(±)}`,
-every pure qubit state `|ψ⟩ ∈ ℋ_{1/2}` has integrated negativity `(2 - √3) / (2√3)`. -/
+every pure qubit state `|ψ⟩ ∈ ℋ_{1/2}` has Bloch vector `r ∈ S²` with
+`W_ψ^{(±)}(n) = (1 ± √3 (n · r)) / 2`, minimum `(1 - √3) / 2` attained at `n = ∓ r`, and
+integrated negativity `(2 - √3) / (2√3)`. -/
 theorem example_4_1_qubit_wigner_negativity
     (s : ℝ) (hs : s = 1 ∨ s = -1)
     (ψ : SpinHilbert 1) (hψ : ‖ψ‖ = 1) :
+    (∃ r : Sphere2,
+      (∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n =
+        (1 + s * Real.sqrt 3 * dot3 n.1 r.1) / 2) ∧
+      (∃ nMin : Sphere2, nMin.1 = (-s) • r.1 ∧
+        wignerPureReal (spinHalfKernel s) ψ nMin = (1 - Real.sqrt 3) / 2)) ∧
+    sInf (Set.range (wignerPureReal (spinHalfKernel s) ψ)) = (1 - Real.sqrt 3) / 2 ∧
     wignerNegativity (spinHalfKernel s) ψ = (2 - Real.sqrt 3) / (2 * Real.sqrt 3) := by
+  sorry
+
+/-- **Example 4.1 (Spin-1 Coherent-State Wigner Function and Minimum)**
+(Section 4, p. 13): For `j = 1` and the spin coherent state `|1, 1⟩ = dickeBasis 2 2` under
+the canonical kernel `canonicalSpin1Kernel`:
+`W_{|1,1⟩}(u, φ) = 1/3 + u/√2 + (√10/12)(3u² - 1)` for all `u ∈ [-1, 1], φ ∈ ℝ`, and its
+global minimum on `S²` is `(10 - 4√10)/30 < 0`, attained at `u_* = -1/√5`. -/
+theorem example_4_1_spin1_coherent_minimum :
+    (∀ u ∈ Set.Icc (-1 : ℝ) 1, ∀ φ : ℝ,
+      wignerPureReal canonicalSpin1Kernel (dickeBasis 2 2) (spherePtS2 u φ) =
+        1 / 3 + u / Real.sqrt 2 + (Real.sqrt 10 / 12) * (3 * u ^ 2 - 1)) ∧
+    (∀ n : Sphere2,
+      (10 - 4 * Real.sqrt 10) / 30 ≤ wignerPureReal canonicalSpin1Kernel (dickeBasis 2 2) n) ∧
+    (wignerPureReal canonicalSpin1Kernel (dickeBasis 2 2) (spherePtS2 (-1 / Real.sqrt 5) 0) =
+      (10 - 4 * Real.sqrt 10) / 30) ∧
+    (10 - 4 * Real.sqrt 10) / 30 < 0 := by
   sorry
 
 /-- **Lemma 5.1 (Mahler Product Inequality for Trigonometric Polynomials)**
@@ -202,20 +229,26 @@ theorem theorem_1_3_spin1_coherent_minimality
 /-- **Lemma 7.1 (Casimir Eigenfunction on the Semisimple Cover)**
 (Section 7.1, Eq. (7.1), p. 24–25): Let `G` be a compact connected Lie group and
 `π : G → U(ℋ)` an irreducible unitary representation with `dim ℋ ≥ 2`, with semisimple
-universal cover data `S` for `p : Gss → [G, G] ⊂ G`. Then there exists a strictly positive
-constant `λ_π̃ > 0` such that for every unit vector `|ψ⟩ ∈ ℋ`, `f(h) := ⟨ψ|π̃(h)|ψ⟩`
-satisfies `f(1) = 1` and `Δ_{Gss} f + λ_π̃ f = 0` on `Gss`. -/
+universal cover data `S` for `p : Gss → [G, G] ⊂ G`. Then:
+  (i) the pullback `π̃ = π ∘ p` is an irreducible, nontrivial unitary representation of `Gss`;
+  (ii) there exists a strictly positive constant `λ_π̃ > 0` such that for every unit vector
+       `|ψ⟩ ∈ ℋ`, `f(h) := ⟨ψ|π̃(h)|ψ⟩` satisfies `f(1) = 1` and `Δ_{Gss} f + λ_π̃ f = 0`. -/
 theorem lemma_7_1_casimir_eigenfunction
     {G Gss : Type*} [Group G] [TopologicalSpace G]
     [Group Gss] [TopologicalSpace Gss] [MeasurableSpace Gss]
     {d : ℕ} (hd : 2 ≤ d) (π : UnitaryRep G d)
     (S : SemisimpleCoverData G Gss d π) :
-    ∃ lam : ℝ, 0 < lam ∧
+    (∀ U : Submodule ℂ (EuclideanSpace ℂ (Fin d)),
+      (∀ (h : Gss) (v : EuclideanSpace ℂ (Fin d)),
+        v ∈ U → WithLp.toLp 2 (fun r => ∑ c, π.toFun (S.p h) r c * v c) ∈ U) →
+      U = ⊥ ∨ U = ⊤) ∧
+    (∃ h : Gss, π.toFun (S.p h) ≠ 1) ∧
+    (∃ lam : ℝ, 0 < lam ∧
       ∀ (ψ : EuclideanSpace ℂ (Fin d)), ‖ψ‖ = 1 →
         expectVal (π.toFun (S.p 1)) ψ = 1 ∧
         ∀ h : Gss,
           S.lap.laplacian (fun h' => expectVal (π.toFun (S.p h')) ψ) h +
-            (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0 := by
+            (lam : ℂ) * expectVal (π.toFun (S.p h)) ψ = 0) := by
   sorry
 
 /-- **Theorem 1.4(a) (Universal Compact-Phase-Space Orthogonality)**
