@@ -14,11 +14,8 @@ import Hudson.KernelsProp22
 # Exhaustiveness of the `2^{2j}` Stratonovich–Weyl Kernels on `S²` (Remark, p. 7)
 
 This module proves the converse Remark on p. 7 of *Hudson's Theorem on Compact Phase Spaces*:
-1. `spherical_sw_kernel_exhaustive_of_continuous`: under minimal hypotheses (Hermiticity,
-   unit trace, `SU(2)`-covariance, traciality, and continuity of `wignerFn Δ A`, without
-   assuming resolution of identity, squared trace, or polynomial degree), `Δ` equals
-   `generalSWKernel twoJ ε` for a unique sign vector `ε : SignVector twoJ`.
-2. `spherical_sw_kernel_exhaustive`: corollary for any `IsSphericalSWKernel twoJ Δ`.
+every continuous `SU(2)`-covariant Hermitian map `Δ : S² → ℒ_sa(ℋ_j)` with unit trace and
+traciality coincides with `generalSWKernel twoJ ε` for a unique sign vector `ε : SignVector twoJ`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators Polynomial Matrix.Norms.L2Operator
@@ -128,17 +125,16 @@ private lemma sphereMuIntegralC_sum {twoJ : ℕ} {ι : Type*} (s : Finset ι)
     ring
 
 /-- **Exhaustiveness of the `2^{2j}` Stratonovich–Weyl Kernels on `S²` (Minimal Hypotheses)**
-(Remark, p. 7): Every continuous kernel `Δ : S² → ℒ_sa(ℋ_j)` satisfying Hermiticity, unit trace,
-`SU(2)`-covariance, and traciality (without assuming resolution of identity, squared trace, or
-polynomial degree) equals `generalSWKernel twoJ ε` for a unique sign vector `ε : SignVector twoJ`. -/
-theorem spherical_sw_kernel_exhaustive_of_continuous (twoJ : ℕ) (Δ : Sphere2 → SpinOp twoJ)
+(Remark, p. 7): Every continuous `SU(2)`-covariant Hermitian map `Δ : S² → ℒ_sa(ℋ_j)` with
+unit trace and traciality equals `generalSWKernel twoJ ε` for a unique `ε : SignVector twoJ`. -/
+theorem spherical_sw_kernel_exhaustive_of_minimal (twoJ : ℕ) (Δ : Sphere2 → SpinOp twoJ)
+    (hcont : Continuous Δ)
     (hherm : ∀ n : Sphere2, (Δ n).IsHermitian)
     (htrace : ∀ n : Sphere2, (Δ n).trace = 1)
     (hcov : ∀ (a : Sphere2) (θ : ℝ) (n : Sphere2),
       spinRot twoJ a.1 θ * Δ n * (spinRot twoJ a.1 θ)ᴴ = Δ (rodriguesS2 a θ n))
     (htracial : ∀ A B : SpinOp twoJ,
-      sphereMuIntegralC twoJ (fun n ↦ wignerFn Δ A n * wignerFn Δ B n) = (A * B).trace)
-    (hW_cont : ∀ A : SpinOp twoJ, Continuous (wignerFn Δ A)) :
+      sphereMuIntegralC twoJ (fun n ↦ wignerFn Δ A n * wignerFn Δ B n) = (A * B).trace) :
     ∃! ε : SignVector twoJ, Δ = generalSWKernel twoJ ε := by
   -- Step 1: `Δ ezS2` is diagonal and Hermitian, hence has real diagonal entries `d k`.
   have hcomm := comm_spinJz_of_covariant hcov
@@ -460,6 +456,12 @@ theorem spherical_sw_kernel_exhaustive_of_continuous (twoJ : ℕ) (Δ : Sphere2 
         rw [tensorONB_orthonormal, if_neg hne, mul_zero, mul_zero]
       · intro h; exact absurd (Finset.mem_univ k) h
     -- Integrate both sides with `sphereMuIntegralC twoJ` and apply `htracial`.
+    have hW_cont : ∀ A : SpinOp twoJ, Continuous (wignerFn Δ A) := by
+      intro A
+      unfold wignerFn Matrix.trace Matrix.diag
+      simp only [Matrix.mul_apply]
+      refine continuous_finset_sum _ fun r _ ↦ continuous_finset_sum _ fun c _ ↦ ?_
+      exact continuous_const.mul ((continuous_apply r).comp ((continuous_apply c).comp hcont))
     have hint_eq : ((twoJ : ℂ) + 1) * (c l : ℂ) ^ 2 = ((2 * l.val + 1 : ℕ) : ℂ) := by
       calc ((twoJ : ℂ) + 1) * (c l : ℂ) ^ 2
           = sphereMuIntegralC twoJ (fun _ ↦ (c l : ℂ) ^ 2) := (sphereMuIntegralC_const twoJ _).symm
@@ -552,14 +554,24 @@ Every kernel `Δ : S² → ℒ_sa(ℋ_j)` satisfying `IsSphericalSWKernel twoJ �
 theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp twoJ)
     (hΔ : IsSphericalSWKernel twoJ Δ) :
     ∃! ε : SignVector twoJ, Δ = generalSWKernel twoJ ε := by
-  refine spherical_sw_kernel_exhaustive_of_continuous twoJ Δ
-    hΔ.hermitian hΔ.trace_one hΔ.covariant hΔ.tracial fun A ↦ ?_
-  obtain ⟨P, _, hP⟩ := hΔ.poly_deg A
-  have hfun : wignerFn Δ A = fun n ↦ MvPolynomial.eval (fun i ↦ (n.1 i : ℂ)) P := funext hP
-  rw [hfun]
-  have hcoord : Continuous (fun n : Sphere2 ↦ fun i : Fin 3 ↦ (n.1 i : ℂ)) :=
-    continuous_pi fun i ↦ Complex.continuous_ofReal.comp
-      ((EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp continuous_subtype_val)
-  exact (MvPolynomial.continuous_eval P).comp hcoord
+  have hcont : Continuous Δ := by
+    rw [continuous_pi_iff]
+    intro r
+    rw [continuous_pi_iff]
+    intro c
+    obtain ⟨P, _, hP⟩ := hΔ.poly_deg (Matrix.single c r (1 : ℂ))
+    have hEq : (fun n : Sphere2 ↦ Δ n r c) =
+        fun n : Sphere2 ↦ MvPolynomial.eval (fun i ↦ (n.1 i : ℂ)) P := by
+      funext n
+      rw [← hP n]
+      unfold wignerFn Matrix.trace Matrix.diag
+      simp [Matrix.mul_apply, Matrix.single_apply]
+    rw [hEq]
+    have hcoord : Continuous (fun n : Sphere2 ↦ fun i : Fin 3 ↦ (n.1 i : ℂ)) :=
+      continuous_pi fun i ↦ Complex.continuous_ofReal.comp
+        ((EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp continuous_subtype_val)
+    exact (MvPolynomial.continuous_eval P).comp hcoord
+  exact spherical_sw_kernel_exhaustive_of_minimal twoJ Δ hcont
+    hΔ.hermitian hΔ.trace_one hΔ.covariant hΔ.tracial
 
 end Hudson

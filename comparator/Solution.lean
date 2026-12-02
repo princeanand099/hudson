@@ -24,7 +24,13 @@ theorem proposition_2_2_sw_kernel_exists :
       ∃ Δ : SignVector twoJ → Sphere2 → SpinOp twoJ,
         Function.Injective Δ ∧
         (∀ ε, IsSphericalSWKernel twoJ (Δ ε)) ∧
-        (∀ Δ' : Sphere2 → SpinOp twoJ, IsSphericalSWKernel twoJ Δ' → ∃! ε, Δ' = Δ ε)) ∧
+        (∀ Δ' : Sphere2 → SpinOp twoJ,
+          Continuous Δ' →
+          (∀ n, (Δ' n).IsHermitian) →
+          (∀ n, (Δ' n).trace = 1) →
+          (∀ a θ n, spinRot twoJ a.1 θ * Δ' n * (spinRot twoJ a.1 θ)ᴴ = Δ' (rodriguesS2 a θ n)) →
+          (∀ A B, sphereMuIntegralC twoJ (fun n => wignerFn Δ' A n * wignerFn Δ' B n) = (A * B).trace) →
+          ∃! ε, Δ' = Δ ε)) ∧
     IsSphericalSWKernel 1 (spinHalfKernel 1) ∧
     IsSphericalSWKernel 1 (spinHalfKernel (-1)) ∧
     IsSphericalSWKernel 2 canonicalSpin1Kernel :=
@@ -32,7 +38,8 @@ theorem proposition_2_2_sw_kernel_exists :
       ⟨Hudson.generalSWKernel twoJ,
         Hudson.generalSWKernel_injective twoJ,
         Hudson.isSphericalSWKernel_general twoJ,
-        fun Δ' hΔ' => Hudson.spherical_sw_kernel_exhaustive twoJ Δ' hΔ'⟩,
+        fun Δ' hcont hherm htrace hcov htracial =>
+          Hudson.spherical_sw_kernel_exhaustive_of_minimal twoJ Δ' hcont hherm htrace hcov htracial⟩,
     Hudson.proposition_2_2_sw_kernel_exists.2.1,
     Hudson.proposition_2_2_sw_kernel_exists.2.2.1,
     Hudson.proposition_2_2_sw_kernel_exists.2.2.2⟩
@@ -87,8 +94,13 @@ theorem example_4_1_qubit_wigner_negativity
     (s : ℝ) (hs : s = 1 ∨ s = -1)
     (ψ : SpinHilbert 1) (hψ : ‖ψ‖ = 1) :
     (∃ r : Sphere2,
+      r.1 = mkVec3 (2 * (expectVal (spinJx 1) ψ).re)
+                   (2 * (expectVal (spinJy 1) ψ).re)
+                   (2 * (expectVal (spinJz 1) ψ).re) ∧
       (∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n =
         (1 + s * Real.sqrt 3 * dot3 n.1 r.1) / 2) ∧
+      (∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n < 0 ↔
+        s * dot3 n.1 r.1 < -(1 / Real.sqrt 3)) ∧
       (∃ nMin : Sphere2, nMin.1 = (-s) • r.1 ∧
         wignerPureReal (spinHalfKernel s) ψ nMin = (1 - Real.sqrt 3) / 2)) ∧
     sInf (Set.range (wignerPureReal (spinHalfKernel s) ψ)) = (1 - Real.sqrt 3) / 2 ∧
@@ -96,9 +108,28 @@ theorem example_4_1_qubit_wigner_negativity
   let r : Sphere2 := ⟨Hudson.qubitBloch ψ, by
     have hsq := Hudson.qubitBloch_norm_sq hψ
     nlinarith [norm_nonneg (Hudson.qubitBloch ψ)]⟩
+  have hr_eq : r.1 = mkVec3 (2 * (expectVal (spinJx 1) ψ).re)
+                            (2 * (expectVal (spinJy 1) ψ).re)
+                            (2 * (expectVal (spinJz 1) ψ).re) := rfl
   have hform : ∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n =
       (1 + s * Real.sqrt 3 * dot3 n.1 r.1) / 2 :=
     fun n => Hudson.wignerPureReal_spinHalfKernel s hψ n
+  have hneg_cap : ∀ n : Sphere2,
+      wignerPureReal (spinHalfKernel s) ψ n < 0 ↔ s * dot3 n.1 r.1 < -(1 / Real.sqrt 3) := by
+    intro n
+    rw [hform n]
+    have hrt : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+    have hmul : Real.sqrt 3 * (1 / Real.sqrt 3) = 1 := mul_one_div_cancel hrt.ne'
+    constructor
+    · intro h
+      have h1 : Real.sqrt 3 * (s * dot3 n.1 r.1 + 1 / Real.sqrt 3) < 0 := by nlinarith
+      have h2 : s * dot3 n.1 r.1 + 1 / Real.sqrt 3 < 0 := by nlinarith
+      linarith
+    · intro h
+      have h1 : s * dot3 n.1 r.1 + 1 / Real.sqrt 3 < 0 := by linarith
+      have h2 : Real.sqrt 3 * (s * dot3 n.1 r.1 + 1 / Real.sqrt 3) < 0 :=
+        mul_neg_of_pos_of_neg hrt h1
+      nlinarith
   let nMin : Sphere2 := ⟨(-s) • r.1, by
     rw [norm_smul, Real.norm_eq_abs, r.2, mul_one]
     rcases hs with rfl | rfl <;> norm_num⟩
@@ -140,7 +171,7 @@ theorem example_4_1_qubit_wigner_negativity
     · refine le_csInf (Set.range_nonempty _) ?_
       rintro _ ⟨n, rfl⟩
       exact hlb n
-  exact ⟨⟨r, hform, ⟨nMin, rfl, hnMin_val⟩⟩, hsInf,
+  exact ⟨⟨r, hr_eq, hform, hneg_cap, ⟨nMin, rfl, hnMin_val⟩⟩, hsInf,
     Hudson.example_4_1_qubit_wigner_negativity s hs ψ hψ⟩
 
 theorem example_4_1_spin1_coherent_minimum :

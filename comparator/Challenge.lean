@@ -26,15 +26,21 @@ namespace HudsonChallenge
 Self-Dual Kernels)** (Section 2.2, pp. 6–7): For every spin `j ∈ (1/2)ℕ` (`twoJ = 2j > 0`),
 there exists an injective family of `2^{2j}` distinct `SU(2)`-covariant self-dual
 Stratonovich–Weyl kernels `Δ_j^{(ϵ)} : S² → ℒ_sa(ℋ_j)` indexed by `ϵ ∈ {1} × {±1}^{2j}`,
-each satisfying properties (i)–(v), and every kernel satisfying `IsSphericalSWKernel twoJ`
-equals `Δ ε` for a unique `ε`. Moreover, `spinHalfKernel (±1)` and `canonicalSpin1Kernel`
-satisfy `IsSphericalSWKernel`. -/
+each satisfying properties (i)–(v), and every continuous `SU(2)`-covariant Hermitian map
+`Δ' : S² → ℒ_sa(ℋ_j)` with unit trace and traciality equals `Δ ε` for a unique `ε`.
+Moreover, `spinHalfKernel (±1)` and `canonicalSpin1Kernel` satisfy `IsSphericalSWKernel`. -/
 theorem proposition_2_2_sw_kernel_exists :
     (∀ (twoJ : ℕ), 0 < twoJ →
       ∃ Δ : SignVector twoJ → Sphere2 → SpinOp twoJ,
         Function.Injective Δ ∧
         (∀ ε, IsSphericalSWKernel twoJ (Δ ε)) ∧
-        (∀ Δ' : Sphere2 → SpinOp twoJ, IsSphericalSWKernel twoJ Δ' → ∃! ε, Δ' = Δ ε)) ∧
+        (∀ Δ' : Sphere2 → SpinOp twoJ,
+          Continuous Δ' →
+          (∀ n, (Δ' n).IsHermitian) →
+          (∀ n, (Δ' n).trace = 1) →
+          (∀ a θ n, spinRot twoJ a.1 θ * Δ' n * (spinRot twoJ a.1 θ)ᴴ = Δ' (rodriguesS2 a θ n)) →
+          (∀ A B, sphereMuIntegralC twoJ (fun n => wignerFn Δ' A n * wignerFn Δ' B n) = (A * B).trace) →
+          ∃! ε, Δ' = Δ ε)) ∧
     IsSphericalSWKernel 1 (spinHalfKernel 1) ∧
     IsSphericalSWKernel 1 (spinHalfKernel (-1)) ∧
     IsSphericalSWKernel 2 canonicalSpin1Kernel := by
@@ -101,17 +107,22 @@ theorem theorem_1_1_spherical_hudson
     sInf (Set.range (wignerPureReal Δ ψ)) < 0 := by
   sorry
 
-/-- **Example 4.1 (Qubit Wigner Function, Minimum, and Integrated Negativity)**
+/-- **Example 4.1 (Qubit Wigner Function, Negative Cap, Minimum, and Integrated Negativity)**
 (Section 4, p. 13): For `j = 1/2` (`twoJ = 1`) and either self-dual kernel `Δ_{1/2}^{(±)}`,
-every pure qubit state `|ψ⟩ ∈ ℋ_{1/2}` has Bloch vector `r ∈ S²` with
-`W_ψ^{(±)}(n) = (1 ± √3 (n · r)) / 2`, minimum `(1 - √3) / 2` attained at `n = ∓ r`, and
-integrated negativity `(2 - √3) / (2√3)`. -/
+every pure qubit state `|ψ⟩ ∈ ℋ_{1/2}` has Bloch vector `r = ⟨ψ|2J|ψ⟩ ∈ S²` with
+`W_ψ^{(±)}(n) = (1 ± √3 (n · r)) / 2`, negative cap `{n ∈ S² : ± (n · r) < -1/√3}`,
+minimum `(1 - √3) / 2` attained at `n = ∓ r`, and integrated negativity `(2 - √3) / (2√3)`. -/
 theorem example_4_1_qubit_wigner_negativity
     (s : ℝ) (hs : s = 1 ∨ s = -1)
     (ψ : SpinHilbert 1) (hψ : ‖ψ‖ = 1) :
     (∃ r : Sphere2,
+      r.1 = mkVec3 (2 * (expectVal (spinJx 1) ψ).re)
+                   (2 * (expectVal (spinJy 1) ψ).re)
+                   (2 * (expectVal (spinJz 1) ψ).re) ∧
       (∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n =
         (1 + s * Real.sqrt 3 * dot3 n.1 r.1) / 2) ∧
+      (∀ n : Sphere2, wignerPureReal (spinHalfKernel s) ψ n < 0 ↔
+        s * dot3 n.1 r.1 < -(1 / Real.sqrt 3)) ∧
       (∃ nMin : Sphere2, nMin.1 = (-s) • r.1 ∧
         wignerPureReal (spinHalfKernel s) ψ nMin = (1 - Real.sqrt 3) / 2)) ∧
     sInf (Set.range (wignerPureReal (spinHalfKernel s) ψ)) = (1 - Real.sqrt 3) / 2 ∧
