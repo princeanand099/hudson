@@ -562,7 +562,15 @@ theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp two
       funext n
       rw [← hP n]
       unfold wignerFn Matrix.trace Matrix.diag
-      simp [Matrix.mul_apply, Matrix.single_apply]
+      simp only [Matrix.mul_apply, Matrix.single_apply]
+      rw [Finset.sum_eq_single c]
+      · rw [Finset.sum_eq_single r]
+        · simp
+        · intro j _ hj; simp [hj.symm]
+        · intro h; exact absurd (Finset.mem_univ r) h
+      · intro i _ hi
+        exact Finset.sum_eq_zero fun j _ ↦ by simp [hi.symm]
+      · intro h; exact absurd (Finset.mem_univ c) h
     rw [hEq]
     have hcoord : Continuous (fun n : Sphere2 ↦ fun i : Fin 3 ↦ (n.1 i : ℂ)) :=
       continuous_pi fun i ↦ Complex.continuous_ofReal.comp
