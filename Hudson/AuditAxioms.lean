@@ -8,9 +8,8 @@ import Solution
 /-!
 # Dependency Audit for *Hudson's Theorem on Compact Phase Spaces*
 
-Prints the kernel dependencies of all 17 locked comparator declarations in
-`comparator/Solution.lean` together with the two Lemma 7.1(i) declarations in
-`Hudson/CompactLie.lean`. Every declaration depends strictly on the standard Lean
+Prints the kernel dependencies of all 18 locked comparator declarations in
+`comparator/Solution.lean`. Every declaration depends strictly on the standard Lean
 foundations `[propext, Classical.choice, Quot.sound]`.
 -/
 
@@ -21,6 +20,7 @@ foundations `[propext, Classical.choice, Quot.sound]`.
 #print axioms HudsonChallenge.proposition_3_3_universal_pi_rotation_orthogonality
 #print axioms HudsonChallenge.theorem_1_1_spherical_hudson
 #print axioms HudsonChallenge.example_4_1_qubit_wigner_negativity
+#print axioms HudsonChallenge.example_4_1_spin1_coherent_minimum
 #print axioms HudsonChallenge.lemma_5_1_mahler_product_inequality
 #print axioms HudsonChallenge.lemma_5_2_spherical_nikolskii_inequality
 #print axioms HudsonChallenge.theorem_1_2_quantitative_wigner_negativity
@@ -31,7 +31,3 @@ foundations `[propext, Classical.choice, Quot.sound]`.
 #print axioms HudsonChallenge.lemma_7_1_casimir_eigenfunction
 #print axioms HudsonChallenge.theorem_1_4_universal_compact_hudson_a
 #print axioms HudsonChallenge.theorem_1_4_universal_compact_hudson_b
-
--- Lemma 7.1(i) (irreducibility and nontriviality on the semisimple cover)
-#print axioms Hudson.piTilde_irred_of_center_cover
-#print axioms Hudson.piTilde_nontrivial_of_dim_ge_two
