@@ -14,8 +14,9 @@ import Hudson.KernelsProp22
 # Exhaustiveness of the `2^{2j}` Stratonovich–Weyl Kernels on `S²` (Remark, p. 7)
 
 This module proves the converse Remark on p. 7 of *Hudson's Theorem on Compact Phase Spaces*:
-every continuous `SU(2)`-covariant Hermitian map `Δ : S² → ℒ_sa(ℋ_j)` with unit trace and
-traciality coincides with `generalSWKernel twoJ ε` for a unique sign vector `ε : SignVector twoJ`.
+every `SU(2)`-covariant self-dual Stratonovich–Weyl kernel `Δ : S² → ℒ_sa(ℋ_j)` satisfying
+`IsSphericalSWKernel twoJ Δ` coincides with `generalSWKernel twoJ ε` for a unique sign vector
+`ε : SignVector twoJ`.
 -/
 
 open scoped Matrix ComplexConjugate BigOperators Polynomial Matrix.Norms.L2Operator
@@ -455,7 +456,7 @@ theorem spherical_sw_kernel_exhaustive_of_minimal (twoJ : ℕ) (Δ : Sphere2 →
         have hne : (⟨l, k'⟩ : TensorIdx twoJ) ≠ ⟨l, k⟩ := by intro h; exact hk' (by cases h; rfl)
         rw [tensorONB_orthonormal, if_neg hne, mul_zero, mul_zero]
       · intro h; exact absurd (Finset.mem_univ k) h
-    -- Integrate both sides with `sphereMuIntegralC twoJ` and apply `htracial`.
+    -- Integrate both sides with `sphereMuIntegralC twoJ` and apply `hΔ.tracial`.
     have hW_cont : ∀ A : SpinOp twoJ, Continuous (wignerFn Δ A) := by
       intro A
       unfold wignerFn Matrix.trace Matrix.diag
@@ -554,11 +555,7 @@ Every kernel `Δ : S² → ℒ_sa(ℋ_j)` satisfying `IsSphericalSWKernel twoJ �
 theorem spherical_sw_kernel_exhaustive (twoJ : ℕ) (Δ : Sphere2 → SpinOp twoJ)
     (hΔ : IsSphericalSWKernel twoJ Δ) :
     ∃! ε : SignVector twoJ, Δ = generalSWKernel twoJ ε := by
-  have hcont : Continuous Δ := by
-    rw [continuous_pi_iff]
-    intro r
-    rw [continuous_pi_iff]
-    intro c
+  have hcont : Continuous Δ := continuous_matrix fun r c ↦ by
     obtain ⟨P, _, hP⟩ := hΔ.poly_deg (Matrix.single c r (1 : ℂ))
     have hEq : (fun n : Sphere2 ↦ Δ n r c) =
         fun n : Sphere2 ↦ MvPolynomial.eval (fun i ↦ (n.1 i : ℂ)) P := by
