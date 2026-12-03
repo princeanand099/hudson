@@ -22,8 +22,8 @@
 | `Hudson/SphericalHudson.lean` | Baire category and polynomial identity argument on $S^2$ (`theorem_1_1_spherical_hudson`) |
 | `Hudson/Example41Spin1.lean` | Global minimum $(10 - 4\sqrt{10})/30 < 0$ of $W_{|1,1\rangle}$ at $u = -1/\sqrt{5}$ (`example_4_1_spin1_coherent_minimum`) |
 | `Hudson/HarmonicBounds.lean` | Algebraic lift, Mahler measure multiplicativity, and Jensen's formula (`lemma_5_1_mahler_product_inequality`) |
-| `Hudson/Legendre.lean` | Legendre polynomials, uniform bound $|P_l(u)| \le 1$, and addition theorem |
-| `Hudson/SphericalNikolskii.lean` | Reproducing kernel $K_M(n, n')$ and spherical Nikolskii inequality (`lemma_5_2_spherical_nikolskii_inequality`) |
+| `Hudson/Legendre.lean` | Legendre polynomials, uniform bound $|P_l(u)| \le 1$, and 1D Legendre Nikolskii bound (`poly_nikolskii_one`) |
+| `Hudson/SphericalNikolskii.lean` | $\mathrm{SO}(3)$-invariance, azimuthal averaging, and 1D Legendre Nikolskii bound yielding `lemma_5_2_spherical_nikolskii_inequality` |
 | `Hudson/Quantitative.lean` | Great-circle Mahler--Nikolskii chain (`theorem_1_2_quantitative_wigner_negativity`) and mixed-state purity threshold (`corollary_5_3_mixed_state_purity_threshold`) |
 | `Hudson/Spin1NormalForm.lean` | $\mathrm{SO}(3)$ Cartesian normal form and Fourier expansion $W_s(u,\phi) = A_s(u) + B_s(u)\cos(2\phi)$ (`lemma_6_1_spin1_normal_form`) |
 | `Hudson/Spin1Minimality.lean` | Azimuthal functional $\Phi(A,B)$ decomposition, convexity, monotonicity, and quadratic lower bound (`lemma_6_2_azimuthal_functional`) |
