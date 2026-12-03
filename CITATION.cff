@@ -4,6 +4,15 @@ title: "Hudson's Theorem on Compact Phase Spaces"
 authors:
   - family-names: "Anand"
     given-names: "Prince"
-date-released: 2026-11-29
+date-released: 2026-12-03
 license: "Apache-2.0"
 repository-code: "https://github.com/princeanand099/hudson"
+preferred-citation:
+  type: generic
+  authors:
+    - family-names: "Anand"
+      given-names: "Prince"
+  title: "Hudson's Theorem on Compact Phase Spaces"
+  year: 2026
+  month: 11
+  url: "https://github.com/princeanand099/hudson"
