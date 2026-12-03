@@ -1,0 +1,60 @@
+COMMIT=0ed828db6a6a3df6d4c4cecf1b501fc128236593
+TIMESTAMP=2026-12-03T04:26:42Z
+=== 1. LAKE BUILD ===
+✔ [9079/9080] Built Solution (10s)
+Build completed successfully (9080 jobs).
+LAKE_BUILD_EXIT=0
+=== 2. STATIC HYGIENE CHECK ===
+HYGIENE_CHECK_PASSED (0 forbidden constructs)
+=== 3. AXIOM AUDIT ===
+'HudsonChallenge.proposition_2_2_sw_kernel_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_3_1_zero_locus_riemannian' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_3_1_zero_locus_sphere' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_3_2_equatorial_pi_rotation_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.proposition_3_3_universal_pi_rotation_orthogonality' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HudsonChallenge.theorem_1_1_spherical_hudson' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.example_4_1_qubit_wigner_negativity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.example_4_1_spin1_coherent_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_5_1_mahler_product_inequality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_5_2_spherical_nikolskii_inequality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.theorem_1_2_quantitative_wigner_negativity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.corollary_5_3_mixed_state_purity_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_6_1_spin1_normal_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_6_2_azimuthal_functional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.theorem_1_3_spin1_coherent_minimality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.lemma_7_1_casimir_eigenfunction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.theorem_1_4_universal_compact_hudson_a' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HudsonChallenge.theorem_1_4_universal_compact_hudson_b' depends on axioms: [propext, Classical.choice, Quot.sound]
+=== 4. LAKE COMPARATOR ===
+Resolving dependencies
+Building Challenge
+⚠ [9048/9049] Built Challenge (4.9s)
+warning: comparator/Challenge.lean:32:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:53:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:67:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:79:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:93:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:103:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:115:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:137:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:151:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:163:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:175:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:189:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:205:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:221:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:234:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:247:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:270:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:284:8: declaration uses `sorry`
+Build completed successfully (9049 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HudsonChallenge.proposition_2_2_sw_kernel_exists, HudsonChallenge.lemma_3_1_zero_locus_riemannian, HudsonChallenge.lemma_3_1_zero_locus_sphere, HudsonChallenge.lemma_3_2_equatorial_pi_rotation_average, HudsonChallenge.proposition_3_3_universal_pi_rotation_orthogonality, HudsonChallenge.theorem_1_1_spherical_hudson, HudsonChallenge.example_4_1_qubit_wigner_negativity, HudsonChallenge.example_4_1_spin1_coherent_minimum, HudsonChallenge.lemma_5_1_mahler_product_inequality, HudsonChallenge.lemma_5_2_spherical_nikolskii_inequality, HudsonChallenge.theorem_1_2_quantitative_wigner_negativity, HudsonChallenge.corollary_5_3_mixed_state_purity_threshold, HudsonChallenge.lemma_6_1_spin1_normal_form, HudsonChallenge.lemma_6_2_azimuthal_functional, HudsonChallenge.theorem_1_3_spin1_coherent_minimality, HudsonChallenge.lemma_7_1_casimir_eigenfunction, HudsonChallenge.theorem_1_4_universal_compact_hudson_a, HudsonChallenge.theorem_1_4_universal_compact_hudson_b, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+Building Solution
+Build completed successfully (9079 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HudsonChallenge.proposition_2_2_sw_kernel_exists, HudsonChallenge.lemma_3_1_zero_locus_riemannian, HudsonChallenge.lemma_3_1_zero_locus_sphere, HudsonChallenge.lemma_3_2_equatorial_pi_rotation_average, HudsonChallenge.proposition_3_3_universal_pi_rotation_orthogonality, HudsonChallenge.theorem_1_1_spherical_hudson, HudsonChallenge.example_4_1_qubit_wigner_negativity, HudsonChallenge.example_4_1_spin1_coherent_minimum, HudsonChallenge.lemma_5_1_mahler_product_inequality, HudsonChallenge.lemma_5_2_spherical_nikolskii_inequality, HudsonChallenge.theorem_1_2_quantitative_wigner_negativity, HudsonChallenge.corollary_5_3_mixed_state_purity_threshold, HudsonChallenge.lemma_6_1_spin1_normal_form, HudsonChallenge.lemma_6_2_azimuthal_functional, HudsonChallenge.theorem_1_3_spin1_coherent_minimality, HudsonChallenge.lemma_7_1_casimir_eigenfunction, HudsonChallenge.theorem_1_4_universal_compact_hudson_a, HudsonChallenge.theorem_1_4_universal_compact_hudson_b, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
+LAKE_COMPARATOR_EXIT=0
