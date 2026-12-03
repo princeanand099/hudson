@@ -90,7 +90,7 @@ noncomputable instance : Group SU2 where
     change (qmulVec (qmulVec p.1 q.1) r.1) i = (qmulVec p.1 (qmulVec q.1 r.1)) i
     fin_cases i <;>
       simp only [qmulVec, mkVec4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
-      ring
+      ring_nf
   one_mul p := by
     apply Subtype.ext; ext i
     change (qmulVec (mkVec4 1 0 0 0) p.1) i = p.1 i
@@ -929,7 +929,7 @@ lemma su2ExpMap_add (k : Fin 3) (s t : ℝ) :
     fin_cases i <;>
       simp only [su2ExpMap, qmulVec, mkVec4, h1, Real.cos_add, Real.sin_add,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] <;>
-      ring
+      ring_nf
 
 /-- Lie-algebra generators `su2Gen k = -i J_k` for `k = 0, 1, 2`. -/
 noncomputable def su2Gen (k : Fin 3) : Matrix (Fin 2) (Fin 2) ℂ :=
@@ -951,7 +951,7 @@ lemma su2Gen_eq_of (k : Fin 3) :
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.tail_cons,
         Fin.zero_eta, Fin.mk_one, Fin.val_zero, Fin.val_one]
       norm_num
-      try ring
+      try ring_nf
       try (simp [Complex.I_sq]; norm_num)
 
 lemma hasDerivAt_su2FundRep_expMap (k : Fin 3) :

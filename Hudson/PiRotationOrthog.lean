@@ -901,7 +901,7 @@ lemma solidHarmVec_rodrigues_equiv {j : ℕ} (hj : 1 ≤ j) (b : Sphere2) (θ : 
       have hassoc := congr_fun (Matrix.mulVec_mulVec (v s) (spinRot (2 * j) b.1 (-s)) (spinDotJ (2 * j) b.1)) r
       rw [← hassoc]
       simp only [Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun c _ ↦ by ring
+      refine Finset.sum_congr rfl fun c _ ↦ by ring_nf
     rw [h1, h2]; ring
   have hg_const : g θ = g 0 := by
     ext r
