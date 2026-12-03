@@ -6,8 +6,8 @@ We prove that no pure spin-$j$ state ($j \in \tfrac{1}{2}\mathbb{N}$) has a nonn
 
 ## Manuscript
 
-- **PDF**: [`SphericalHudsonTheorem.pdf`](SphericalHudsonTheorem.pdf)
-- **LaTeX source**: [`SphericalHudsonTheorem.tex`](SphericalHudsonTheorem.tex)
+- **PDF**: [`Sphericalhudsontheorem.pdf`](Sphericalhudsontheorem.pdf)
+- **LaTeX source**: [`sphericalhudsontheorem.tex`](sphericalhudsontheorem.tex)
 
 ## Lean formalization
 
@@ -15,15 +15,14 @@ The repository formalizes the results of the manuscript in Lean 4 (`v4.35.0`, pi
 
 | Manuscript Result | Lean Declaration | Module |
 |---|---|---|
-| Proposition 2.2 (Family of $2^{2j}$ self-dual kernels) | `HudsonChallenge.proposition_2_2_sw_kernel_exists` | `Hudson/KernelsProp22.lean` |
-| Remark p. 7 (Exhaustiveness of the $2^{2j}$ kernels) | `Hudson.spherical_sw_kernel_exhaustive` | `Hudson/KernelsExhaustive.lean` |
+| Proposition 2.2 & Remark p. 7 (Family & exhaustiveness of $2^{2j}$ self-dual kernels) | `HudsonChallenge.proposition_2_2_sw_kernel_exists` | `Hudson/KernelsProp22.lean`, `Hudson/KernelsExhaustive.lean` |
 | Lemma 3.1 (Zero-locus lemma, Riemannian manifolds) | `HudsonChallenge.lemma_3_1_zero_locus_riemannian` | `Hudson/ZeroLocus.lean` |
 | Lemma 3.1 (Zero-locus lemma, homogeneous harmonics on $S^2$) | `HudsonChallenge.lemma_3_1_zero_locus_sphere` | `Hudson/ZeroLocusSphere.lean` |
 | Lemma 3.2 (Equatorial $\pi$-rotation averaging identity) | `HudsonChallenge.lemma_3_2_equatorial_pi_rotation_average` | `Hudson/PiRotation.lean` |
 | Proposition 3.3 (Universal $\pi$-rotation orthogonality) | `HudsonChallenge.proposition_3_3_universal_pi_rotation_orthogonality` | `Hudson/PiRotationOrthog.lean` |
 | Theorem 1.1 (Spherical Hudson theorem) | `HudsonChallenge.theorem_1_1_spherical_hudson` | `Hudson/SphericalHudson.lean` |
-| Example 4.1 (Qubit Wigner negativity) | `HudsonChallenge.example_4_1_qubit_wigner_negativity` | `Hudson/Kernels.lean` |
-| Example 4.1 (Spin-1 coherent minimum) | `Hudson.example_4_1_spin1_coherent_minimum` | `Hudson/Example41Spin1.lean` |
+| Example 4.1 (Qubit Wigner negativity, Bloch vector & negative cap) | `HudsonChallenge.example_4_1_qubit_wigner_negativity` | `Hudson/Kernels.lean` |
+| Example 4.1 (Spin-1 coherent minimum) | `HudsonChallenge.example_4_1_spin1_coherent_minimum` | `Hudson/Example41Spin1.lean` |
 | Lemma 5.1 (Mahler product inequality) | `HudsonChallenge.lemma_5_1_mahler_product_inequality` | `Hudson/HarmonicBounds.lean` |
 | Lemma 5.2 (Spherical Nikolskii $L^\infty$--$L^1$ inequality) | `HudsonChallenge.lemma_5_2_spherical_nikolskii_inequality` | `Hudson/SphericalNikolskii.lean` |
 | Theorem 1.2 (Quantitative Wigner negativity bounds) | `HudsonChallenge.theorem_1_2_quantitative_wigner_negativity` | `Hudson/Quantitative.lean` |
@@ -51,20 +50,20 @@ lake env lean Hudson/AuditAxioms.lean
 lake comparator
 ```
 
-Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 17 locked declarations and confirms they depend only on the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The `lake comparator` check verifies that the 17 standalone theorem statements in `comparator/Challenge.lean` are proved by `comparator/Solution.lean` against the locked definitions in `comparator/ChallengeDefs.lean`.
+Or run `./scripts/verify.sh`. The axiom audit prints `#print axioms` for all 18 locked declarations and confirms they depend only on the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The `lake comparator` check verifies that the 18 standalone theorem statements in `comparator/Challenge.lean` are proved by `comparator/Solution.lean` against the locked definitions in `comparator/ChallengeDefs.lean`.
 
 ## Repository Documentation
 
 - [`PROOF-PATH.md`](PROOF-PATH.md): End-to-end dependency structure of the formalization.
 - [`PROGRESS.md`](PROGRESS.md): Inventory of all 30 library modules under `Hudson/`.
-- [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md): Axiom audit and summary of abstract geometric interfaces and concrete $\mathrm{SU}(2)$/$S^2$ instantiations.
+- [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md): Axiom audit and summary of abstract geometric interfaces and concrete $\mathrm{SU}(2)$, $\mathrm{U}(1) \times \mathrm{SU}(2)$, and $S^2$ instantiations.
 - [`ATTRIBUTION.md`](ATTRIBUTION.md) and [`CITATION.cff`](CITATION.cff): Authorship and citation metadata.
 
 ## Scope of Abstract Interfaces
 
-All concrete spherical results—including the main Spherical Hudson Theorem (**Theorem 1.1**), Quantitative Wigner Negativity Bounds (**Theorem 1.2**), Spin-1 Coherent-State Minimality (**Theorem 1.3**), **Corollary 5.3**, and all supporting results in Sections 2–6—are proved directly from Lean core and Mathlib4 without any abstract geometric or Lie-theoretic interfaces.
+All 14 concrete spherical locked results—including the main Spherical Hudson Theorem (**Theorem 1.1**), Quantitative Wigner Negativity Bounds (**Theorem 1.2**), Spin-1 Coherent-State Minimality (**Theorem 1.3**), **Corollary 5.3**, and all supporting results in Sections 2–6—are proved directly from Lean core and Mathlib4 without any abstract geometric or Lie-theoretic interfaces.
 
-Only the general-manifold and compact-Lie-group extensions (**Lemma 3.1 (Riemannian manifolds)**, **Lemma 7.1**, and **Theorem 1.4(a)–(b)**) are stated over explicit interfaces defined in `comparator/ChallengeDefs.lean` (`ClosedRiemannianLaplacian`, `SemisimpleCoverData`, and `GeneralSWKernel`), because closed-manifold Riemannian volume/divergence theory and compact Lie group structure theory (reductive decomposition, Weyl's theorem, and Casimir–Laplacian identification) are not yet in Mathlib4 (`v4.35.0`). These interfaces do not affect the proofs of the main spherical theorems, and non-vacuous concrete instantiations on $S^2$, $\mathrm{SU}(2)$, and $\mathrm{U}(1) \times \mathrm{SU}(2)$ are verified in `Hudson/SanityChecks.lean` (see [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md)).
+Only the four general-manifold and compact-Lie-group extensions (**Lemma 3.1 (Riemannian manifolds)**, **Lemma 7.1**, and **Theorem 1.4(a)–(b)**) are stated over explicit primitive interfaces defined in `comparator/ChallengeDefs.lean` (`ClosedRiemannianLaplacian`, `SemisimpleCoverData`, and `GeneralSWKernel`), because closed-manifold Riemannian volume/divergence theory and compact Lie group structure theory (reductive decomposition, Weyl's theorem, and bi-invariant Casimir Laplacians) are not yet in Mathlib4 (`v4.35.0`). Polar smoothness, the polar Laplacian identity (`smooth_polar_of_laplacian`, `polar_laplacian_of_laplacian`), and the matrix-coefficient Casimir eigenfunction identity (`laplacian_matrix_coeff_of_cover`) are proved directly from primitive calculus rules inside `Hudson/ZeroLocus.lean` and `Hudson/CompactLie.lean`. These interfaces do not affect the proofs of the concrete spherical theorems, and non-vacuous concrete instantiations on $S^2$, $\mathrm{SU}(2)$, and $\mathrm{U}(1) \times \mathrm{SU}(2)$ are verified in `Hudson/SanityChecks.lean` (see [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md)).
 
 ## Citation
 
